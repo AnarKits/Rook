@@ -25,6 +25,7 @@ const data = {
   lines: require('../data/crow-lines.json'),
   presets: require('../data/weight-presets.json'),
   looks: require('../data/looks.json'),
+  glossary: require('../data/glossary.json'),
   checklist: require('../data/checklist.json'),
   vendorSearch: require('../data/vendor-search.json'),
   orbPrices: require('../data/orb-prices.json'),

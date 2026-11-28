@@ -1,0 +1,186 @@
+{
+ "about": "Game words Rook explains the first time they show in one of his windows: hover the dotted word. Each entry: the word, other spellings that count (\"also\"), and one plain sentence. \"exact\": true means capitals must match (for words that are also ordinary English). Checked against Path of Exile 2 as it stood in November 2026; recheck at 1.0.",
+ "asOf": "2026-11-28",
+ "terms": [
+  {
+   "term": "Resistance",
+   "also": [
+    "Resistances"
+   ],
+   "exact": true,
+   "say": "How much Fire, Cold or Lightning damage you shrug off, as a percentage. The most you can have is 75%."
+  },
+  {
+   "term": "Energy Shield",
+   "say": "A second health bar. It takes damage before your Life and refills by itself when you stop being hit."
+  },
+  {
+   "term": "Life",
+   "exact": true,
+   "say": "Your health. At zero you die."
+  },
+  {
+   "term": "Spirit",
+   "exact": true,
+   "say": "A pool that lasting effects, such as minions and auras, hold on to while they are active."
+  },
+  {
+   "term": "Evasion Rating",
+   "also": [
+    "Evasion"
+   ],
+   "exact": true,
+   "say": "Gives enemy attacks a chance to miss you."
+  },
+  {
+   "term": "Movement Speed",
+   "say": "How fast you run. Most of it comes from your boots."
+  },
+  {
+   "term": "Accuracy",
+   "exact": true,
+   "say": "Raises the chance that your attacks hit."
+  },
+  {
+   "term": "Modifier",
+   "also": [
+    "Modifiers"
+   ],
+   "exact": true,
+   "say": "One line of bonus on an item, such as +30 to maximum Life."
+  },
+  {
+   "term": "Prefix",
+   "also": [
+    "Prefixes",
+    "Suffix",
+    "Suffixes"
+   ],
+   "exact": true,
+   "say": "Modifiers come in two kinds, Prefixes and Suffixes. A Rare item holds up to three of each."
+  },
+  {
+   "term": "Magic",
+   "exact": true,
+   "say": "A blue item. It holds up to two Modifiers."
+  },
+  {
+   "term": "Rare",
+   "exact": true,
+   "say": "A yellow item. It holds up to six Modifiers."
+  },
+  {
+   "term": "Unique",
+   "also": [
+    "Uniques"
+   ],
+   "exact": true,
+   "say": "A named item with Modifiers of its own that no other item has."
+  },
+  {
+   "term": "Corrupted",
+   "exact": true,
+   "say": "Changed by a Vaal Orb. A Corrupted item can never be changed again, by any orb."
+  },
+  {
+   "term": "Exalted Orb",
+   "also": [
+    "Exalted Orbs"
+   ],
+   "say": "The orb most gear is priced in. Used on a Rare item, it adds one Modifier."
+  },
+  {
+   "term": "Divine Orb",
+   "also": [
+    "Divine Orbs"
+   ],
+   "say": "A valuable orb used to pay for expensive gear. Used on an item, it re-rolls the numbers on its Modifiers."
+  },
+  {
+   "term": "Regal Orb",
+   "also": [
+    "Regal Orbs"
+   ],
+   "say": "Makes a Magic item Rare and adds one Modifier."
+  },
+  {
+   "term": "Chaos Orb",
+   "also": [
+    "Chaos Orbs"
+   ],
+   "say": "On a Rare item, swaps one Modifier at random for a new random one."
+  },
+  {
+   "term": "Orb of Transmutation",
+   "say": "Makes a plain item Magic, with one Modifier."
+  },
+  {
+   "term": "Orb of Augmentation",
+   "say": "Adds a second Modifier to a Magic item."
+  },
+  {
+   "term": "Essence",
+   "also": [
+    "Essences"
+   ],
+   "exact": true,
+   "say": "Makes a Magic item Rare and adds one Modifier you know in advance."
+  },
+  {
+   "term": "Instant Buyout",
+   "say": "A listing you can buy straight away from the seller's merchant, without waiting for the seller."
+  },
+  {
+   "term": "In Person",
+   "exact": true,
+   "say": "A listing where you message the seller and trade face to face when they answer."
+  },
+  {
+   "term": "whisper",
+   "also": [
+    "Whisper"
+   ],
+   "exact": true,
+   "say": "A private chat message to a seller, asking to buy their item."
+  },
+  {
+   "term": "Hideout",
+   "also": [
+    "hideout"
+   ],
+   "exact": true,
+   "say": "A player's own base. A seller's merchant stands there and sells what they have listed."
+  },
+  {
+   "term": "Path of Building",
+   "say": "A free planner made by players. It works out a character's numbers from its gear, skills and passives."
+  },
+  {
+   "term": "Ascendancy",
+   "exact": true,
+   "say": "The specialisation of your class, chosen during the campaign."
+  },
+  {
+   "term": "quiver",
+   "also": [
+    "Quiver"
+   ],
+   "exact": true,
+   "say": "Worn in the Off Hand with a bow. It adds to the bow's attacks."
+  },
+  {
+   "term": "stat weights",
+   "also": [
+    "Stat weights",
+    "stat weight"
+   ],
+   "exact": true,
+   "say": "How much each stat counts when Rook scores an item for your build."
+  },
+  {
+   "term": "Attributes",
+   "exact": true,
+   "say": "Strength, Dexterity and Intelligence. Gear and skill gems need set amounts of them before you can use them."
+  }
+ ]
+}

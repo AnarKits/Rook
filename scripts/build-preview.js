@@ -30,6 +30,7 @@ const scripts = [
     'crow.js',
     'icons.js',
     'panels.js',
+    'terms.js',
     'controls.js',
     'panel-coach.js',
     'panel-gear.js',

@@ -1299,6 +1299,8 @@ class Session {
       // 'town' (a town or hideout), 'field' (anywhere else), or 'unknown' while the log has not said
       where: area ? (area.town ? 'town' : 'field') : 'unknown',
       looks: this._looks(),
+      // Game words explained on hover: the word, its other spellings, one plain sentence.
+      glossary: this.data.glossary && Array.isArray(this.data.glossary.terms) ? this.data.glossary.terms : [],
       presets: this._presets().map((x) => ({ id: x.id, name: x.name, for: x.for || '', blurb: x.blurb || '' })),
       guide: this._guideView(),
       support: this._support(),

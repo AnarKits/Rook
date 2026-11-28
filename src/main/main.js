@@ -1381,6 +1381,7 @@ function boot() {
       rates: readData('rates-snapshot.json'),
       support: readData('support.json'),
       looks: readData('looks.json'),
+      glossary: readData('glossary.json'),
       checklist: readData('checklist.json'),
       vendorSearch: readData('vendor-search.json'),
       ...readOrbPrices(),

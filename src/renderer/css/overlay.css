@@ -4690,3 +4690,67 @@ details.more[open] > summary {
   color: var(--lichen);
   opacity: 0.55;
 }
+
+/* ---- 0.28.0: a game word explained on hover, the first time it shows in a window */
+
+.term {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--lichen);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.term:hover,
+.term:focus-visible {
+  text-decoration-color: var(--mark, var(--teal));
+  outline: none;
+}
+
+/* ---- 0.28.0: the first trade, one step at a time */
+
+.first-trade {
+  display: grid;
+  gap: 6px;
+}
+
+.first-trade-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.first-trade-title {
+  margin: 0;
+  font: 600 var(--step-1) / 1.25 var(--sans);
+}
+
+.first-trade-count {
+  font-size: var(--step--1);
+  color: var(--lichen);
+  white-space: nowrap;
+}
+
+.first-trade-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.first-trade-dot {
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-strong, var(--line));
+}
+
+.first-trade-dot.is-done {
+  background: var(--moss);
+}
+
+.first-trade-dot.is-now {
+  background: var(--mark, var(--teal));
+}
+
+.first-trade p {
+  margin: 0;
+}

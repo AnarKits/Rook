@@ -88,6 +88,8 @@
       console.error(err);
       panel.body.appendChild(h('p', { class: 'box box-warn' }, 'This window could not be drawn. Close it and open it again.'));
     }
+    // Game words are explained on hover, the first time each shows in the window (data/glossary.json).
+    try { if (UI.markTerms && UI.state) UI.markTerms(panel.body, UI.state.glossary); } catch (err) { console.error(err); }
     panel.body.scrollTop = scroll;
     markMore(panel);
     if (UI.checkTyping) UI.checkTyping();
