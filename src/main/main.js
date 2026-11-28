@@ -1173,6 +1173,12 @@ const commands = {
   },
   'listing.show': async (p) => openTradePage(await session.listingUrl(String(p && p.slot), String(p && p.id))),
   // The vendor search string: put on the clipboard for the player to paste at a vendor. Rook never types it.
+  // What keeps killing the player (one of data/killers.json, or nothing), and a summary to ask others for help.
+  'killer.set': (kind) => session.setKiller(typeof kind === 'string' ? kind.slice(0, 20) : null),
+  'help.copy': () => {
+    copyText(session.helpSummary());
+    return true;
+  },
   'vendor.copy': (p) => {
     copyText(session.vendorText(p && Number.isInteger(p.which) ? p.which : null));
     return true;
@@ -1376,6 +1382,7 @@ function boot() {
       support: readData('support.json'),
       looks: readData('looks.json'),
       glossary: readData('glossary.json'),
+      killers: readData('killers.json'),
       checklist: readData('checklist.json'),
       vendorSearch: readData('vendor-search.json'),
       ...readOrbPrices(),

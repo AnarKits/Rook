@@ -273,6 +273,13 @@ class CrowBrain {
         break;
       }
 
+      case 'killerAsk': {
+        // Quest-style, once for the place: a question with a way to answer it.
+        if (level < LEVELS.quiet) break;
+        push(this._say('killerAsk', { n: event.deaths }, { kind: 'act', buttons: [{ label: 'Tell Rook', action: 'open-gear' }] }));
+        break;
+      }
+
       case 'reward': {
         // Confirming a reward just taken is chatter: the game said so already.
         if (level < LEVELS.chatty || !event.reward || this.settings.levelingNotices !== true) break;

@@ -10,6 +10,17 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.29.0
+
+For the player who keeps dying and does not know why.
+
+- **What keeps killing you?** Under the checklist: "Dying a lot? What kills you:" with Fire, Cold, Lightning, Chaos, Big hits and Not sure. Pick one and Rook says what it means for your own numbers ("Your Fire Resistance is 41%, so 59% of every Fire hit gets through. At 75% only a quarter would."), and counts the fix for more in every search and in the vendor search until you press "It has stopped". For Big hits the answer is Life, and Rook says plainly that this one is a judgement. After three deaths in one area Rook asks, once.
+- **Ask other players.** "Still stuck? Copy a summary to ask other players" puts a few lines on the clipboard: class, level, where you are, Life, Resistances, weapon, what kills you and what Rook's checklist says is wrong, ending in "My question:". Nothing about your account or your PC is in it. Paste it on the forum, Reddit or Discord.
+- **A shorter Gear checker in Simple.** The checklist shows the one next thing, with the rest behind "4 more things to look at after this". The slot's own section waits until you pick a slot. The sign-in note is left to the first-trade walkthrough. The first view went from 287 words to 207 (it was 328 before 0.28.0).
+- The kinds of damage, what Rook says for each, and how many deaths before he asks are in `data/killers.json`.
+
+Checked in the browser preview and by tests. Not yet run on Windows or over the live game. The game's own Death Summary arrives with 1.0 on 11 December; Rook does not read it, so you tell him what it shows.
+
 ## What changed in 0.28.0
 
 Three things for the new player, and the one key becomes the way.

@@ -24,6 +24,9 @@
     "unseen": [
       "Say if that's what's on your {slot}, and I'll know what to beat."
     ],
+    "killerAsk": [
+      "Death {n} in this place: tell me what's killing you and I'll say what to fix."
+    ],
     "death": [
       "I'll pretend I was looking elsewhere.",
       "The ground keeps winning.",
@@ -119,6 +122,9 @@
     ],
     "unseen": [
       "I haven't seen your {slot}: if you're wearing this, tell me on the Compare tab."
+    ],
+    "killerAsk": [
+      "That's {n} deaths here: tell me what keeps killing you and I'll find a fix."
     ],
     "death": [
       "That one hurt: take a breath.",

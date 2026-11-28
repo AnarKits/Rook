@@ -330,6 +330,9 @@ class Session {
     this.guide = null;
     this.guideSource = null;
     this.keep = saved.keep && typeof saved.keep === 'object' ? { ...saved.keep } : {};
+    // What the player says keeps killing them (data/killers.json), and where Rook has already asked.
+    this.killer = saved.killer && typeof saved.killer.kind === 'string' && this._killerKind(saved.killer.kind) ? { kind: saved.killer.kind, at: Number(saved.killer.at) || 0 } : null;
+    this.areaDeaths = { code: null, n: 0, asked: false };
     // The guides, in the order they take over, and which one is the guide for now. A state file from
     // before 0.16.0 holds one guide.
     this.guideList = [];
@@ -394,6 +397,7 @@ class Session {
       guides: { at: this.guideAt, list: this.guideList },
       switchSaid: this.switchSaid,
       keep: this.keep,
+      killer: this.killer,
       dismissed: [...this.brain.dismissed],
       zonesSeen: this.zonesSeen,
       stageReached: this.stageReached,
@@ -929,6 +933,15 @@ class Session {
     // Chaos Resistance is asked for only from the part of the campaign the check-up names.
     const chaos = this.data.checklist && this.data.checklist.checkup && this.data.checklist.checkup.chaos;
     if (targets && chaos && stage in chaos) targets = { ...targets, chaos: chaos[stage] };
+    // What keeps killing the player is leaned on: that Resistance up to its maximum, or more Life than the act asks.
+    const kind = this.killer ? this._killerKind(this.killer.kind) : null;
+    const cap = this._killerCap();
+    let focus = null;
+    if (kind && targets) {
+      if (kind.focus === 'ChaosResist') targets = { ...targets, chaos: cap };
+      else if (kind.focus === 'Life') { if (kind.id === 'physical' && Number.isFinite(Number(targets.life))) targets = { ...targets, life: Math.round(Number(targets.life) * this._killerLifeBoost()) }; }
+      else focus = { stat: kind.focus, target: cap };
+    }
     const boots = this._equipped('boots');
     // Boots kept as a key piece of the build are not called slow (the checklist does the same).
     const lock = this._lock('boots');
@@ -937,6 +950,7 @@ class Session {
       targets,
       weights: weights || this.weights,
       config: this.data.needs,
+      focus,
       // Boots Rook has not been shown (typed numbers) are not counted as having no speed.
       bootsSpeed: (lock && lock.held) || (!boots && this.build && this.build.typed) ? null : boots ? sumStat(boots, MOVE_KEY) : 0,
     });
@@ -1325,6 +1339,8 @@ class Session {
           }
         : null,
       start: this._start(),
+      // What keeps killing the player: the kinds to pick from, and what Rook says about the one picked.
+      killer: this._killerView(),
       level: this._level(),
       levelling: Number.isFinite(this._level()) && this._level() <= LEVELLING_UNTIL,
       checklist: this._checklist(),
@@ -2108,6 +2124,102 @@ class Session {
     return true;
   }
 
+  // ------------------------------------------------- what keeps killing you
+
+  _killerKinds() {
+    const list = this.data.killers && Array.isArray(this.data.killers.kinds) ? this.data.killers.kinds : [];
+    return list.filter((k) => k && typeof k.id === 'string' && typeof k.label === 'string' && typeof k.focus === 'string' && typeof k.say === 'string');
+  }
+
+  _killerKind(id) {
+    return this._killerKinds().find((k) => k.id === id) || null;
+  }
+
+  _killerCap() {
+    const cap = this.data.killers && Number(this.data.killers.cap);
+    return Number.isFinite(cap) && cap > 0 && cap <= RESIST_CAP ? cap : RESIST_CAP;
+  }
+
+  _killerLifeBoost() {
+    const boost = this.data.killers && Number(this.data.killers.lifeBoost);
+    return Number.isFinite(boost) && boost >= 1 && boost <= 2 ? boost : 1.25;
+  }
+
+  /** The player says what keeps killing them (or, with null, that it has stopped). */
+  setKiller(kind) {
+    if (kind === null || kind === undefined || kind === '') this.killer = null;
+    else {
+      if (!this._killerKind(String(kind))) throw userError('Rook does not know that kind of damage.');
+      this.killer = { kind: String(kind), at: this.now() };
+    }
+    // What counts extra has changed: listings already found are put in order again.
+    this._rerankDeals();
+    this._save();
+    this._changed();
+    return this._killerView();
+  }
+
+  /** The kinds on offer and, for the one picked, what Rook says: the player's own figure in a sentence that is true of it. */
+  _killerView() {
+    const kinds = this._killerKinds().map((k) => ({ id: k.id, label: k.label }));
+    const kind = this.killer ? this._killerKind(this.killer.kind) : null;
+    if (!kind) return { kinds, picked: null };
+    const stats = this._buildStats();
+    const have = Number(stats[kind.focus]);
+    const known = this.build && Number.isFinite(have);
+    const whole = known ? have + (Number(stats[`${kind.focus}OverCap`]) || 0) : null;
+    const shown = known ? Math.round(kind.focus === 'Life' ? have : Math.min(whole, RESIST_CAP)) : null;
+    const say = known
+      ? kind.say.replace(/\{have\}/g, String(shown)).replace(/\{takes\}/g, String(100 - shown))
+      : kind.unknown || kind.say.replace(/\s*\{have\}%?/g, '').replace(/\{takes\}/g, '');
+    const capped = known && kind.focus !== 'Life' && shown >= this._killerCap();
+    return {
+      kinds,
+      picked: {
+        id: kind.id,
+        label: kind.label,
+        name: kind.name || kind.label,
+        say: capped ? `Your ${kind.name} is already at its maximum (${shown}%), so the fix is elsewhere: more Life, and stepping out of what hits you.` : say,
+        capped: Boolean(capped),
+        at: this.killer.at,
+      },
+    };
+  }
+
+  /**
+   * A few lines about the character that a stranger can read, for asking for help on a forum or in chat.
+   * Only what is on the character sheet and what Rook's checklist says: no account, no file, no place on disk.
+   */
+  helpSummary() {
+    if (!this.build) throw userError('Tell Rook about your character first: then there is something to summarise.');
+    const c = this.build.character || {};
+    const stats = this._buildStats();
+    const level = this._level();
+    const stage = this._stage();
+    const stageName = (this._stages().find((s) => s.id === stage.id) || {}).name || null;
+    const pct = (key, label) => (Number.isFinite(Number(stats[key])) ? `${label} ${Math.round(Number(stats[key]))}%` : null);
+    const res = [pct('FireResist', 'Fire'), pct('ColdResist', 'Cold'), pct('LightningResist', 'Lightning'), pct('ChaosResist', 'Chaos')].filter(Boolean);
+    const weapon = this._equipped('weapon1');
+    const skill = this.build.mainSkill && this.build.mainSkill.name ? this.build.mainSkill.name : null;
+    const list = this._checklist();
+    const wrong = list ? list.lines.filter((l) => l.pass === false).map((l) => l.problem || l.label) : [];
+    const kind = this.killer ? this._killerKind(this.killer.kind) : null;
+    const style = this.style && this.data.presets.styles[this.style] ? this.data.presets.styles[this.style].label : null;
+    const lines = [
+      'Path of Exile 2: I am stuck and would like advice. (Summary made by Rook, a helper overlay.)',
+      `Character: ${[c.ascendancy || c.className, Number.isFinite(level) ? `level ${level}` : null].filter(Boolean).join(', ') || 'level not known'}.${stageName ? ` Campaign: ${stageName[0].toLowerCase()}${stageName.slice(1)}.` : ''}`,
+      [Number.isFinite(Number(stats.Life)) ? `Life ${Math.round(Number(stats.Life))}` : null, Number.isFinite(Number(stats.EnergyShield)) && Number(stats.EnergyShield) > 0 ? `Energy Shield ${Math.round(Number(stats.EnergyShield))}` : null, res.length ? `Resistances: ${res.join(', ')}` : null].filter(Boolean).join('. ') + '.',
+      weapon ? `Weapon: ${[weapon.name, weapon.baseType].filter(Boolean).join(', ')}${Number.isFinite(Number(weapon.requirements && weapon.requirements.level)) ? ` (needs level ${weapon.requirements.level})` : ''}.` : null,
+      skill ? `Main skill: ${skill}.` : style ? `I fight with: ${style.replace(/\s*\(.*$/, '').toLowerCase()}.` : null,
+      this.tracker.deaths ? `Deaths this session: ${this.tracker.deaths}.` : null,
+      kind && kind.id !== 'unsure' ? `Keeps killing me: ${kind.label === 'Big hits' ? 'big Physical hits' : `${kind.label} damage`}.` : null,
+      wrong.length ? `Rook's checklist says: ${wrong.join('; ')}.` : list ? 'Rook\'s checklist finds nothing wrong.' : null,
+      this.build.typed ? '(Numbers typed in from my character sheet; Rook has not seen all my gear.)' : null,
+      'My question: ',
+    ];
+    return lines.filter(Boolean).join('\n');
+  }
+
   /** What a manual "read the clipboard now" found, for the troubleshooting panel. */
   noteClipboardCheck(kind) {
     this.clip = { ...this.clip, check: { at: this.now(), kind: ['item', 'item-foreign', 'build-code', 'build-link', 'other', 'empty'].includes(kind) ? kind : 'other' } };
@@ -2808,6 +2920,15 @@ class Session {
       }
       case 'death': {
         const said = this.brain.handle({ type: 'death', deaths: ev.deaths });
+        // Dying again and again in one place: once, Rook asks what is doing it (unless he has been told).
+        const code = ev.area && ev.area.code ? ev.area.code : this.tracker.area && this.tracker.area.code ? this.tracker.area.code : null;
+        if (code !== this.areaDeaths.code) this.areaDeaths = { code, n: 0, asked: false };
+        this.areaDeaths.n += 1;
+        const after = this.data.killers && Number.isFinite(this.data.killers.askAfter) ? this.data.killers.askAfter : 3;
+        if (this.build && !this.killer && !this.areaDeaths.asked && this.areaDeaths.n >= after && this._killerKinds().length) {
+          this.areaDeaths.asked = true;
+          said.push(...this.brain.handle({ type: 'killerAsk', deaths: this.areaDeaths.n }));
+        }
         return said;
       }
       case 'reward': {

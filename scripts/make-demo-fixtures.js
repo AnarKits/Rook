@@ -26,6 +26,7 @@ const data = {
   presets: require('../data/weight-presets.json'),
   looks: require('../data/looks.json'),
   glossary: require('../data/glossary.json'),
+  killers: require('../data/killers.json'),
   checklist: require('../data/checklist.json'),
   vendorSearch: require('../data/vendor-search.json'),
   orbPrices: require('../data/orb-prices.json'),
@@ -433,6 +434,12 @@ async function main() {
   fixtures.crow.upgrade = said();
   fixtures.acks.upgrade = lastAck();
   fixtures.scenes.build = snap();
+  // What keeps killing you: what Rook says for each kind, on this build, and the summary to ask for help with.
+  fixtures.killer = {};
+  for (const kind of require('../data/killers.json').kinds) fixtures.killer[kind.id] = session.setKiller(kind.id).picked;
+  session.setKiller('fire');
+  fixtures.helpSummary = session.helpSummary();
+  session.setKiller(null);
 
   // Junk gets the quiet note beside Rook, not a speech.
   session.onClipboardText(GLOVES_JUNK);

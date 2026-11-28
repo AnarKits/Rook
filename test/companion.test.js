@@ -446,7 +446,7 @@ function makeSession(extra = {}) {
   let saved = extra.saved || {};
   const clock = { t: 1_700_000_000_000 };
   const session = new Session({
-    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
+    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
     store: { load: () => saved, save: (s) => { saved = JSON.parse(JSON.stringify(s)); } },
     emit: (e) => events.push(e),
     now: () => clock.t,
@@ -4051,4 +4051,83 @@ test('0.27.0 typed start: nothing is judged against gear Rook has not seen, and 
   // Gloves against the gloves he was shown: compared as usual.
   session.onClipboardText(fx.GLOVES_UPGRADE_PLAIN);
   assert.ok(session.getState().lastComparison);
+});
+
+test('0.29.0 what keeps killing you: the kind picked is what Rook leans on, in his words, his needs and his searches', () => {
+  const { session, saved } = makeSession({ killers: require('../data/killers.json') });
+  session.start();
+  session.importSample();
+  let state = session.getState();
+  assert.equal(state.killer.picked, null);
+  assert.deepEqual(state.killer.kinds.map((k) => k.id), ['fire', 'cold', 'lightning', 'chaos', 'physical', 'unsure']);
+  const fireBefore = state.build.stats.FireResist;
+  const needBefore = (state.needs || []).find((n) => /Fire/.test(n.label));
+
+  session.setKiller('fire');
+  state = session.getState();
+  assert.equal(state.killer.picked.id, 'fire');
+  assert.match(state.killer.picked.say, new RegExp(`Your Fire Resistance is ${fireBefore}%, so ${100 - fireBefore}% of every Fire hit gets through`));
+  const need = state.needs.find((n) => /Fire/.test(n.label));
+  assert.equal(need.target, 75, 'while Fire is the killer, Fire Resistance is wanted up to its maximum');
+  assert.ok(!needBefore || needBefore.target <= 75);
+  assert.equal(saved().killer.kind, 'fire', 'kept across a restart');
+  assert.throws(() => session.setKiller('boredom'), /kind/i);
+
+  // Big hits: Life, asked for a quarter above the act's figure, and said to be a judgement.
+  session.setKiller('physical');
+  state = session.getState();
+  const life = state.needs.find((n) => n.label === 'Life');
+  const lifeLine = state.checklist.lines.find((l) => l.id === 'life');
+  assert.ok(life && life.target > Number(String(lifeLine.want).replace(/\D/g, '')) , 'more Life than the act asks for');
+  assert.match(state.killer.picked.say, /judgement/);
+
+  session.setKiller(null);
+  assert.equal(session.getState().killer.picked, null);
+  assert.equal(saved().killer, null);
+});
+
+test('0.29.0 what keeps killing you: with no number Rook still says what to do, and three deaths in one place make him ask', () => {
+  const area = (code, name, level) => [`2026/11/12 13:10:00 1 2caa22da [DEBUG Client 1] Generating level ${level} area "${code}" with seed 1`, `2026/11/12 13:10:01 1 7fbd122f [INFO Client 1] [SCENE] Set Source [${name}]`];
+  const died = '2026/11/12 13:12:00 1 aa [INFO Client 1] : Wrenna has been slain.';
+  const { session, events } = makeSession({ killers: require('../data/killers.json') });
+  session.start();
+  session.typeBuild({ level: 22, life: 600, fire: 10, cold: -5, lightning: 30, style: 'attack' });
+  session.setKiller('chaos');
+  assert.match(session.getState().killer.picked.say, /does not know your Chaos Resistance/);
+  session.setKiller(null);
+
+  session.onLogLines(area('G2_3', 'Mawdun Quarry', 20));
+  events.length = 0;
+  session.onLogLines([died]);
+  session.onLogLines([died]);
+  assert.ok(!crowSays(events).includes('killerAsk'), 'not after two');
+  session.onLogLines([died]);
+  assert.ok(crowSays(events).includes('killerAsk'), 'after the third death in one area he asks what is doing it');
+  events.length = 0;
+  session.onLogLines([died]);
+  assert.ok(!crowSays(events).includes('killerAsk'), 'asked once for an area, not every death');
+  // Once told, he does not ask again there.
+  session.setKiller('fire');
+  session.onLogLines(area('G2_4', 'Mawdun Mine', 21));
+  session.onLogLines([died, died, died]);
+  assert.ok(!crowSays(events).includes('killerAsk'));
+});
+
+test('0.29.0 ask for help: one press makes a summary a stranger can read, with nothing private in it', () => {
+  const { session } = makeSession({ killers: require('../data/killers.json') });
+  session.start();
+  assert.throws(() => session.helpSummary(), /character/i, 'nothing to summarise before Rook knows the character');
+  session.importSample();
+  session.setKiller('fire');
+  const text = session.helpSummary();
+  const state = session.getState();
+  assert.match(text, /Path of Exile 2/);
+  assert.match(text, new RegExp(`level ${state.level}`));
+  assert.match(text, new RegExp(`Life ${state.build.stats.Life}`));
+  assert.match(text, new RegExp(`Fire ${state.build.stats.FireResist}%`));
+  assert.match(text, /Keeps killing me: Fire/);
+  for (const line of state.checklist.lines.filter((l) => l.pass === false)) assert.ok(text.includes(line.problem), `${line.problem} is in it`);
+  assert.match(text, /My question:/);
+  assert.doesNotMatch(text, /[A-Z]:\\|@|Users|\.xml/, 'no file paths, no account names');
+  assert.ok(text.split('\n').length <= 14 && text.length < 1200, 'short enough to paste anywhere');
 });

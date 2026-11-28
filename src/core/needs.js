@@ -73,7 +73,9 @@ function needsFor(o) {
     for (const el of RESISTS) {
       const have = num(stats[el.stat]);
       const over = num(stats[`${el.stat}OverCap`]) || 0;
-      add(el.key, el.label, '%', have, have === null ? null : have + over, want);
+      // The kind of damage the player says keeps killing them is wanted up to its maximum, not just the act's figure.
+      const wanted = o.focus && o.focus.stat === el.stat && Number.isFinite(o.focus.target) ? Math.max(want || 0, o.focus.target) : want;
+      add(el.key, el.label, '%', have, have === null ? null : have + over, wanted);
     }
     // Life, for a build that lives on it. One that has more Energy Shield than Life is judged on both
     // together by the checklist, and which of the two it should buy is not Rook's to say.

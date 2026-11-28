@@ -457,7 +457,7 @@
         'aria-checked': String(s.key === current),
         'aria-label': `${s.label}: ${name}${st.say ? `, ${st.say}` : ''}`,
         title: s.unused ? `${s.label}: not in use. ${s.unused.reason}` : `${s.label}: ${name}`,
-        onclick: () => { l.slot = s.key; l.view = 'slot'; l.dollOpen = false; refresh(); },
+        onclick: () => { l.slot = s.key; l.view = 'slot'; l.dollOpen = false; l.slotPicked = true; refresh(); },
       },
         UI.icons.draw(UI.icons.forSlot(s), 2),
         h('span', { class: 'tile-label' }, s.label.replace(' Armour', '')),
@@ -483,7 +483,7 @@
     const l = local(panel);
     const s = state.start;
     if (!s) return null;
-    const go = () => { l.slot = s.slot; l.view = 'slot'; refresh(); };
+    const go = () => { l.slot = s.slot; l.view = 'slot'; l.slotPicked = true; refresh(); };
     const text = s.kind === 'found' && (s.gainPct === null || s.gainPct === undefined) && !(state.slots.find((x) => x.key === s.slot) || {}).item
       ? `Found for your empty ${s.label}: something to wear for ${s.priceText}.`
       : s.kind === 'found'
@@ -685,6 +685,7 @@
   }
 
   function signedOutNote(state) {
+    if (state.settings.tradeIntro !== false && !(state.trade.auth && state.trade.auth.signedIn)) return null; // the first-trade walkthrough says it
     const auth = state.trade.auth || {};
     if (auth.mode === 'weighted') return null;
     const why = auth.signedIn === true
@@ -1285,6 +1286,35 @@
   }
 
   /**
+   * What keeps killing you? The player names the kind of damage; Rook says what that means for their own
+   * numbers and leans his searches on the fix (data/killers.json). Asked quietly until answered.
+   */
+  function killerRow(state, panel, slot, go) {
+    const k = state.killer;
+    if (!k || !k.kinds || !k.kinds.length || !state.build) return null;
+    if (!k.picked) {
+      return h('div', { class: 'killer-ask' },
+        h('span', { class: 'killer-q' }, 'Dying a lot? What kills you:'),
+        h('div', { class: 'killer-kinds', role: 'group', 'aria-label': 'What keeps killing you' },
+          k.kinds.map((kind) => h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('killer.set', kind.id) }, kind.label))));
+    }
+    return h('div', { class: 'box killer' },
+      h('p', null, h('strong', null, `What kills you: ${k.picked.label}. `), k.picked.say),
+      h('div', { class: 'row' },
+        h('span', { class: 'muted small' }, k.picked.capped ? 'Nothing is counted extra for it.' : `Use the vendor search below, or search any slot: ${k.picked.name} counts for more while this is on.`),
+        h('button', { class: 'link', type: 'button', onclick: () => UI.run('killer.set', null) }, 'It has stopped')));
+  }
+
+  /** A few lines about the character to paste where help is asked for. Written to the clipboard on the press, as every copy is. */
+  function helpRow(state, panel) {
+    if (!state.build) return null;
+    const l = local(panel);
+    return h('p', { class: 'help-ask small' },
+      h('button', { class: 'link', type: 'button', onclick: async () => { try { await UI.call('help.copy'); l.helpSaid = 'Copied. Paste it where you ask for help (the forum, Reddit, Discord) and add your question.'; } catch (err) { l.helpSaid = (err && err.message) || 'That did not copy.'; } refresh(); } }, 'Still stuck? Copy a summary to ask other players'),
+      l.helpSaid ? h('span', { class: 'muted', role: 'status' }, ` ${l.helpSaid}`) : null);
+  }
+
+  /**
    * The first trade, one step at a time, for someone who has never bought from another player. Only the step
    * to do now is shown; each ticks itself when Rook can see it is done. It stays until the last step is
    * pressed or it is put away.
@@ -1426,9 +1456,11 @@
       l.tab = 'find';
       l.view = 'slot';
       l.slot = slot.key;
+      l.slotPicked = true;
       refresh();
       if (state.trade.available && !state.trade.busy && slot.category) UI.run('trade.scout', { slot: slot.key });
     };
+    const shown = n && !shows(state, 'scores') ? 0 : 3;
     return h('section', { class: 'check' },
       h('div', { class: 'row row-between' },
         h('h3', { class: 'section-title' }, `Your checklist for ${where}`),
@@ -1452,19 +1484,20 @@
         : c.known === c.lines.length ? h('p', { class: 'box check-done gain' }, c.checkup && c.checkup.failed ? `The checklist passes here. The full check-up below has ${c.checkup.failed} more to fix.` : 'Everything passes for this part of the campaign.') : null,
       // What needs doing is listed line by line; what already passes takes one line between them,
       // so a new player's eye goes to the step that is next and not to a wall of marks.
-      // The next step is in the box above. Under it, at most three more of what needs doing; the rest opens on a press.
+      // The next step is in the box above. Under it, in Simple, nothing more until asked (one thing at a time);
+      // otherwise at most three more of what needs doing.
       h('ul', { class: 'check-lines' },
-        c.lines.filter((line) => (line.pass !== true || !n) && !(n && line.id === n.id)).slice(0, l.checkAll ? 99 : 3).map((line) =>
+        c.lines.filter((line) => (line.pass !== true || !n) && !(n && line.id === n.id)).slice(0, l.checkAll ? 99 : shown).map((line) =>
           h('li', { class: `check-line ${line.pass === true ? 'is-pass' : line.pass === false ? 'is-fail' : 'is-unknown'}` },
             h('span', { class: 'check-mark', 'aria-hidden': 'true' }, mark(line)),
             // A line that fails is named for what is wrong, so the cross sits beside a problem and not beside a goal.
             h('span', { class: 'check-text' }, h('strong', null, `${line.pass === false && line.problem ? line.problem : line.label}. `), h('span', { class: 'sr-only' }, line.pass === true ? 'Passes. ' : line.pass === false ? 'Fails. ' : ''), line.text),
           )),
         (() => {
-          const rest = c.lines.filter((line) => (line.pass !== true || !n) && !(n && line.id === n.id)).length - 3;
-          return rest > 0 ? h('li', { class: 'check-line' }, h('span', { class: 'check-mark', 'aria-hidden': 'true' }), h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.checkAll)), onclick: () => { l.checkAll = !l.checkAll; refresh(); } }, l.checkAll ? 'Show fewer' : `and ${rest} more`)) : null;
+          const rest = c.lines.filter((line) => (line.pass !== true || !n) && !(n && line.id === n.id)).length - shown;
+          return rest > 0 ? h('li', { class: 'check-line' }, h('span', { class: 'check-mark', 'aria-hidden': 'true' }), h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.checkAll)), onclick: () => { l.checkAll = !l.checkAll; refresh(); } }, l.checkAll ? 'Show fewer' : shown ? `and ${rest} more` : `${rest} more ${rest === 1 ? 'thing' : 'things'} to look at after this`)) : null;
         })(),
-        n && c.lines.some((line) => line.pass === true)
+        n && (shown || l.checkAll) && c.lines.some((line) => line.pass === true)
           ? h('li', { class: 'check-line is-pass' },
               h('span', { class: 'check-mark', 'aria-hidden': 'true' }, '✓'),
               h('span', { class: 'check-text' }, h('strong', null, 'Already fine. '), `${c.lines.filter((line) => line.pass === true).map((line) => line.label).join(', ')}.`))
@@ -1476,8 +1509,10 @@
               h('span', { class: 'check-text' }, h('strong', null, 'Coming up. '), resists.ahead))
           : null,
       ),
+      killerRow(state, panel, slot, go),
       checkupLines(c.checkup, l),
       vendorLine(state, panel, true),
+      helpRow(state, panel),
       c.outdated ? h('p', { class: 'box box-warn' }, c.outdated) : null,
       resists && resists.note ? h('p', { class: 'muted small check-note' }, resists.note) : null,
       c.stale
@@ -1522,7 +1557,13 @@
       return;
     }
     UI.append(main, [tradeIntro(state, panel)]);
-    slotView(main, state, panel, slot);
+    // One thing at a time: in Simple the slot's own section (what is worn, the search) waits until a slot is
+    // picked or has listings, so the page opens on the checklist and the picture of the slots.
+    if (!shows(state, 'scores') && !l.slotPicked && !state.trade.results[slot.key] && !(state.trade.busy && state.trade.progress && state.trade.progress.slot === slot.key)) {
+      main.appendChild(h('p', { class: 'muted small slot-wait' }, 'Pick a slot above to see what you wear there and look for something better.'));
+    } else {
+      slotView(main, state, panel, slot);
+    }
 
     if (l.reveal) {
       const id = l.reveal;

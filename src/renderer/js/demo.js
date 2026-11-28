@@ -360,6 +360,15 @@
     },
     'guide.useWeights': () => { throw new Error('In the app, this sets your stat weights from the guide’s finished build. The preview keeps its sample weights.'); },
     // The vendor search. In the app the text goes on the clipboard; here the browser is asked to do the same.
+    // What keeps killing you, as recorded for the sample build; the summary is copied as in the app.
+    'killer.set': (kind) => {
+      state.killer = { kinds: (state.killer && state.killer.kinds) || [], picked: kind && fx.killer && fx.killer[kind] ? fx.killer[kind] : null };
+      pushState();
+    },
+    'help.copy': () => {
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fx.helpSummary || '').catch(() => {}); } catch (err) { /* the preview may not be allowed to */ }
+      return true;
+    },
     'vendor.copy': (p) => {
       const text = p && Number.isInteger(p.which) ? state.vendor.saved[p.which] : state.vendor.text;
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {}); } catch (err) { /* the preview may not be allowed to */ }

@@ -1,8 +1,8 @@
-# Rook app — v0.28.0 (2026-11-28)
+# Rook app — v0.29.0 (2026-11-28)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
-0.20.0 was delivered as Rook-Setup-0.20.0.exe (installer, no Node.js needed) and rook-overlay-0.20.0.zip (source; unzip, run start.bat). 0.20.1 to 0.28.0 are source only so far: the setup file has not been built for them.
+0.20.0 was delivered as Rook-Setup-0.20.0.exe (installer, no Node.js needed) and rook-overlay-0.20.0.zip (source; unzip, run start.bat). 0.20.1 to 0.29.0 are source only so far: the setup file has not been built for them.
 Preview with sample data: https://claude.ai/artifact/F16NuBo1j1QqFRLQx2vhXy (opens on Getting started as a new install would; the sample market and its uniques are invented).
 Design plan: the claude.ai doc "Rook design priorities: removing the learning curve", https://claude.ai/artifact/4ksfhx7cP4datge6DePybu. Its "Build order" covers 0.14.0 to 0.17.0. Open suggestion cards from its research review still wait for Ryan.
 Test checklist for Ryan: the claude.ai doc "Rook 0.17.0: twenty-minute test", https://claude.ai/artifact/WaX6S2QejopazEQ57ctKzG.
@@ -22,6 +22,13 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.29.0 (28 Nov 2026): what keeps killing you, ask for help, a shorter Simple page
+
+- **Killer.** `data/killers.json` (kinds: id, label, focus stat, name, say, unknown; askAfter, lifeBoost, cap). `Session.setKiller(kind|null)`, saved as `killer: {kind, at}`; `state.killer = {kinds, picked}` from `_killerView()`, whose sentence is filled with the player's own figure ({have}, {takes} = 100 - have) or the `unknown` line when Rook has no figure; at the maximum it says the fix is elsewhere. In `_needs()`: an element gets `focus {stat, target: cap}` (needs.js takes the larger of that and the act's figure), Chaos gets `targets.chaos = cap`, Big hits gets the act's Life times `lifeBoost`. Deaths are counted by area (`areaDeaths`); at `askAfter` in one area, with a build and no killer set, the crow says `killerAsk` once. Command `killer.set`.
+- **Help summary.** `Session.helpSummary()` (throws without a build): about ten lines, no paths or names beyond the class. Command `help.copy` writes it to the clipboard on the press.
+- **Simple page.** In panel-gear.js: with a next step and Simple (`!shows(state, 'scores')`), the other checklist lines and "Already fine" wait behind a link; the slot's section waits for `l.slotPicked` (set by a tile, "Find a fix", the start hint) unless the slot has listings or a search running; the signed-out note is not shown while the first-trade walkthrough is.
+- 297 tests.
 
 ## 0.28.0 (28 Nov 2026): game words, first trade, fewer words, one key by default
 
@@ -181,7 +188,7 @@ Not done: the full security scan plugin (needs Ryan's go-ahead: it is long); not
 - 1.0 (11 Dec 2026, Pacific time): acts 5 and 6, interludes removed, passive tree rebuilt, Shadow and Duelist, supports rebalanced, new economy. Patch notes not out on 22 Nov 2026.
 
 ## Next, in order
-1. Ryan runs update.bat for 0.28.0, tries the size settings, the Crafting coach on real items, and the twenty-minute test; fix what fails.
+1. Ryan runs update.bat for 0.29.0, tries the size settings, the Crafting coach on real items, and the twenty-minute test; fix what fails.
 2. Whichever new-player ideas Ryan picks.
 3. The "1.0 data refresh" once GGG publishes the 1.0 patch notes; re-run scripts/import-pob-crafting.js once Path of Building has its 1.0 data.
 4. Gem advice against the 1.0 facts.
