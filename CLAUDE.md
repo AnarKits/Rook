@@ -31,7 +31,7 @@ Version 0.27.0 (28 Nov 2026). Built in claude.ai over many sessions, in Claude C
 ## Ryan's standing rules (do not break these)
 
 - **Never** read the game's memory, or change game or Path of Building files. Rook reads: the game's `Client.txt` log, what the player copies (Ctrl+C / Ctrl+Alt+C), the build file Path of Building saves, and nothing else. (Reading the screen on a key press is within GGG's rules, but Ryan shelved it on 28 Nov 2026: keep cost and size down until it is plainly necessary. Do not build it unasked.)
-- **Keys and clicks: one exception** (approved 28 Nov 2026; built in 0.27.0 as an opt-in, `src/main/copy-key.js`, unproven on Windows). One Rook key may send the game's own copy key and then read the clipboard once: one press, one action, as GGG's macro rules allow and other overlays do. Nothing else is ever sent to the game.
+- **Keys and clicks: one exception** (approved 28 Nov 2026; built in 0.27.0, `src/main/copy-key.js`; Ryan confirmed on 28 Nov 2026 that it and the typed start work over the live game). One Rook key may send the game's own copy key and then read the clipboard once: one press, one action, as GGG's macro rules allow and other overlays do. Nothing else is ever sent to the game.
 - **Nothing on a timer** touches the game, the clipboard, the screen or the trade site. No live search, no background refresh. Clipboard watching ("By himself") is to be removed when the one-key copy exists.
 - GGG's rules as read on 28 Nov 2026 (pathofexile.com/developer/docs): separate programs are permitted, not encouraged; screen and clipboard may be read once per manual key press if the player knows what is done with it; a macro must be pressed by hand, do one fixed thing, and one action in the game. The trade search is not a documented address, so using it is outside the written terms (tolerated for every overlay, not permitted): never push it further. New applications for official access (which could read a character directly) are closed; apply if they reopen.
 - The clipboard is written only when the player presses a Copy button (one opt-in exception: "Notice the same item copied twice").
@@ -62,7 +62,7 @@ Version 0.27.0 (28 Nov 2026). Built in claude.ai over many sessions, in Claude C
 
 ## Working style that has worked
 
-- Test first, verify before claiming anything works, and say plainly what has not been tried on Windows or the live game. Ryan confirmed on 28 Nov 2026 that everything up to 0.26.0 works over the live game on his PC; anything later is untried until he says so.
+- Test first, verify before claiming anything works, and say plainly what has not been tried on Windows or the live game. Ryan confirmed on 28 Nov 2026 that everything up to 0.26.0 works over the live game on his PC; he confirmed 0.27.0 (typed start, one-key copy, update.bat) the same day; anything later is untried until he says so.
 - After a sizeable change, Ryan likes an independent review ("Review then continue").
 - Bump `package.json` version, add a "What changed in" section at the top of README's changelog, and update `docs/app-notes.md`.
 

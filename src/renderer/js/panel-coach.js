@@ -7,11 +7,11 @@
 
   const CHECK_TEXT = {
     item: 'The clipboard holds an item, and Rook has read it.',
-    other: 'The clipboard holds something that is not a Path of Exile 2 item. If you just pressed Ctrl+Alt+C over an item, the game did not get the keys: click once in the game, then try again.',
-    empty: 'The clipboard is empty. If you just pressed Ctrl+Alt+C over an item, the game did not get the keys: click once in the game, then try again.',
-    'build-code': 'The clipboard holds a Path of Building code, not an item. Rook has offered to import it: see the Gear checker.',
-    'build-link': 'The clipboard holds a link to a build, not an item. To gear towards that build, open the Gear checker’s Guide tab and take it from there.',
-    'item-foreign': 'The clipboard holds what looks like an item, but not in English. Rook reads items only as the English game writes them: set the game’s language to English and copy it again.',
+    other: 'The clipboard holds something that is not a Path of Exile 2 item. If you just pressed Ctrl+Alt+C, the game did not get the keys: click once in the game and try again.',
+    empty: 'The clipboard is empty. If you just pressed Ctrl+Alt+C, the game did not get the keys: click once in the game and try again.',
+    'build-code': 'That is a Path of Building code, not an item. Rook has offered to import it: see the Gear checker.',
+    'build-link': 'That is a build link, not an item. To gear towards it, open the Gear checker’s Guide tab.',
+    'item-foreign': 'That looks like an item, but not in English. Set the game’s language to English and copy it again.',
   };
 
   /**
@@ -57,7 +57,7 @@
       : null);
     return h('div', { class: 'rates cost-prices' },
       prices.list.map(row),
-      h('p', { class: 'muted small' }, 'Rook never fetches prices. Check the Currency Exchange in game and put in what you see. An Exalted Orb is the unit: everything here is counted in them.'),
+      h('p', { class: 'muted small' }, 'Rook never fetches prices: put in what the Currency Exchange in game shows. Everything is counted in Exalted Orbs.'),
     );
   }
 
@@ -96,7 +96,7 @@
     const item = state.lastItem;
     const showCosts = !(state.settings.show && state.settings.show.costs === false);
     if (!plan || !item) {
-      return h('p', { class: 'lede' }, `Hover an item in game and press ${UI.copyKeys(UI.state)}. Rook says exactly how to build it, or make it better, and what that costs.`);
+      return h('p', { class: 'lede' }, `Hover an item in game and press ${UI.copyKeys(UI.state)}. Rook says how to make it better, and what that costs.`);
     }
     return h('div', { class: `plan plan-${plan.kind}` },
       h('p', { class: 'plan-item' }, h('span', { class: UI.rarityClass(item.rarity) }, item.name || item.baseType)),
@@ -214,7 +214,7 @@
     return h('div', { class: 'plan plan-next' },
       h('p', { class: 'plan-headline' }, `Craft ${one(n.label)}`),
       h('p', { class: 'plan-why' }, n.why, n.wearing ? ` You wear ${n.wearing}.` : ''),
-      h('p', { class: 'plan-why' }, 'Start from a plain (white) ', h('strong', null, n.base), n.itemLevel ? `, Item Level ${n.itemLevel} or more: one dropped in the areas you are in now will do, or buy one cheaply.` : '.'),
+      h('p', { class: 'plan-why' }, 'Start from a plain (white) ', h('strong', null, n.base), n.itemLevel ? `, Item Level ${n.itemLevel} or more: a drop from your current areas will do, or buy one cheaply.` : '.'),
       n.plan.headline && n.plan.headline !== `Build this ${n.base} into a Rare` ? h('p', { class: 'plan-why' }, n.plan.why) : null,
       planSteps(n.plan, showCosts),
       planTotal(n.plan, showCosts),
@@ -232,10 +232,10 @@
       open
         ? h('ul', { class: 'help-list' },
             h('li', null, 'Ctrl+Alt+C is the game’s own key for copying an item with its Prefix and Suffix details (Ctrl+C copies it without them). Rook presses nothing for you, with one exception you have to switch on: the one-key way (Settings), where one press of his key sends the game’s own copy key, once. Otherwise he only reads what the game copies.'),
-            h('li', null, 'The game must have the keyboard. Clicking Rook’s windows leaves it with the game, but typing in one of his text fields borrows it: press Enter or Esc, or click once in the game.'),
-            h('li', null, 'The pointer must be over the item when you press the keys, with the item’s description showing.'),
-            h('li', null, 'Copying the same unchanged item twice looks the same to Rook as one copy. Press “Check the clipboard now”, or switch on “Notice the same item copied twice” in Settings.'),
-            h('li', null, 'Still nothing? Press “Check the clipboard now” straight after copying. It says whether the game copied anything at all.'),
+            h('li', null, 'The game must have the keyboard. Typing in one of Rook’s text fields borrows it: press Enter or Esc, or click once in the game.'),
+            h('li', null, 'The pointer must be over the item, with its description showing, when you press the keys.'),
+            h('li', null, 'The same unchanged item copied twice looks like one copy. Press “Check the clipboard now”, or switch on “Notice the same item copied twice” in Settings.'),
+            h('li', null, 'Still nothing? Press “Check the clipboard now” straight after copying: it says whether the game copied anything.'),
           )
         : null,
     );

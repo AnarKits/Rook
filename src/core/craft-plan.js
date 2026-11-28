@@ -260,7 +260,7 @@ function planFor(item, o) {
   // A plain Ctrl+C copy lists lines, not Modifiers: one Modifier can be two lines, and two can share one.
   // The plan rests on how many there are, so it is not made from a count that may be wrong.
   if ((item.rarity === 'Magic' || item.rarity === 'Rare') && !item.advanced) {
-    return { ...cannot(`A plain Ctrl+C copy does not show where one Modifier ends and the next begins, so Rook cannot count the empty ones. Hover the item and press ${o.copyKeys || 'Ctrl+Alt+C'} instead.`), headline: 'Rook needs the detailed copy.' };
+    return { ...cannot(`A plain Ctrl+C copy does not show where each Modifier ends, so Rook cannot count the empty ones. Hover the item and press ${o.copyKeys || 'Ctrl+Alt+C'} instead.`), headline: 'Rook needs the detailed copy.' };
   }
 
   const ilvl = Number.isFinite(item.itemLevel) ? item.itemLevel : null;
@@ -282,7 +282,7 @@ function planFor(item, o) {
     const t = steps.length ? total(steps) : null;
     return { kind, headline, why, steps, total: t, stop, detail, base: base.name, wanted: wantedHave, mods: have.length };
   };
-  const recheck = 'Copy the item again after each orb: Rook follows along and changes the plan if it goes wrong.';
+  const recheck = 'Copy the item again after each orb: Rook updates the plan.';
 
   if (item.rarity === 'Normal') {
     const essence = bestEssence(base, ready, weights, o.level || ilvl, best);
@@ -294,9 +294,9 @@ function planFor(item, o) {
         step('Exalted Orb', book, { count: 3, does: 'Each adds one Modifier, until all six are filled.' }),
       ], recheck);
     }
-    return plan('build', `Build this ${base.name} into a Rare`, 'The plain way: one Modifier at a time, starting again cheaply if the first two are no use.', [
+    return plan('build', `Build this ${base.name} into a Rare`, 'One Modifier at a time, starting again cheaply if the first two are no use.', [
       step('Orb of Transmutation', book),
-      step('Orb of Augmentation', book, { check: weights ? 'If neither Modifier helps your build, stop here and start on another base: it costs less than going on.' : null }),
+      step('Orb of Augmentation', book, { check: weights ? 'If neither Modifier helps your build, start on another base: it costs less than going on.' : null }),
       step('Regal Orb', book),
       step('Exalted Orb', book, { count: 3, does: 'Each adds one Modifier, until all six are filled.' }),
     ], recheck);
@@ -326,7 +326,7 @@ function planFor(item, o) {
   }
   if (weights && unwantedHave >= 2) {
     return plan('finished', 'It is full', `${unwantedHave} of its ${filled} Modifiers do nothing for your build. Past this point crafting is a gamble.`, [
-      step('Chaos Orb', book, { check: 'Only if you want to gamble: it removes one Modifier at random, which may be one your build wants, and the new Modifier is random too.' }),
+      step('Chaos Orb', book, { check: 'A gamble: it swaps one Modifier at random, maybe one your build wants, for another random one.' }),
     ], 'Usually better: keep it and look for an upgrade in the Gear checker.');
   }
   return plan('finished', 'Finished', weights ? 'Every Modifier slot is used, and nearly all suit your build. Nothing cheap makes it better.' : 'Every Modifier slot is used.', [], null);

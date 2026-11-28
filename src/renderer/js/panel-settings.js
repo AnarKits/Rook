@@ -77,7 +77,7 @@
           ? [sizeButton('auto', auto ? `Auto (${auto}%)` : 'Auto'), sizes.map((v) => sizeButton(v, `${Math.round(v * 100)}%`))]
           : [named.map(([v, label]) => sizeButton(v, label)), h('button', { class: 'link', type: 'button', onclick: () => { sizeSection.all = true; UI.refreshPanel('settings'); } }, 'Every size')],
       ),
-      h('p', { class: 'muted small' }, 'Everything Rook draws, bigger or smaller together. Auto goes by your screen: larger on 1440p and 4K.'),
+      h('p', { class: 'muted small' }, 'Auto goes by your screen: larger on 1440p and 4K.'),
       // Only where it does something: a screen no wider than 16:9 has no middle area to keep to.
       wide ? h('h3', { class: 'section-title' }, 'On a wide screen') : null,
       !wide ? null : UI.segmented({
@@ -104,7 +104,7 @@
           onPick: (id) => set({ contrast: id }),
         })),
       ),
-      h('p', { class: 'muted small' }, 'See-through lets the game show behind Rook’s window. High contrast makes the grey text and the edges brighter: easier from a sofa or in a bright room.'),
+      h('p', { class: 'muted small' }, 'See-through shows the game behind Rook’s window. High contrast brightens grey text and edges.'),
     ];
   }
 
@@ -454,10 +454,10 @@
             onPick: (id) => UI.run('settings.set', { signals: id }),
           }),
           h('p', { class: 'muted small' },
-            'It looks like this: ',
+            'Like this: ',
             h('span', { class: 'swatch gain' }, '+12 better'),
             h('span', { class: 'swatch loss' }, '−12 worse'),
-            '. Blue and orange stay apart for players who see green and red as the same colour.'),
+            '. Blue and orange suit players who see green and red as one colour.'),
         ),
         h('button', { class: `fold-head advanced-head${local.advanced ? ' is-open' : ''}`, type: 'button', 'aria-expanded': String(Boolean(local.advanced)), onclick: () => { local.advanced = !local.advanced; UI.refreshPanel('settings'); } },
           h('span', { class: 'fold-mark', 'aria-hidden': 'true' }, local.advanced ? '–' : '+'),

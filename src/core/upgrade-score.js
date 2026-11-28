@@ -267,7 +267,7 @@ function compareItems(candidate, equipped, weights, build = {}) {
     // Only when it brings more of it than the piece worn: a piece with less is no help with the gap, and the
     // warning about what would drop says so.
     const key = part.key.slice(6);
-    if (need.have < need.target && sumStat(candidate, key) > sumStat(equipped, key)) notes.push(`You are short of ${need.label} (${gapWords(need)}), so what this adds towards it counts extra.`);
+    if (need.have < need.target && sumStat(candidate, key) > sumStat(equipped, key)) notes.push(`You are short of ${need.label} (${gapWords(need)}): this counts extra.`);
   }
 
   // A bow that takes its damage from the quiver: say what is gained or given up.
@@ -308,7 +308,7 @@ function compareItems(candidate, equipped, weights, build = {}) {
     warnings.push(`Requires Level ${needLevel}; you are level ${build.level}.`);
   }
   if (candidate.local === 'weapon' && !mode.useDps && !quiverBoost(candidate) && !quiverBoost(equipped)) {
-    warnings.push('Weapon damage is compared by Modifier lines only. Copy your equipped weapon in game so its real Damage per Second can be compared.');
+    warnings.push('Weapon damage is compared by Modifier lines only. Copy your equipped weapon in game to compare real Damage per Second.');
   }
   if (candidate.flags && candidate.flags.unidentified) warnings.push('Unidentified: nothing to compare yet.');
 

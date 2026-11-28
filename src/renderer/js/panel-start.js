@@ -39,11 +39,11 @@
   function logStep(state) {
     const found = state.log && state.log.found;
     return [
-      h('p', null, 'Rook reads Client.txt, the log Path of Exile 2 writes as you play. From it he knows which area you are in and your level. He never touches the game itself.'),
+      h('p', null, 'Rook reads Client.txt, the game’s log, for your area and level. He never touches the game itself.'),
       found
         ? h('p', { class: 'box box-ok' }, `Found: ${state.log.path}`)
         : [
-            h('p', null, 'He has not found it in the usual places. It is in the game’s folder, under logs:'),
+            h('p', null, 'Not found yet. It is in the game’s folder, under logs:'),
             h('ul', { class: 'start-paths' },
               h('li', null, 'Steam: …\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt'),
               h('li', null, 'Standalone: …\\Grinding Gear Games\\Path of Exile 2\\logs\\Client.txt'),
@@ -52,7 +52,7 @@
               h('button', { class: 'btn btn-primary', type: 'button', onclick: () => UI.run('log.pick') }, 'Find Client.txt'),
               h('button', { class: 'link', type: 'button', onclick: () => UI.run('log.auto') }, 'Look again'),
             ),
-            h('p', { class: 'muted small' }, 'Start the game once if you have only just installed it: the log is written on the first start.'),
+            h('p', { class: 'muted small' }, 'Just installed? Start the game once: that writes the log.'),
           ],
     ];
   }
@@ -60,7 +60,7 @@
   function presetStep(state) {
     const current = state.settings.preset;
     return [
-      h('p', null, 'You can change this whenever you like, in Settings.'),
+      h('p', null, 'Change it any time in Settings.'),
       // How big he is drawn is settled here too: too small to read is the first thing that sends a new player away.
       UI.fieldRow('Size on screen', UI.segmented({
         label: 'Size on screen',
@@ -92,11 +92,11 @@
   function copyStep(state) {
     const keys = UI.copyKeys(state);
     return [
-      h('p', null, `In game, hover any item, in your bags or on the ground, and press ${keys}. Rook reads it and tells you whether it beats what you wear.`),
-      h('p', { class: 'muted small' }, 'This is the one thing you will do most. Rook only reads what you copy. He presses nothing in the game unless you switch on the one-key way in Settings, where his key presses the game’s copy key for you, once.'),
+      h('p', null, `In game, hover any item, in your bags or on the ground, and press ${keys}. Rook says if it beats what you wear.`),
+      h('p', { class: 'muted small' }, 'Rook only reads what you copy. He presses nothing in the game unless you switch on the one-key way in Settings, where his key presses the game’s copy key for you, once.'),
       state.clip && state.clip.count > 0
         ? h('p', { class: 'box box-ok' }, `Read: ${state.clip.name || 'an item'}.`)
-        : h('p', { class: 'muted small' }, 'This step ticks itself once Rook has read a copy.'),
+        : null, // the lede says each step ticks itself
     ];
   }
 
@@ -108,10 +108,10 @@
       state.build && !typed
         ? h('p', { class: 'box box-ok' }, 'Rook has your build from Path of Building.')
         : [
-            typed ? h('p', { class: 'box box-ok' }, 'Rook has your numbers. Next: show him your weapon. Hover it in game, copy it, and say you are wearing it.') : h('p', null, 'Five numbers and Rook can tell you what to fix first. It takes a minute.'),
+            typed ? h('p', { class: 'box box-ok' }, 'Rook has your numbers. Next: show him your weapon. Hover it in game, copy it, and say you are wearing it.') : h('p', null, 'Five numbers, one minute: Rook says what to fix first.'),
             UI.typedForm(state, () => UI.refreshPanel('start')),
           ],
-      h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.pobOpen)), onclick: () => { l.pobOpen = !l.pobOpen; UI.refreshPanel('start'); } }, l.pobOpen ? 'Hide Path of Building' : 'Or use Path of Building: reads your gear and skills too, about ten minutes'),
+      h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.pobOpen)), onclick: () => { l.pobOpen = !l.pobOpen; UI.refreshPanel('start'); } }, l.pobOpen ? 'Hide Path of Building' : 'Or use Path of Building: gear and skills too, about ten minutes'),
       l.pobOpen ? pobStep(state, panel) : null,
     ];
   }
@@ -121,23 +121,23 @@
     const files = l.files || null;
     const sub = (title, ...body) => h('li', { class: 'start-sub' }, h('p', { class: 'start-sub-title' }, title), ...body);
     return [
-      h('p', null, 'Path of Building is a free planner the community makes. Rook reads the build you save there: what you wear, your skills, and your Resistances. With it he can tell what an upgrade is worth to you, not just in general.'),
+      h('p', null, 'Path of Building is a free community planner. Rook reads the build you save there: your gear, skills and Resistances.'),
       h('ol', { class: 'start-subs' },
         sub('Install Path of Building for Path of Exile 2',
-          h('p', { class: 'small' }, 'Take the Setup file from its makers’ page and run it. Make sure it is the PoE2 version.'),
+          h('p', { class: 'small' }, 'Run the Setup file from its makers’ page. Take the PoE2 version.'),
           h('div', { class: 'row' }, h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('open.pob') }, 'Open the download page')),
         ),
         sub('Let your characters be seen',
-          h('p', { class: 'small' }, 'On pathofexile.com, signed in, open My Account, then Privacy, and make sure your characters are not hidden. Path of Building can only import a character the site will show it.'),
+          h('p', { class: 'small' }, 'Signed in on pathofexile.com, open My Account, then Privacy, and make sure your characters are not hidden.'),
         ),
         sub('Import your character',
-          h('p', { class: 'small' }, 'In Path of Building, start a new build, then press Import/Export Build at the top left. Under Character Import, type your account name exactly as pathofexile.com shows it, capitals and the # with its numbers included, and press Start. Pick your league and character, then press Passive Tree and Jewels, and Items and Skills.'),
+          h('p', { class: 'small' }, 'Start a new build and press Import/Export Build (top left). Under Character Import, type your account name exactly as pathofexile.com shows it, capitals and # numbers included, and press Start. Pick your league and character, then press Passive Tree and Jewels, and Items and Skills.'),
         ),
         sub('Tell it how far into the campaign you are',
-          h('p', { class: 'small' }, 'On the Configuration tab, set the resistance penalty to the act you have reached. Then Path of Building’s Resistances match your character sheet in game. (Rook puts them right himself if you forget, but the two should agree.)'),
+          h('p', { class: 'small' }, 'On the Configuration tab, set the resistance penalty to the act you have reached. Its Resistances then match your character sheet.'),
         ),
         sub('Save it',
-          h('p', { class: 'small' }, 'Press Ctrl+S and give the build a name. It goes into Documents, Path of Building (PoE2), Builds, where Rook looks.'),
+          h('p', { class: 'small' }, 'Press Ctrl+S and name the build. It saves to Documents, Path of Building (PoE2), Builds, where Rook looks.'),
         ),
         sub('Point Rook at it',
           state.build && state.build.source && state.build.source.kind === 'file'
@@ -160,20 +160,20 @@
           l.error ? h('p', { class: 'box box-warn', role: 'alert' }, l.error) : null,
         ),
         sub('Keep it up to date',
-          h('p', { class: 'small' }, 'When your gear changes, press Import/Export Build in Path of Building, import the items and skills again, and press Ctrl+S. Rook reads the file again by himself.'),
+          h('p', { class: 'small' }, 'When your gear changes: Import/Export Build, import Items and Skills again, then Ctrl+S. Rook reads the file again himself.'),
         ),
       ),
       h('div', { class: 'row' }, h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.openPanel('pob') }, 'Path of Building, step by step')),
-      h('p', { class: 'muted small' }, 'The long version, with what Rook reads from the file and what to do when something does not match the game.'),
+      h('p', { class: 'muted small' }, 'The long version, with fixes for when something does not match the game.'),
       h('p', { class: 'muted small' }, `Following a build guide? Copy its Path of Building code${state.support && state.support.hasContact ? ' or link' : ''}, then open the Gear checker, Guide. Rook compares you with it.`),
-      state.build ? null : h('p', { class: 'muted small' }, `No Path of Building at all? You can still hover each item you wear, press ${UI.copyKeys(state)}, and choose “I’m wearing this” on the Compare tab.`),
+      state.build ? null : h('p', { class: 'muted small' }, `No Path of Building? Hover each item you wear, press ${UI.copyKeys(state)}, and choose “I’m wearing this” on the Compare tab.`),
     ];
   }
 
   function tradeStep(state) {
     const signedIn = state.trade && state.trade.auth && state.trade.auth.signedIn;
     return [
-      h('p', null, 'Rook searches the official trade site for upgrades. Signed in, his searches can weigh every stat your build wants at once, so the best value comes first.'),
+      h('p', null, 'Rook searches the official trade site for upgrades. Signed in, the best value for your build comes first.'),
       signedIn
         ? h('p', { class: 'box box-ok' }, 'Signed in.')
         : h('p', { class: 'muted small' }, 'You sign in on pathofexile.com, in a window of its own. Rook never sees your password.'),
@@ -222,7 +222,7 @@
       const open = panel.local.open || {};
 
       UI.append(body, [
-        h('p', { class: 'lede' }, 'A few steps, a couple of minutes. Each one ticks itself when Rook can see it is done.'),
+        h('p', { class: 'lede' }, 'A few steps, a couple of minutes. Each ticks itself when done.'),
         // The count is of the steps that must be done; the ones that can be skipped are counted apart, and only while they are open.
         h('p', { class: 'start-count', role: 'status' }, (() => {
           const skippable = list.filter((s) => s.optional && !s.done).length;
@@ -251,8 +251,8 @@
         })),
         h('div', { class: 'start-foot' },
           doneCount === needed.length
-            ? h('p', null, 'That is everything. Rook sits on his perch at the edge of the screen: rest the pointer on him for his card. Once you press Finish, this guide moves out of his window list, to Settings, Advanced, Set-up help.')
-            : h('p', { class: 'muted small' }, 'Leave it whenever you like. It opens again next time until it is done, and until then it is in Rook’s window list under Getting started. After that it is in Settings, Advanced, Set-up help.'),
+            ? h('p', null, 'That is everything. Rest the pointer on Rook, at the edge of the screen, for his card. After Finish, this guide is in Settings, Advanced, Set-up help.')
+            : h('p', { class: 'muted small' }, 'Until done, this opens on start and is in Rook’s window list. After that: Settings, Advanced, Set-up help.'),
           h('div', { class: 'row' },
             doneCount === needed.length
               ? h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { await UI.run('settings.set', { setupDone: true }); UI.closePanel('start'); } }, 'Finish')

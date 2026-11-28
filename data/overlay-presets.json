@@ -5,7 +5,7 @@
       "id": "simple",
       "name": "Simple",
       "for": "New players",
-      "blurb": "One thing at a time. Rook marks what needs you; the numbers stay out of sight.",
+      "blurb": "One thing at a time, with the numbers out of sight.",
       "sets": {
         "alerts": "answers",
         "tidy": true,

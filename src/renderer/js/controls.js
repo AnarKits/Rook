@@ -198,7 +198,7 @@
       redraw();
     };
     return h('div', { class: 'typed' },
-      h('p', { class: 'small' }, 'Open your character sheet in game (press C) and type what it shows. A Resistance can be below zero: type -10 for that. If one shows a second figure in brackets, type the one in brackets.'),
+      h('p', { class: 'small' }, 'Type what your character sheet shows (press C in game). Below zero is fine: type -10. If a Resistance shows a figure in brackets, type that one.'),
       h('div', { class: 'typed-grid' },
         field('level', 'Level', '22'),
         field('life', 'Life', '600'),
@@ -215,7 +215,7 @@
       d.error ? h('p', { class: 'box box-warn', role: 'alert' }, d.error) : null,
       h('div', { class: 'row' },
         h('button', { class: 'btn btn-primary', type: 'button', disabled: Boolean(d.busy), onclick: send }, b ? 'Update my numbers' : 'That is my character'),
-        h('span', { class: 'muted small' }, 'Rook keeps these on this PC only.'),
+        h('span', { class: 'muted small' }, 'Kept on this PC only.'),
         // Another character is a fresh start: what Rook was shown of the last one's gear does not carry over.
         b ? h('button', { class: 'link', type: 'button', onclick: async () => { UI.typedDraft = null; await UI.run('build.forget'); redraw(); } }, 'These are for another character') : null),
     );

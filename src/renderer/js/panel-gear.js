@@ -248,11 +248,11 @@
       // The quick way first: no other program, a minute with the character sheet.
       !state.build || typed
         ? [h('h3', { class: 'section-title' }, typed ? 'Your numbers' : 'Type in your numbers'), UI.typedForm(state, refresh),
-           h('p', { class: 'muted small' }, 'Path of Building, below, reads your gear and skills as well. It takes about ten minutes to set up.')]
+           h('p', { class: 'muted small' }, 'Path of Building, below, reads your gear and skills too. Set-up takes about ten minutes.')]
         : null,
 
       h('h3', { class: 'section-title' }, 'Follow a saved build'),
-      h('p', { class: 'small' }, 'Rook reads the file Path of Building saves, and reads it again each time you save there (Ctrl+S). Nothing to copy across.'),
+      h('p', { class: 'small' }, 'Rook reads the file Path of Building saves, again each time you save there (Ctrl+S).'),
       h('p', { class: 'small' }, h('button', { class: 'link', type: 'button', onclick: () => UI.openPanel('pob') }, 'New to Path of Building? Set it up step by step')),
       files.loading
         ? h('p', { class: 'muted small' }, 'Looking in Path of Building’s folder.')
@@ -269,7 +269,7 @@
                 h('span', { class: 'file-when' }, [f.folder || null, f.path === following ? 'following' : `saved ${UI.ago(f.at)}`].filter(Boolean).join(', ')),
               )),
             ))
-          : h('p', { class: 'muted small' }, 'No saved builds found in Documents, Path of Building (PoE2), Builds. If yours are kept somewhere else, choose the file.'),
+          : h('p', { class: 'muted small' }, 'No saved builds in Documents, Path of Building (PoE2), Builds. Kept elsewhere? Choose the file.'),
       h('div', { class: 'row' },
         !l.allFiles && files.files.length > shown.length ? h('button', { class: 'link', type: 'button', onclick: () => { l.allFiles = true; refresh(); } }, `Show all ${files.files.length}`) : null,
         h('button', { class: 'link', type: 'button', disabled: Boolean(l.buildBusy), onclick: () => buildCommand(panel, 'build.pick') }, 'Choose a file'),
@@ -277,7 +277,7 @@
       ),
 
       h('h3', { class: 'section-title' }, 'Or bring a code across'),
-      h('p', { class: 'small' }, 'In Path of Building: Import/Export Build, Generate, then Copy. Rook notices the copy and offers to import it. (Share copies a link, which is not the build.)'),
+      h('p', { class: 'small' }, 'In Path of Building: Import/Export Build, Generate, then Copy. Rook offers to import it. (Share copies a link, not the build.)'),
       h('div', { class: 'row' },
         h('button', { class: `btn${clipFirst ? ' btn-primary' : ''}`, type: 'button', disabled: Boolean(l.buildBusy), onclick: () => buildCommand(panel, 'build.importClipboard') }, 'Import from the clipboard'),
         h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.pasteOpen)), onclick: () => { l.pasteOpen = !l.pasteOpen; refresh(); } }, l.pasteOpen ? 'Hide the paste box' : 'Paste it by hand'),
@@ -323,7 +323,7 @@
         ),
         signedIn
           ? 'The trade site ranks listings by your stat weights, and Travel to Hideout works.'
-          : 'Signed out, Rook still searches, more simply, and scores the listings himself. The site only lets a signed-in account travel to a seller.'),
+          : 'Signed out, Rook still searches and scores the listings himself. Only a signed-in account can travel to a seller.'),
       UI.fieldRow('League', UI.picker({
         label: 'League',
         value: state.settings.league,
@@ -331,10 +331,10 @@
         open: Boolean(l.open.league),
         onToggle: (open) => { l.open.league = open; refresh(); },
         onPick: (id) => { l.open.league = false; UI.run('settings.set', { league: id }); },
-      }), t.leagueKnown === false ? `“${state.settings.league}” is not in the trade site’s list of leagues any more. Pick the league you play in.` : null),
+      }), t.leagueKnown === false ? `“${state.settings.league}” is no longer in the trade site’s leagues. Pick the one you play in.` : null),
       UI.fieldRow('Listings open in',
         UI.segmented({ label: 'Where trade site pages open', options: [{ id: 'rook', label: 'Rook’s window' }, { id: 'browser', label: 'My browser' }], value: inRook ? 'rook' : 'browser', onPick: (id) => UI.run('settings.set', { tradeIn: id }) }),
-        inRook ? 'A window of Rook’s that shows pathofexile.com and nothing else, signed in with him.' : 'Your own browser, with whichever account is signed in there.'),
+        inRook ? 'A window of Rook’s that shows only pathofexile.com, signed in with him.' : 'Your own browser, with whichever account is signed in there.'),
     );
   }
 
@@ -489,7 +489,7 @@
       : s.kind === 'found'
       ? `Best find so far: ${s.label}, ${s.gainPct !== null && s.gainPct !== undefined ? `+${s.gainPct}%` : `+${num(s.gain)}`} for ${s.priceText}.`
       : s.kind === 'empty'
-        ? `A place to start: your ${s.label} slot is empty. Anything you can wear there is a gain.`
+        ? `A place to start: your ${s.label} slot is empty.`
         : `A place to start: your ${s.label} is worth the least of your armour and jewellery.`;
     return h('button', { class: 'start-hint', type: 'button', title: `Show ${s.label}`, onclick: go }, text);
   }
@@ -525,16 +525,16 @@
         h('p', null, h('strong', null, 'Not in use. '), slot.unused.reason, ' Rook leaves this slot out of searches and the checklist.'),
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('slot.use', { slot: slot.key, use: true }) }, 'I do use this slot'),
-          slot.unused.said ? null : h('span', { class: 'muted small' }, 'Rook cannot see your passive tree. If a passive frees this slot, say so here.'),
+          slot.unused.said ? null : h('span', { class: 'muted small' }, 'Rook cannot see your passive tree: if a passive frees this slot, say so here.'),
         ));
     }
     if (!slot.item && state.build && state.build.typed) return null; // not seen is not empty: the note above says what to do
     if (!slot.item) {
       return h('div', { class: 'slot-empty' },
-        h('p', null, h('strong', null, 'Nothing in this slot. '), 'Anything you can wear here is an upgrade, so the cheapest listing that fits is worth having.'),
+        h('p', null, h('strong', null, 'Nothing in this slot. '), 'Anything you can wear here is an upgrade: take the cheapest that fits.'),
         h('p', { class: 'muted small' },
-          'If your build leaves this slot empty on purpose (a passive that needs it empty, for one), ',
-          h('button', { class: 'link', type: 'button', onclick: () => UI.run('slot.use', { slot: slot.key, use: false }) }, 'tell Rook you do not use it'),
+          'Empty on purpose (a passive that needs it empty, say)? ',
+          h('button', { class: 'link', type: 'button', onclick: () => UI.run('slot.use', { slot: slot.key, use: false }) }, 'Tell Rook you do not use it'),
           '.'),
       );
     }
@@ -688,8 +688,8 @@
     const auth = state.trade.auth || {};
     if (auth.mode === 'weighted') return null;
     const why = auth.signedIn === true
-      ? 'The trade site refused a weighted search this session, so Rook runs a simpler search and scores the listings himself.'
-      : 'Sign in to the trade site and its searches are ranked for your build. Signed out, Rook still searches and sorts what comes back himself.';
+      ? 'The trade site refused a weighted search this session, so Rook scores the listings himself.'
+      : 'Sign in and the trade site ranks listings for your build. Signed out, Rook sorts them himself.';
     return h('div', { class: 'mode-note' },
       h('p', { class: 'small' }, why),
       h('button', { class: 'btn btn-small', type: 'button', title: 'Opens the official login page in its own window', onclick: () => UI.run('auth.signIn') }, auth.signedIn === true ? 'Sign in again' : 'Sign in'),
@@ -890,9 +890,9 @@
         ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => act('listing.whisper', 'Whisper copied. In game: Enter, Ctrl+V, Enter.') }, 'Copy whisper')
         : h('button', { class: 'btn btn-primary', type: 'button', onclick: () => act('listing.show', opened) }, 'Show on the trade site');
     const hint = p.instantBuyout
-      ? 'Takes you to this seller’s hideout, as the trade site’s own button does. The game has to be running.'
+      ? 'Takes you to this seller’s hideout, as the trade site’s own button does. The game must be running.'
       : p.whisper
-        ? 'An In Person trade. This copies the trade site’s own whisper for you to paste into the game’s chat.'
+        ? 'An In Person trade: this copies the trade site’s own whisper to paste into the game’s chat.'
         : 'Opens this one listing on the trade site.';
     const said = l.feedback && l.feedback.id === p.id ? l.feedback : null;
 
@@ -931,7 +931,7 @@
     );
     return h('div', { class: 'listing-detail' },
       listingActions(state, panel, slot, p),
-      p.unique ? h('p', { class: 'box box-note' }, 'This is a unique. Rook has scored its ordinary stats only; the Modifiers that make it what it is are not counted either way. Read them below before you decide.') : null,
+      p.unique ? h('p', { class: 'box box-note' }, 'A unique: Rook scores only its ordinary stats, not the Modifiers only it has. Read those below before you decide.') : null,
       (p.warnings || []).map((w) => h('p', { class: 'box box-warn' }, w)),
       (p.fits || []).map((f) => h('p', { class: 'box box-note' }, f.text)),
       (p.notes || []).map((n) => h('p', { class: 'box box-note' }, n)),
@@ -1054,7 +1054,7 @@
         parts.push(h('p', { class: 'box box-note' }, result.partial
           ? 'Waiting for the first listings.'
           : lowLevel(state)
-            ? `Nothing came back. Few players list gear for level ${state.level}: it sells for too little to be worth their time. Until the listings pick up, a vendor in town and the Crafting coach are the better bet. Hover an item you find and press ${UI.copyKeys(state, true)}: Rook says whether it beats what you wear.`
+            ? `Nothing came back: few players list gear for level ${state.level}. Try a vendor in town or the Crafting coach. Hover an item you find and press ${UI.copyKeys(state, true)}: Rook says if it beats yours.`
             : 'Nothing came back. Try a bigger budget, or include sellers who are offline.'));
         if (!result.partial && lowLevel(state)) parts.push(vendorLine(state, panel, true));
       }
@@ -1086,14 +1086,14 @@
       if (list.length > limit) parts.push(h('button', { class: 'link', type: 'button', onclick: () => { l.showAll = true; refresh(); } }, `Show all ${list.length}`));
     } else if (l.upgradesOnly && result.points.length) {
       parts.push(h('p', { class: 'muted' }, lowLevel(state)
-        ? `Nothing listed beats what you wear. That is common at level ${state.level}: few players sell gear this low. A vendor in town or the Crafting coach may do better.`
+        ? `Nothing listed beats what you wear: few players sell gear at level ${state.level}. Try a vendor in town or the Crafting coach.`
         : 'Nothing here beats what you wear. Turn off “Upgrades only” to see what came back.'));
     }
     if (aside.length && l.upgradesOnly) {
       const cheapest = sorted(aside, 'price').slice(0, UNIQUE_LIMIT);
       parts.push(h('section', { class: 'uniques' },
         h('h3', { class: 'section-title' }, `${UI.plural(aside.length, 'unique')} you can wear now`),
-        h('p', { class: 'muted small' }, 'Cheapest first. Rook counts only their ordinary stats, so they do not show as upgrades. A unique is bought for the Modifiers only it has: open one and read them.'),
+        h('p', { class: 'muted small' }, 'Cheapest first. Rook scores only their ordinary stats: open one and read the Modifiers only it has.'),
         h('ul', { class: 'listings' }, cheapest.map((p) => listingRow(state, panel, slot, result, p, api))),
       ));
     }
@@ -1102,8 +1102,8 @@
     foot.push(`${UI.plural(result.fetched, 'listing')} read${result.total > result.fetched ? ` of ${result.total} the site found` : ''}.`);
     if (result.mode === 'weighted') foot.push('Ranked by the trade site with your weights.');
     if (result.at) foot.push(`Searched ${UI.ago(result.at)}.`);
-    if (result.mode === 'plain') foot.push('The search asked for listings with a couple of your heaviest stats; Rook scored every stat on them.');
-    else if (result.dropped) foot.push(`${UI.plural(result.dropped, 'lighter stat was', 'lighter stats were')} left out of the search to keep it simple; Rook still scores them.`);
+    if (result.mode === 'plain') foot.push('Searched on your heaviest stats, scored on all of them.');
+    else if (result.dropped) foot.push(`${UI.plural(result.dropped, 'lighter stat was', 'lighter stats were')} left out of the search, but Rook still scores them.`);
     if (result.unresolved && result.unresolved.length) foot.push(`Not searchable on the trade site: ${result.unresolved.slice(0, 3).join('; ')}${result.unresolved.length > 3 ? '; and more' : ''}.`);
     parts.push(h('p', { class: 'muted small' }, foot.join(' ')));
     return parts;
@@ -1157,7 +1157,7 @@
         slot.source === 'copied in game' ? h('button', { class: 'link', type: 'button', onclick: () => UI.run('equip.clear', slot.key) }, 'Undo') : null,
       ),
       !slot.item && state.build && state.build.typed
-        ? h('p', { class: 'box box-note' }, h('strong', null, 'Rook has not seen what you wear here. '), `Hover it in game and press ${UI.copyKeys(state)}, then choose “I’m wearing this”. After that he can tell an upgrade from a sidegrade. If the slot really is empty, search away.`)
+        ? h('p', { class: 'box box-note' }, h('strong', null, 'Rook has not seen what you wear here. '), `Hover it in game, press ${UI.copyKeys(state)}, then choose “I’m wearing this”. If the slot is empty, search away.`)
         : null,
       worn(state, panel, slot),
       carryLine(state, slot),
@@ -1290,12 +1290,12 @@
     if (Object.values(state.trade.results || {}).some((r) => r && r.points && r.points.length)) return null;
     const signedIn = state.trade.auth && state.trade.auth.signedIn === true;
     return h('div', { class: 'box intro' },
-      h('p', { class: 'intro-title' }, 'New to trading? It is how most gear is found.'),
+      h('p', { class: 'intro-title' }, 'New to trading? Most gear is found this way.'),
       h('ol', { class: 'intro-steps' },
-        h('li', null, h('strong', null, 'What it is. '), 'Other players list items for sale on the official trade site. You pay with orbs you pick up as you play, mostly Exalted Orbs.'),
-        h('li', { class: signedIn ? 'is-done' : '' }, h('strong', null, signedIn ? 'Signed in. ' : 'Sign in. '), signedIn ? 'Rook can search with your account.' : 'It lets Rook rank listings for you and take you to a seller. ',
+        h('li', null, h('strong', null, 'What it is. '), 'Players sell items on the official trade site. You pay with orbs you find, mostly Exalted Orbs.'),
+        h('li', { class: signedIn ? 'is-done' : '' }, h('strong', null, signedIn ? 'Signed in. ' : 'Sign in. '), signedIn ? 'Rook can search with your account.' : 'Then Rook can rank listings and take you to a seller. ',
           signedIn ? null : h('button', { class: 'link', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com')),
-        h('li', null, h('strong', null, 'Buy one thing. '), 'Pick a piece of gear here and press the search button. On a listing, “Travel” takes you to the seller’s hideout, where you buy it from their merchant.'),
+        h('li', null, h('strong', null, 'Buy one thing. '), 'Pick a slot and search. “Travel” on a listing takes you to the seller’s hideout: buy it from their merchant.'),
       ),
       h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { tradeIntro: false }) }, 'Got it, put this away'),
     );
@@ -1327,7 +1327,7 @@
       h('div', { class: 'row' },
         h('button', { class: `btn btn-small${brief ? ' btn-quiet' : ''}`, type: 'button', title: 'Puts a search string on the clipboard. Rook does not type it for you.', onclick: copy }, done ? 'Copied' : 'Copy vendor search'),
         h('span', { class: `small ${done ? 'gain' : 'muted'}` }, done
-          ? `At the vendor press Ctrl+F, then Ctrl+V. Rest the pointer on a lit item and press ${UI.copyKeys(state, true)}: Rook says if it beats yours.`
+          ? `At the vendor: Ctrl+F, Ctrl+V. Hover a lit item and press ${UI.copyKeys(state, true)}: Rook says if it beats yours.`
           : 'Then at the vendor: Ctrl+F, Ctrl+V.'),
       ),
     );
@@ -1417,9 +1417,9 @@
             h('div', { class: 'row' },
               // No button that does nothing: from typed numbers, Rook first needs to see the gear to say which piece to replace.
               slot || !(state.build && state.build.typed) ? h('button', { class: 'btn btn-primary btn-small', type: 'button', disabled: !slot, onclick: go }, slot ? (slot.searched ? `Search again: ${slot.label}` : `Find a fix: ${slot.label}`) : 'Find a fix') : null,
-              h('span', { class: 'muted small' }, !slot && state.build && state.build.typed ? `${n.fix} To have Rook say which piece to replace, show him what you wear: hover each piece in game, press ${UI.copyKeys(state)}, and choose “I’m wearing this”. Or use the vendor search below.` : n.fix),
+              h('span', { class: 'muted small' }, !slot && state.build && state.build.typed ? `${n.fix} For Rook to say which piece to replace, hover each piece you wear, press ${UI.copyKeys(state)}, and choose “I’m wearing this”. Or use the vendor search below.` : n.fix),
             ))
-        : c.known === c.lines.length ? h('p', { class: 'box check-done gain' }, c.checkup && c.checkup.failed ? `The floor passes for this part of the campaign. The full check-up below has ${c.checkup.failed} more to fix.` : 'Everything passes for this part of the campaign.') : null,
+        : c.known === c.lines.length ? h('p', { class: 'box check-done gain' }, c.checkup && c.checkup.failed ? `The checklist passes here. The full check-up below has ${c.checkup.failed} more to fix.` : 'Everything passes for this part of the campaign.') : null,
       // What needs doing is listed line by line; what already passes takes one line between them,
       // so a new player's eye goes to the step that is next and not to a wall of marks.
       // The next step is in the box above. Under it, at most three more of what needs doing; the rest opens on a press.
@@ -1452,8 +1452,8 @@
       resists && resists.note ? h('p', { class: 'muted small check-note' }, resists.note) : null,
       c.stale
         ? h('p', { class: 'muted small' }, state.build && state.build.typed
-            ? (c.stale.level - c.stale.buildLevel >= 3 ? `You typed your numbers at level ${c.stale.buildLevel} and you are level ${c.stale.level}. Type them again (Build, above) for an exact check.` : null)
-            : `Your Path of Building file was saved at level ${c.stale.buildLevel} and you are level ${c.stale.level}. Save it again there for an exact check.`)
+            ? (c.stale.level - c.stale.buildLevel >= 3 ? `Your numbers are from level ${c.stale.buildLevel}; you are level ${c.stale.level}. Type them again (Build, above) for an exact check.` : null)
+            : `Your Path of Building file is from level ${c.stale.buildLevel}; you are level ${c.stale.level}. Save it again there for an exact check.`)
         : null,
     );
   }
@@ -1486,7 +1486,7 @@
     if (starting) {
       UI.append(main, [
         h('div', { class: 'slot-head' }, h('h3', { class: 'slot-title' }, 'Start with your build')),
-        h('p', { class: 'lede' }, 'Rook compares everything with what you wear, so he needs to know what that is.'),
+        h('p', { class: 'lede' }, 'Rook compares everything with what you wear, so show him that first.'),
         buildSources(state, panel),
       ]);
       return;
@@ -1524,8 +1524,8 @@
     const slotLabel = (state.slots.find((s) => s.key === state.lastSlot) || {}).label || 'gear';
     if (!item) {
       UI.append(body, [
-        h('p', { class: 'lede' }, `Hover an item in game and press ${UI.copyKeys(state)}. Rook reads it and compares it with what you wear.`),
-        h('p', { class: 'muted' }, 'Ctrl+C works too, but Ctrl+Alt+C also tells him which Modifiers are Prefixes and which are Suffixes.'),
+        h('p', { class: 'lede' }, `Hover an item in game and press ${UI.copyKeys(state)}. Rook compares it with what you wear.`),
+        h('p', { class: 'muted' }, 'Ctrl+C works too, but Ctrl+Alt+C also shows which Modifiers are Prefixes and Suffixes.'),
         UI.copyStatus ? UI.copyStatus(state) : null,
       ]);
       return;
@@ -1538,7 +1538,7 @@
     UI.append(body, [
       verdictLine(cmp, slotLabel, state),
       state.lastPrice ? h('p', null, `Priced at ${state.lastPrice.text}.`) : null,
-      !cmp && fits.length ? h('p', { class: 'muted' }, 'Nothing to compare it with yet. If you are wearing it, say so.') : null,
+      !cmp && fits.length ? h('p', { class: 'muted' }, 'Nothing to compare it with yet. Wearing it? Say so.') : null,
       wearing,
       cmp ? (cmp.warnings || []).map((w) => h('p', { class: 'box box-warn' }, w)) : null,
       cmp ? (cmp.notes || []).map((n) => h('p', { class: 'box box-note' }, n)) : null,

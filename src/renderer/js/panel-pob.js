@@ -145,7 +145,7 @@
       const following = state.build && state.build.source && state.build.source.kind === 'file';
 
       UI.append(body, [
-        h('p', { class: 'lede' }, 'How to get your character into Path of Building and saved so Rook can read it. Eight steps, the first time about ten minutes; after that, a minute whenever your gear changes.'),
+        h('p', { class: 'lede' }, 'Get your character into Path of Building, saved where Rook reads it. Eight steps, about ten minutes the first time, a minute after that.'),
         h('ol', { class: 'start-steps' },
           STEPS.map((step, i) => section(step.id, String(i + 1), step.title, () => step.body(state), step.id === 'follow' && following ? 'Done' : null)),
         ),

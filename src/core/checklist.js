@@ -77,7 +77,7 @@ function penaltyNote(penalty) {
     if (!Number.isFinite(penalty.pob) || !Number.isFinite(penalty.game) || penalty.pob === penalty.game) return null;
     const more = Math.abs(penalty.game - penalty.pob);
     return penalty.game < penalty.pob
-      ? `The campaign has taken another ${more}% from each Resistance since you typed your numbers, so Rook has taken it off too. Type them again when your gear changes.`
+      ? `The campaign has taken another ${more}% from each Resistance since you typed your numbers, so Rook has too. Type them again when your gear changes.`
       : `Rook has put ${more}% back on each Resistance, for where you are in the campaign now. Type your numbers again to be sure.`;
   }
   if (penalty.unknown) return 'This build was imported by an older Rook, so he cannot tell which Resistance penalty its totals were worked out with. Import it again and he will show them as the game does.';
@@ -133,7 +133,7 @@ function checklist(o) {
       pass: names.length === 0,
       want: 'nothing empty',
       text: names.length ? `Empty: ${names.join(', ')}.` : 'Nothing is empty.',
-      why: 'Anything you can wear in an empty slot is a gain, and at a low level it costs next to nothing.',
+      why: 'Anything worn there is a gain, and cheap at a low level.',
       fix: 'Look for something to put there.',
       // what to do, as the next step reads it
       action: names.length ? `fill your empty ${names[0]}${names.length > 1 ? ` (and ${names.length - 1} more)` : ''}` : null,
@@ -157,7 +157,7 @@ function checklist(o) {
         : short.length
           ? `${short.map((r) => `${r.label} ${Math.round(r.value)}%`).join(', ')}. You want at least ${want.resist}% of each.`
           : `Fire, Cold and Lightning are all at ${want.resist}% or more.`,
-      why: 'A low Resistance means that kind of damage hits you far harder than it should.',
+      why: 'A low Resistance lets that kind of damage hit far harder.',
       fix: 'Look for gear with the Resistance you are short of.',
       action: known && short.length ? `raise your ${listOf(short.map((r) => r.label))} Resistance` : null,
       // Why these figures differ from the build file's, when they do.
@@ -186,7 +186,7 @@ function checklist(o) {
       text: pool === null
         ? 'Not known yet. Rook reads it from your Path of Building build.'
         : pool >= want.life ? `${Math.round(pool)}, which is enough here (${want.life}).` : `${Math.round(pool)}. You want at least ${want.life} here.`,
-      why: 'Too little and one heavy hit kills you before you can react.',
+      why: 'Too little and one heavy hit kills you.',
       fix: `Look for gear with more maximum ${usesShield ? 'Energy Shield or Life' : 'Life'}.`,
       shield: usesShield,
       action: pool !== null && pool < want.life ? `get more ${name}` : null,
@@ -207,7 +207,7 @@ function checklist(o) {
     if (!weapon && o.unseen) {
       // Typed numbers: he has only seen what was copied to him.
       pass = null;
-      text = 'Rook has not seen your weapon. Show it to him: hover it in game and copy it, then say you are wearing it.';
+      text = 'Rook has not seen your weapon: hover it in game, copy it, then say you are wearing it.';
     } else if (!weapon) {
       pass = level === null ? null : false;
       text = 'No weapon in your Main Hand.';
@@ -235,7 +235,7 @@ function checklist(o) {
       pass = lag <= want.weaponLag;
       text = pass
         ? `Made for level ${req}; you are level ${level}. Still fine.`
-        : `Made for level ${req}, and you are level ${level}. It has fallen behind.`;
+        : `Made for level ${req}; you are level ${level}.`;
     }
     made.weapon = {
       id: 'weapon',
@@ -244,7 +244,7 @@ function checklist(o) {
       pass,
       want: `within ${want.weaponLag} levels of yours`,
       text,
-      why: 'Most of your damage comes from your weapon, so an old one makes every fight longer.',
+      why: 'Most of your damage comes from your weapon.',
       fix,
       action,
       slot,
@@ -302,7 +302,7 @@ function checklist(o) {
       pass,
       want: wantCount === null ? 'not judged' : `${wantCount} damage Modifier${wantCount === 1 ? '' : 's'}`,
       text,
-      why: 'Resistances and Life keep you alive; damage is what ends the fight, and most of it comes from what you hold.',
+      why: 'Damage ends the fight, and most of it comes from what you hold.',
       fix: o.style === 'attack' ? 'Look for a weapon with more damage on it.' : o.style === 'minion' ? 'Look for a weapon with minion or Spirit Modifiers.' : 'Look for a weapon with spell or skill-level Modifiers.',
       action: o.style === 'attack' ? 'get a weapon with more damage on it' : o.style === 'minion' ? 'get a weapon that adds to your minions' : 'get a weapon that adds to your skills',
       slot: 'weapon1',
@@ -324,8 +324,8 @@ function checklist(o) {
       want: want.moveSpeed > 0 ? `${want.moveSpeed}% on boots` : 'nothing asked yet',
       text: want.moveSpeed <= 0
         ? 'Not needed yet.'
-        : !boots ? (o.unseen ? 'Rook has not seen your boots. Hover them in game and copy them, then say you are wearing them.' : 'No boots on.') : pass ? `${Math.round(speed)}% on your boots, which is enough here (${want.moveSpeed}%).` : `${Math.round(speed)}% on your boots. Aim for ${want.moveSpeed}%.`,
-      why: 'Faster feet get you out of what is about to hit you, and through the campaign sooner.',
+        : !boots ? (o.unseen ? 'Rook has not seen your boots: hover them in game, copy them, then say you are wearing them.' : 'No boots on.') : pass ? `${Math.round(speed)}% on your boots, which is enough here (${want.moveSpeed}%).` : `${Math.round(speed)}% on your boots. Aim for ${want.moveSpeed}%.`,
+      why: 'Faster feet dodge more, and finish the campaign sooner.',
       fix: 'Look for boots with increased Movement Speed.',
       action: 'get faster boots',
       slot: 'boots',
