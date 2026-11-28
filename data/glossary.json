@@ -8,7 +8,7 @@
     "Resistances"
    ],
    "exact": true,
-   "say": "How much Fire, Cold or Lightning damage you shrug off, as a percentage. The most you can have is 75%."
+   "say": "How much damage of one kind (Fire, Cold, Lightning or Chaos) you shrug off, as a percentage. The most you can have is 75%."
   },
   {
    "term": "Energy Shield",

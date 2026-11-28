@@ -1422,7 +1422,7 @@ function boot() {
     // pointer was on no item) the item from before is not judged again.
     onSent: () => { setTimeout(() => { if (clipboardWatcher) { try { const done = clipboardWatcher.check(false); if (done && typeof done.catch === 'function') done.catch(() => {}); } catch (err) { logLine(`Clipboard read failed: ${err.stack || err}`); } } }, 150); },
     onNotGame: (title) => logLine(`Copy key pressed with another window in front (“${String(title || '').slice(0, 80)}”): nothing sent.`),
-    onProblem: (text) => send({ type: 'notice', text: `${text} Use “When I press his key” in Settings for now.` }),
+    onProblem: (text) => send({ type: 'notice', text: `${text} Use “Two keys” in Settings for now (Advanced, Game and build).` }),
   });
   // Where the one key cannot work (not Windows), the two-key way is the way.
   if (session.settings.clipboardMode === 'one' && !copyKey.available()) session.setSettings({ clipboardMode: 'key' });

@@ -93,7 +93,7 @@
     const keys = UI.copyKeys(state);
     return [
       h('p', null, `In game, hover any item, in your bags or on the ground, and press ${keys}. Rook says if it beats what you wear.`),
-      h('p', { class: 'muted small' }, 'Rook only reads what you copy. He presses nothing in the game unless you switch on the one-key way in Settings, where his key presses the game’s copy key for you, once.'),
+      h('p', { class: 'muted small' }, 'Rook only reads what you copy. The only thing Rook ever presses in the game is its own copy key, once, when you press his.'),
       state.clip && state.clip.count > 0
         ? h('p', { class: 'box box-ok' }, `Read: ${state.clip.name || 'an item'}.`)
         : null, // the lede says each step ticks itself

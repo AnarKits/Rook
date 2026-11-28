@@ -22,7 +22,7 @@ BrandingText "Rook ${VERSION}"
 !define MUI_UNICON "..\assets\icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install Rook ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "Rook is a companion for Path of Exile 2: a crow at the edge of your screen who checks gear and coaches crafting.$\r$\n$\r$\nHe never reads the game's memory, and presses nothing in the game unless you switch on his one-key copy. He reads the game's log, what you copy, and the build you save in Path of Building.$\r$\n$\r$\nRook is a fan-made tool, not affiliated with or endorsed by Grinding Gear Games.$\r$\n$\r$\nIf Rook is running, close him from his tray icon before you go on."
+!define MUI_WELCOMEPAGE_TEXT "Rook is a companion for Path of Exile 2: a crow at the edge of your screen who checks gear and coaches crafting.$\r$\n$\r$\nHe never reads the game's memory, and the only thing he presses in the game is its own copy key, once, when you press his. He reads the game's log, what you copy, and the build you save in Path of Building.$\r$\n$\r$\nRook is a fan-made tool, not affiliated with or endorsed by Grinding Gear Games.$\r$\n$\r$\nIf Rook is running, close him from his tray icon before you go on."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Rook.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start Rook now (he opens on Getting started)"
 

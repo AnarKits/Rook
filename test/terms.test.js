@@ -15,6 +15,11 @@ test('terms: the first explained word in a text is found, whole words only, long
   assert.equal(at('Makes it Rare and adds a Modifier.'), 'Rare');
   assert.equal(at('instant buyout listings'), 'instant buyout', 'names that are never plain English match in any case');
   assert.equal(find('One Suffix is free.', c).id, 'Prefix', 'Suffix is explained with Prefix, once for the pair');
+  // More than one in a sentence: each is found in turn as the ones before it are used up.
+  const used = new Set();
+  const seen = [];
+  for (let hit = find('Instant Buyout and In Person listings.', c, used); hit; hit = find('Instant Buyout and In Person listings.', c, used)) { used.add(hit.id); seen.push(hit.id); }
+  assert.deepEqual(seen, ['Instant Buyout', 'In Person']);
 });
 
 test('terms: the glossary is sound', () => {

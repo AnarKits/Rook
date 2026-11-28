@@ -252,9 +252,10 @@ class Session {
       planBudget: { ...DEFAULT_SETTINGS.planBudget, ...(savedSettings.planBudget || {}) },
       show: { ...DEFAULT_SETTINGS.show, ...(savedSettings.show || {}) },
     };
-    // An install from before 0.13.3 watched the clipboard, and goes on doing so until its owner chooses otherwise:
-    // nothing about how Rook is used changes under anyone's hands. A new install reads on a key press.
-    if (!CLIPBOARD_MODES.includes(savedSettings.clipboardMode)) this.settings.clipboardMode = DEFAULT_SETTINGS.clipboardMode; // an install that watched the clipboard moves to the one key
+    // 0.28.0: the one key is the way. Every install from before it is moved to it once (settings are saved whole,
+    // so an old default looks the same as a choice); a player who then picks two keys keeps them.
+    if (!CLIPBOARD_MODES.includes(savedSettings.clipboardMode) || savedSettings.oneKey !== 1) this.settings.clipboardMode = DEFAULT_SETTINGS.clipboardMode;
+    this.settings.oneKey = 1;
     // Someone already using Rook before the Getting started guide existed is not sent through it again.
     if (typeof savedSettings.setupDone !== 'boolean') this.settings.setupDone = Boolean(savedSettings.greeted);
     this.settings.setupMarks = cleanSetupMarks(this.settings.setupMarks) || [];

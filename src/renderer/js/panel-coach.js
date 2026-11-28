@@ -7,8 +7,8 @@
 
   const CHECK_TEXT = {
     item: 'The clipboard holds an item, and Rook has read it.',
-    other: 'The clipboard holds something that is not a Path of Exile 2 item. If you just pressed Ctrl+Alt+C, the game did not get the keys: click once in the game and try again.',
-    empty: 'The clipboard is empty. If you just pressed Ctrl+Alt+C, the game did not get the keys: click once in the game and try again.',
+    other: 'The clipboard holds something that is not a Path of Exile 2 item. If you just copied an item, the game did not get the keys: click once in the game and try again.',
+    empty: 'The clipboard is empty. If you just copied an item, the game did not get the keys: click once in the game and try again.',
     'build-code': 'That is a Path of Building code, not an item. Rook has offered to import it: see the Gear checker.',
     'build-link': 'That is a build link, not an item. To gear towards it, open the Gear checker’s Guide tab.',
     'item-foreign': 'That looks like an item, but not in English. Set the game’s language to English and copy it again.',
@@ -231,7 +231,7 @@
       open ? UI.copyStatus(UI.state, { quiet: Boolean(UI.state.clip && UI.state.clip.problem) }) : null,
       open
         ? h('ul', { class: 'help-list' },
-            h('li', null, 'Ctrl+Alt+C is the game’s own key for copying an item with its Prefix and Suffix details (Ctrl+C copies it without them). Rook presses nothing for you, with one exception you have to switch on: the one-key way (Settings), where one press of his key sends the game’s own copy key, once. Otherwise he only reads what the game copies.'),
+            h('li', null, 'Ctrl+Alt+C is the game’s own key for copying an item with its Prefix and Suffix details (Ctrl+C copies it without them). The only thing Rook ever presses in the game is its own copy key, once, when you press his.'),
             h('li', null, 'The game must have the keyboard. Typing in one of Rook’s text fields borrows it: press Enter or Esc, or click once in the game.'),
             h('li', null, 'The pointer must be over the item, with its description showing, when you press the keys.'),
             h('li', null, 'The same unchanged item copied twice looks like one copy. Press “Check the clipboard now”, or switch on “Notice the same item copied twice” in Settings.'),

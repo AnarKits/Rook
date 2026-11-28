@@ -277,7 +277,7 @@
       ),
 
       h('h3', { class: 'section-title' }, 'Or bring a code across'),
-      h('p', { class: 'small' }, 'In Path of Building: Import/Export Build, Generate, then Copy. Rook offers to import it. (Share copies a link, not the build.)'),
+      h('p', { class: 'small' }, 'In Path of Building: Import/Export Build, Generate, then Copy. Then press the button below. (Share copies a link, not the build.)'),
       h('div', { class: 'row' },
         h('button', { class: `btn${clipFirst ? ' btn-primary' : ''}`, type: 'button', disabled: Boolean(l.buildBusy), onclick: () => buildCommand(panel, 'build.importClipboard') }, 'Import from the clipboard'),
         h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.pasteOpen)), onclick: () => { l.pasteOpen = !l.pasteOpen; refresh(); } }, l.pasteOpen ? 'Hide the paste box' : 'Paste it by hand'),
@@ -871,10 +871,12 @@
   function listingActions(state, panel, slot, p) {
     const l = local(panel);
     const ref = { slot: slot.key, id: p.id };
-    const note = (text, done) => { if (done) l.tradeWent = true; l.feedback = { id: p.id, text, done: Boolean(done) }; refresh(); };
+    const note = (text, done) => { l.feedback = { id: p.id, text, done: Boolean(done) }; refresh(); };
     const act = async (command, done) => {
       try {
         const r = await UI.call(command, ref);
+        // The first-trade walkthrough's third step: a seller was gone to (not a listing merely looked at or copied).
+        if (command === 'listing.travel' || command === 'listing.whisper') l.tradeWent = true;
         note(typeof done === 'function' ? done(r) : done, true);
       } catch (err) {
         note(err.message, false);
@@ -976,6 +978,7 @@
       changeLine(p.headline, 3, 'listing-changes'),
     );
     // The one thing most often wanted from a listing sits on its row: go to the seller, or copy the whisper.
+    // (Both quick buttons go to a seller, so a success here is the first-trade walkthrough's third step done.)
     const say = (text, done) => { if (done) l.tradeWent = true; l.selected[slot.key] = p.id; l.feedback = { id: p.id, text, done }; refresh(); };
     const quick = p.instantBuyout
       ? h('button', { class: 'btn btn-quiet btn-small listing-go', type: 'button', title: 'Travel to Hideout: the game takes you to this seller, where you buy the item from their stall', onclick: () => UI.call('listing.travel', { slot: slot.key, id: p.id }).then(() => say('On your way: the game is taking you to the seller’s hideout.', true), (err) => say(err.message, false)) }, 'Travel')
@@ -1292,7 +1295,8 @@
     const signedIn = state.trade.auth && state.trade.auth.signedIn === true;
     const found = Object.values(state.trade.results || {}).some((r) => r && r.points && r.points.length);
     const steps = [
-      { done: signedIn || Boolean(l.tradeNoSignIn), title: 'Sign in to the trade site',
+      // (Someone who has already searched does not need the sign-in step put above their listings.)
+      { done: signedIn || found || Boolean(l.tradeNoSignIn), title: 'Sign in to the trade site',
         body: () => [
           h('p', null, 'Other players sell gear on the official trade site, mostly for Exalted Orbs. Signed in, Rook can take you to a seller.'),
           h('div', { class: 'row' },
@@ -1303,8 +1307,8 @@
         body: () => [h('p', null, 'Press “Find a fix” in your checklist, or pick a slot below and press “Find upgrades”.')] },
       { done: Boolean(l.tradeWent), title: 'Go to the seller',
         body: () => [
-          h('p', null, 'Open the listing marked “Best value”.'),
-          h('p', null, h('strong', null, 'Travel '), 'takes you to the seller’s Hideout: buy the item from the merchant there.'),
+          h('p', null, 'Open a listing: the one marked “Best value”, if there is one.'),
+          h('p', null, h('strong', null, 'Travel '), signedIn ? 'takes you to the seller’s Hideout: buy the item from the merchant there.' : 'takes you to the seller’s Hideout, where you buy from their merchant. It needs you signed in to the trade site.'),
           h('p', null, h('strong', null, 'Whisper '), 'copies a message. In game press Enter, Ctrl+V, Enter, and wait for the seller to invite you.'),
         ] },
       { done: false, title: 'Put it on and show Rook',
@@ -1319,7 +1323,7 @@
     const now = steps[at];
     return h('div', { class: 'box intro first-trade' },
       h('div', { class: 'first-trade-head' },
-        h('p', { class: 'first-trade-title' }, `Your first trade: ${now.title.toLowerCase()}`),
+        h('p', { class: 'first-trade-title' }, `Your first trade: ${now.title[0].toLowerCase()}${now.title.slice(1)}`),
         h('span', { class: 'first-trade-count' }, `Step ${at + 1} of ${steps.length}`)),
       h('div', { class: 'first-trade-dots', 'aria-hidden': 'true' }, steps.map((step, i) => h('span', { class: `first-trade-dot${i < at ? ' is-done' : i === at ? ' is-now' : ''}` }))),
       now.body(),
@@ -1551,7 +1555,7 @@
     if (!item) {
       UI.append(body, [
         h('p', { class: 'lede' }, `Hover an item in game and press ${UI.copyKeys(state)}. Rook compares it with what you wear.`),
-        h('p', { class: 'muted' }, 'Ctrl+C works too, but Ctrl+Alt+C also shows which Modifiers are Prefixes and Suffixes.'),
+        state.settings.clipboardMode === 'key' ? h('p', { class: 'muted' }, 'Ctrl+C works too, but Ctrl+Alt+C also shows which Modifiers are Prefixes and Suffixes.') : null,
         UI.copyStatus ? UI.copyStatus(state) : null,
       ]);
       return;

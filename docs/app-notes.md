@@ -31,6 +31,7 @@ Ryan confirmed 0.27.0 over the live game (typed start, Ctrl+D, update.bat). The 
 - **First trade.** `tradeIntro(state, panel)` in panel-gear.js: four steps, the current one shown; done when signed in (or `l.tradeNoSignIn`), when any search has listings, when a Travel or Whisper succeeded (`l.tradeWent`, set in `note`/`say`), and by the last button (`settings.tradeIntro = false`).
 - **Wording pass.** Strings only, in the panels, controls, checklist, upgrade-score, craft-plan, crow-lines and the Simple preset's blurb. Measured in Simple (words in the window body): start 184 to 153, gear 328 to 287, compare 124 to 109, coach 112 to 105, settings 183 to 153. Halving needs folding, not trimming.
 - **Clipboard.** `clipboardMode` is `one` (default) or `key`; `watch` is gone and a saved `watch` loads as `one`. Off Windows main falls back to `key`. Nothing starts `ClipboardWatcher`'s timer any more; `check()` is called once per press.
+- After review: words are not marked inside an SVG (the price graph lost its axis text), table headers or field labels, and a sentence can have more than one marked; only Travel and Whisper complete the walkthrough's third step; every install from before 0.28.0 is moved to the one key once (`settings.oneKey = 1`), since an old saved default looks the same as a choice; texts that said the one key had to be switched on, or that Rook notices a copy by himself, were corrected.
 - 294 tests.
 
 ## 0.27.0 (28 Nov 2026): typed start, one-key copy, music removed

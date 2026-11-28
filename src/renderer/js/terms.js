@@ -48,7 +48,8 @@
   }
 
   /** Where a word is never marked: inside something pressed or typed in, or something that already explains itself on hover. */
-  const SKIP = 'button, a, input, textarea, select, option, [title], .term, .item, .listing-name, .panel-head, h2, h3, summary, label';
+  // (Nothing inside a drawing either: an SVG does not draw HTML put into its text.)
+  const SKIP = 'svg, button, a, input, textarea, select, option, [title], .term, .item, .listing-name, .panel-head, h2, h3, th, summary, label, .field-row-label';
 
   function attach(UI, document) {
     let compiled = [];
@@ -61,23 +62,28 @@
       const walker = document.createTreeWalker(body, 4 /* text */);
       const nodes = [];
       for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
-      for (const node of nodes) {
-        if (used.size >= compiled.length) break;
-        const parent = node.parentElement;
+      for (const first of nodes) {
+        const parent = first.parentElement;
         if (!parent || parent.closest(SKIP)) continue;
-        const text = node.nodeValue;
-        if (!text || text.length < 4) continue;
-        const hit = find(text, compiled, used);
-        if (!hit) continue;
-        used.add(hit.id);
-        const after = node.splitText(hit.at);
-        after.splitText(hit.length);
-        const mark = document.createElement('abbr');
-        mark.className = 'term';
-        mark.title = hit.say;
-        mark.tabIndex = 0; // reachable without a pointer; the sentence is its accessible description
-        after.parentNode.replaceChild(mark, after);
-        mark.appendChild(after);
+        // A sentence can hold more than one word worth explaining ("Instant Buyout and In Person listings"):
+        // after each mark, what is left of the text is looked at again.
+        let node = first;
+        while (node && used.size < compiled.length) {
+          const text = node.nodeValue;
+          if (!text || text.length < 4) break;
+          const hit = find(text, compiled, used);
+          if (!hit) break;
+          used.add(hit.id);
+          const word = node.splitText(hit.at);
+          const rest = word.splitText(hit.length);
+          const mark = document.createElement('abbr');
+          mark.className = 'term';
+          mark.title = hit.say;
+          mark.tabIndex = 0; // reachable without a pointer; the sentence is its accessible description
+          word.parentNode.replaceChild(mark, word);
+          mark.appendChild(word);
+          node = rest;
+        }
       }
     };
   }

@@ -2274,7 +2274,13 @@ test('settings: one key shows Rook an item; watching the clipboard is gone, and 
     old.session.setSettings({ clipboardMode: 'key' });
     assert.equal(old.session.settings.clipboardMode, 'key');
   }
-  const kept = makeSession({ saved: { settings: { league: 'Standard', clipboardMode: 'key' } } });
+  // An install from before 0.28.0 had 'key' saved as the old default: it is moved to the one key, once.
+  const before = makeSession({ saved: { settings: { league: 'Standard', clipboardMode: 'key' } } });
+  assert.equal(before.session.settings.clipboardMode, 'one');
+  before.session.setSettings({ clipboardMode: 'key' });
+  assert.equal(before.saved().settings.oneKey, 1);
+  // Chosen after that, the two-key way is kept.
+  const kept = makeSession({ saved: before.saved() });
   assert.equal(kept.session.settings.clipboardMode, 'key', 'the two-key way, once chosen, is kept');
 });
 
