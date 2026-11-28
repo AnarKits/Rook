@@ -1614,7 +1614,8 @@
     UI.append(body, [
       verdictLine(cmp, slotLabel, state),
       // What to do with it, when the answer is not simply "put it on": keep it, price it first, or how to be rid of it.
-      state.lastWhat && state.lastWhat.kind !== 'wear'
+      // (Not for "wear it", which the verdict says, nor for a slot he has not seen, which the line below says.)
+      state.lastWhat && state.lastWhat.kind !== 'wear' && state.lastWhat.kind !== 'unknown'
         ? h('div', { class: `box what-to-do what-${state.lastWhat.kind}` },
             h('p', null, h('strong', null, `${state.lastWhat.title}. `), state.lastWhat.why),
             h('p', { class: 'small' }, state.lastWhat.what))

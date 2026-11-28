@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { whatToDo } = require('../src/core/keep-sell');
 const config = require('../data/keep-sell.json');
 
-const mod = (tier, tiers) => ({ text: 'x', type: 'Prefix', tier, tiers });
+const mod = (tier, tiers, stated = true) => ({ text: 'x', type: 'Prefix', tier, tiers, stated });
 const base = { item: { rarity: 'Rare', requirements: {}, quality: 0, sockets: 0, flags: {} }, slotLabel: 'Gloves', level: 30, config };
 
 test('keep or sell: an upgrade is worn, or kept for the level it needs', () => {
@@ -38,7 +38,17 @@ test('keep or sell: nothing of note is given a use that costs nothing, by its ra
   // With the tiers unread (a plain copy), Rook says he cannot tell, and does not call it worthless.
   const blind = whatToDo({ ...base, comparison: { verdict: 'downgrade' }, mods: null });
   assert.equal(blind.kind, 'leave');
-  assert.match(blind.why, /could not read/i);
+  assert.match(blind.why, /did not get its Modifier tiers/i);
+  // A tier Rook worked out himself from a plain copy is not a "top roll": only the game's own word counts.
+  const guessed = whatToDo({ ...base, comparison: { verdict: 'downgrade' }, mods: [mod(1, 8, false), mod(1, 8, false)] });
+  assert.equal(guessed.kind, 'leave');
+  assert.match(guessed.why, /did not get its Modifier tiers/i);
+  // Some read, some not: no claim that nothing on it is good.
+  const part = whatToDo({ ...base, comparison: { verdict: 'downgrade' }, mods: [mod(6, 8), { text: 'y', type: null, tier: null, tiers: null }] });
+  assert.match(part.why, /could not place all its Modifiers/);
+  assert.doesNotMatch(part.why, /No top rolls/);
+  // No Modifiers at all: nothing is said about rolls.
+  assert.doesNotMatch(leave({ rarity: 'Normal' }, { mods: [] }).why, /rolls|tiers/);
 });
 
 test('keep or sell: a slot Rook has not seen gets no verdict on wearing, only on selling', () => {

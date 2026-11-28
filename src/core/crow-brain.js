@@ -188,8 +188,10 @@ class CrowBrain {
 
       case 'item': {
         if (level === LEVELS.silent) break;
-        const vars = { gain: event.gainText, slot: event.slotLabel };
-        if (event.verdict === 'upgrade') {
+        const vars = { gain: event.gainText, slot: event.slotLabel, level: event.needsLevel };
+        if (event.verdict === 'later') {
+          push(this._say('later', vars, { mood: 'pleased', note: event.warning || null, buttons: [{ label: 'Compare', action: 'open-compare' }] }));
+        } else if (event.verdict === 'upgrade') {
           push(this._say('upgrade', vars, {
             mood: 'pleased',
             fly: true,

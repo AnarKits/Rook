@@ -18,12 +18,18 @@ function settings(config) {
   return { topTiers: pick('topTiers', 1, 5), minTiers: pick('minTiers', 1, 20), sellAt: pick('sellAt', 1, 6) };
 }
 
-/** How many of the item's Modifiers are top rolls; null when their tiers could not be read. */
+/**
+ * How many of the item's Modifiers are top rolls, and whether Rook could read them all.
+ * Only a tier the game itself stated counts (`stated`): one worked out from the numbers on a plain copy can be
+ * wrong (two Modifiers summed into one line read as a single high roll), and a wrong "top roll" is a false one.
+ * @returns {{tops: number, all: boolean, none: boolean}|null} null when no tiers were read at all
+ */
 function topRolls(mods, s) {
   if (!Array.isArray(mods)) return null;
-  const placed = mods.filter((m) => m && Number.isFinite(m.tier) && Number.isFinite(m.tiers));
-  if (!placed.length && mods.length) return null;
-  return placed.filter((m) => m.tiers >= s.minTiers && m.tier <= s.topTiers).length;
+  if (!mods.length) return { tops: 0, all: true, none: true };
+  const read = mods.filter((m) => m && m.stated && Number.isFinite(m.tier) && Number.isFinite(m.tiers));
+  if (!read.length) return null;
+  return { tops: read.filter((m) => m.tiers >= s.minTiers && m.tier <= s.topTiers).length, all: read.length === mods.length, none: false };
 }
 
 /** The use that costs nothing for an item nobody wants, by what the item is. */
@@ -40,7 +46,8 @@ function riddance(item) {
  * @param {object} o.item the copied item
  * @param {object|null} o.comparison how it stands against what is worn; null when there is nothing to compare with
  * @param {boolean} [o.unseen] no comparison because Rook has not seen what is worn in that slot (typed numbers)
- * @param {Array<{tier: number|null, tiers: number|null}>|null} [o.mods] its Modifiers with their tiers; null when unread
+ * @param {Array<{tier: number|null, tiers: number|null, stated?: boolean}>|null} [o.mods] its Modifiers with their tiers
+ *   (stated: the game's own text gave the tier); null when unread
  * @param {string} [o.slotLabel]
  * @param {number|null} [o.level] the character's level
  * @param {object} [o.config] contents of data/keep-sell.json
@@ -63,7 +70,8 @@ function whatToDo(o) {
     return { kind: 'wear', title: 'Wear it', why: `It beats your ${slot} for your build.`, what: 'Put it on, then show Rook: copy it and choose “I’m wearing this”.' };
   }
 
-  const tops = topRolls(o.mods, s);
+  const rolls = topRolls(o.mods, s);
+  const tops = rolls ? rolls.tops : null;
   const notWorn = o.unseen ? `Rook has not seen your ${slot}, so he cannot say whether this is better.` : verdict === 'sidegrade' ? `About the same as your ${slot}.` : `Not better than your ${slot}.`;
   if (item.rarity === 'Unique') {
     return { kind: 'price', title: 'Price it before you get rid of it', why: `${notWorn} A Unique’s worth is in Modifiers of its own, which Rook does not count.`, what: 'Look it up on the trade site by its name.' };
@@ -77,7 +85,11 @@ function whatToDo(o) {
     };
   }
   if (o.unseen) return { kind: 'unknown', title: 'Show Rook what you wear first', why: notWorn, what: 'If this is what you wear, choose “I’m wearing this”. If not, copy what you wear there.' };
-  const blind = tops === null ? ' Rook could not read its Modifier tiers (copy it with his key, which asks the game for them), so he cannot say whether another build would want it.' : ' No top rolls on it either.';
+  // "No top rolls" is said only when every Modifier's tier was read; an item with no Modifiers needs no such line.
+  const blind = !rolls ? ' Rook did not get its Modifier tiers, so he cannot say whether another build would want it.'
+    : rolls.none ? ''
+    : rolls.all ? ' No top rolls on it either.'
+    : ' Rook could not place all its Modifiers, so he cannot say whether another build would want it.';
   return { kind: 'leave', title: 'Not for you', why: `${notWorn}${blind}`, what: riddance(item) };
 }
 

@@ -363,6 +363,7 @@ class Session {
     this.log = { path: this.settings.logPath || '', found: false };
     this.lastItem = null;
     this.lastComparison = null;
+    this.lastUnseen = false;
     this.lastSlot = null;
     this.clip = { count: 0, at: null, name: null, problem: null, check: null };
     this.coach = { active: false, recipeId: null, advice: null, item: null };
@@ -799,6 +800,7 @@ class Session {
     else this.keep[slotKey] = Boolean(choice);
     delete this.tradeState.results[slotKey];
     this.lastComparison = null;
+    this.lastUnseen = false;
     this._save();
     this._changed();
   }
@@ -2091,11 +2093,15 @@ class Session {
     } else if (slots.length) {
       if (comparison) {
         const pct = comparison.deltaPct !== null ? `${Math.abs(comparison.deltaPct)}%` : `${Math.abs(comparison.delta)} points`;
+        // Better, but for a level not yet reached: he says to keep it, not to put it on.
+        const needsLevel = Number(item.requirements && item.requirements.level);
+        const later = comparison.verdict === 'upgrade' && Number.isFinite(needsLevel) && Number.isFinite(this._level()) && needsLevel > this._level();
         actions = this.brain.handle({
           type: 'item',
-          verdict: comparison.verdict,
+          verdict: later ? 'later' : comparison.verdict,
           gainText: pct,
           slotLabel,
+          needsLevel: later ? needsLevel : null,
           warning: comparison.warnings[0] || null,
         });
         if (comparison.verdict === 'upgrade') {
@@ -2120,7 +2126,9 @@ class Session {
     // What to do with it, when it is not simply an upgrade to put on: the note says so in a few words; the rest is on the Compare tab.
     if (!this.coach.active && slots.length) {
       const what = this._whatToDo();
-      if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
+      // (For a slot he has not seen, the two sentences about showing him give way to the one about pricing.)
+      if (what && what.kind === 'price' && unseen) note = `Rook has not seen your ${slotLabel}. ${what.title}.`;
+      else if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
     }
 
     this._changed();
@@ -2146,7 +2154,12 @@ class Session {
         this._craftReadyFor = this.data.crafting;
       }
       const base = findBase(item, this._craftReady);
-      return base ? readMods(item, base, this._craftReady, this.weights) : null;
+      if (!base) return null;
+      // readMods gives one entry for each of the item's own Modifiers, in order: whether the game stated its tier is kept beside it.
+      const own = (item.mods || []).filter((g) => g.kind === 'explicit');
+      const read = readMods(item, base, this._craftReady, this.weights);
+      if (read.length !== own.length) return null;
+      return read.map((m, i) => ({ ...m, stated: Number.isFinite(own[i].tier) }));
     } catch (_) {
       return null; // unread tiers are a thing Rook says, not a reason to fail a copy
     }
@@ -2154,9 +2167,15 @@ class Session {
 
   _whatToDo() {
     const item = this.lastItem;
-    if (!item || !this.build) return null;
+    // (While the Crafting coach is working on an item, what to do with it is the coach's to say.)
+    if (!item || !this.build || this.coach.active) return null;
     const slots = candidateSlots(item.itemClass);
     if (!slots.length) return null;
+    // The very piece that is worn (copied to show Rook, or to look at it): nothing to do with it.
+    const same = (a, b) => Boolean(a && b) && a.name === b.name && a.baseType === b.baseType && JSON.stringify((a.mods || []).map((g) => g.lines.map((l) => [l.key, l.value]))) === JSON.stringify((b.mods || []).map((g) => g.lines.map((l) => [l.key, l.value])));
+    if (slots.some((key) => same(item, this._equipped(key)))) return null;
+    // A slot whose piece is kept on purpose: the comparison says why, and Rook does not second-guess it here.
+    if (this.lastComparison && this.lastComparison.kept) return null;
     const slot = this.lastSlot && SLOT_BY_KEY[this.lastSlot] ? this.lastSlot : null;
     const what = whatToDo({
       item,
@@ -2303,12 +2322,16 @@ class Session {
     delete this.tradeState.results[slotKey];
     if (!this.build) this._resetWeights(this.style);
     this.lastComparison = null;
+    this.lastUnseen = false;
     this._save();
     this._changed();
   }
 
   clearEquipped(slotKey) {
     delete this.overrides[slotKey];
+    // What was said about the last copied item was said against the piece just taken off.
+    this.lastComparison = null;
+    this.lastUnseen = false;
     delete this.tradeState.results[slotKey];
     this._save();
     this._changed();
@@ -2418,6 +2441,7 @@ class Session {
       }
     }
     this.lastComparison = null;
+    this.lastUnseen = false;
 
     this._save();
     this._changed();

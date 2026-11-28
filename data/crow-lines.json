@@ -9,6 +9,9 @@
       "Put it on: {gain} over what's on your {slot}.",
       "Shiny and not junk: {gain} up on your {slot}."
     ],
+    "later": [
+      "A good one, {gain} over your {slot}: keep it for level {level}."
+    ],
     "sidegrade": [
       "Barely different from your {slot}.",
       "A trade, not a gain."
@@ -110,6 +113,9 @@
     "upgrade": [
       "This is an upgrade for your {slot}: {gain} better.",
       "Nice find: {gain} better than your current {slot}."
+    ],
+    "later": [
+      "That beats your {slot} by {gain}: keep it until you reach level {level}."
     ],
     "sidegrade": [
       "About the same as your current {slot}."

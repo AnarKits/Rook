@@ -19,7 +19,7 @@ The first time, download the source from that page (Code, Download ZIP), unzip i
 - **Not for you**, with the use that costs nothing: disenchant a Rare for Regal Shards or a Magic item for Transmutation Shards (ten make the orb), take one with quality or a socket to the Salvage Bench, or sell it for gold.
 - With typed numbers and a slot he has not seen, he says so instead of guessing, and still tells you if it looks worth pricing.
 
-The note beside Rook adds "Keep it for level N" or "Might sell: price it first" when that is the answer; otherwise it stays as short as before. To see top rolls Rook needs the Modifier detail, which his copy key (Ctrl+D) asks the game for.
+The note beside Rook adds "Keep it for level N" or "Might sell: price it first" when that is the answer; otherwise it stays as short as before. Only a tier the game itself states counts as a top roll, so Rook needs the Modifier detail that his copy key (Ctrl+D) asks the game for; without it he says he cannot tell. He says nothing about the piece you already wear, or a slot you told him to keep.
 
 The thresholds are in `data/keep-sell.json`. The vendor facts are from early access guides and will be rechecked at 1.0.
 

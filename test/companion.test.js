@@ -4185,4 +4185,19 @@ test('0.30.0 keep or sell: a copied item gets a verdict on what to do with it, i
   copy(fx.MAGIC_ONE_MOD);
   session.setEquippedFromLastItem('gloves');
   assert.equal(session.getState().lastWhat, null);
+  // The piece that is worn, copied again, is not told to be disenchanted: nothing is said about it.
+  r = copy(fx.MAGIC_ONE_MOD);
+  assert.equal(r.what, null, 'it is what is worn');
+  // Better but for a higher level: Rook says to keep it, not to put it on.
+  r = copy(fx.GLOVES_UPGRADE_PLAIN);
+  assert.ok(crowSays(events).includes('later') && !crowSays(events).includes('upgrade'));
+  // A slot kept on purpose: the comparison says why, and no verdict is added.
+  session.setKeep('gloves', true);
+  r = copy(fx.GLOVES_UPGRADE_PLAIN);
+  assert.equal(r.what, null);
+  session.setKeep('gloves', false);
+  // Taking the piece off again forgets what was said against it.
+  copy(fx.UNIQUE_BELT);
+  session.clearEquipped('gloves');
+  assert.equal(session.getState().lastComparison, null);
 });
