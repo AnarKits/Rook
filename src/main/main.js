@@ -510,12 +510,6 @@ function readClipboardNow() {
   }
 }
 
-/** Watch the clipboard, or leave it alone until Rook's key is pressed, as the setting says. */
-function applyClipboardMode() {
-  if (!clipboardWatcher) return;
-  if (session.settings.clipboardMode === 'watch') clipboardWatcher.start();
-  else clipboardWatcher.stop();
-}
 
 function registerHotkeys() {
   for (const accelerator of registeredHotkeys) globalShortcut.unregister(accelerator);
@@ -525,7 +519,8 @@ function registerHotkeys() {
     [hotkeys.toggleOverlay, toggleOverlay],
     [hotkeys.summon, summon],
     // Reading the clipboard on a key press: one read for one press, as the game's makers ask of tools.
-    [session.settings.clipboardMode === 'key' ? hotkeys.readClipboard : null, readClipboardNow],
+    // (Also the way when the one key cannot work here: its helper is Windows' own.)
+    [session.settings.clipboardMode === 'key' || !(copyKey && copyKey.available()) ? hotkeys.readClipboard : null, readClipboardNow],
     // One key for both: Rook sends the game's own copy key, once, and reads the clipboard when it has gone.
     [session.settings.clipboardMode === 'one' && copyKey && copyKey.available() ? (CopyKey.safeKey(hotkeys.copyRead) ? hotkeys.copyRead : 'Ctrl+D') : null, () => { copyKey.press(); }],
   ];
@@ -985,7 +980,6 @@ const commands = {
     const cleaned = sanitiseSettings(patch);
     const after = session.setSettings(cleaned);
     if (JSON.stringify(before.hotkeys) !== JSON.stringify(after.hotkeys) || before.clipboardMode !== after.clipboardMode) registerHotkeys();
-    if (before.clipboardMode !== after.clipboardMode) applyClipboardMode();
     if (copyKey && (before.clipboardMode !== after.clipboardMode || JSON.stringify(before.hotkeys) !== JSON.stringify(after.hotkeys))) copyKey.reset();
     if (before.logPath !== after.logPath) await startLogWatcher();
     if (before.uiScale !== after.uiScale) applyLook();
@@ -1267,7 +1261,7 @@ function sanitiseSettings(patch) {
     }
   }
   if (['greenred', 'blueorange'].includes(p.signals)) out.signals = p.signals;
-  if (['key', 'watch'].includes(p.clipboardMode)) out.clipboardMode = p.clipboardMode;
+  if (p.clipboardMode === 'key') out.clipboardMode = 'key';
   // The one-key way needs the helper that sends the game's copy key: Windows only.
   if (p.clipboardMode === 'one' && copyKey && copyKey.available()) out.clipboardMode = 'one';
   if (p.tradeIntro === false) out.tradeIntro = false;
@@ -1430,6 +1424,8 @@ function boot() {
     onNotGame: (title) => logLine(`Copy key pressed with another window in front (“${String(title || '').slice(0, 80)}”): nothing sent.`),
     onProblem: (text) => send({ type: 'notice', text: `${text} Use “When I press his key” in Settings for now.` }),
   });
+  // Where the one key cannot work (not Windows), the two-key way is the way.
+  if (session.settings.clipboardMode === 'one' && !copyKey.available()) session.setSettings({ clipboardMode: 'key' });
   registerHotkeys();
 
   clipboardWatcher = new ClipboardWatcher(clipboard);
@@ -1483,7 +1479,6 @@ function boot() {
       cursor: null,
     });
   });
-  applyClipboardMode();
   refreshAuth().catch((err) => logLine(`Sign-in check: ${err.message}`));
 
   buildWatcher = new BuildWatcher();

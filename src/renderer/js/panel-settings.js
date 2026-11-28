@@ -316,15 +316,13 @@
         h('h3', { class: 'section-title' }, 'Copying items'),
         UI.copyStatus(state),
         UI.fieldRow('Rook reads a copy', UI.segmented({
-          label: 'When Rook reads the clipboard',
-          options: [{ id: 'one', label: 'One key (new)' }, { id: 'key', label: 'When I press his key' }, { id: 'watch', label: 'By himself' }],
-          value: ['watch', 'one'].includes(s.clipboardMode) ? s.clipboardMode : 'key',
+          label: 'How you show Rook an item',
+          options: [{ id: 'one', label: 'One key' }, { id: 'key', label: 'Two keys' }],
+          value: s.clipboardMode === 'key' ? 'key' : 'one',
           onPick: (id) => UI.run('settings.set', { clipboardMode: id }),
-        }), s.clipboardMode === 'one'
-          ? `Hover an item in game and press ${(s.hotkeys && s.hotkeys.copyRead) || 'Ctrl+D'} (change it under Hotkeys). Rook presses the game’s own copy key for you, once, and reads the item. One press, one action: this is what the game’s makers allow. New, and not yet proven on every PC: if nothing happens, go back to “When I press his key”.`
-          : s.clipboardMode === 'watch'
-          ? 'Rook looks at the clipboard several times a second and reads an item as soon as you copy it. The game’s makers ask tools to read the clipboard once for each key you press; this way does not keep to that.'
-          : `Copy an item in game, then press ${(s.hotkeys && s.hotkeys.readClipboard) || 'his key'} (change it under Hotkeys). One press, one read: this is what the game’s makers ask of tools.`),
+        }), s.clipboardMode === 'key'
+          ? `Copy an item in game (Ctrl+Alt+C), then press ${(s.hotkeys && s.hotkeys.readClipboard) || 'his key'}. Use this if the one key does nothing on your PC.`
+          : `Hover an item and press ${(s.hotkeys && s.hotkeys.copyRead) || 'Ctrl+D'}. Rook presses the game’s own copy key for you, once, and reads the item. Change the key under Hotkeys.`),
         UI.toggle({
           label: 'Notice the same item copied twice',
           hint: 'Empties the clipboard once Rook has read an item. Leave this off if you paste items into Path of Building or other tools.',

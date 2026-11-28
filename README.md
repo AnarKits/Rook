@@ -10,6 +10,18 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.28.0
+
+Three things for the new player, and the one key becomes the way.
+
+- **Game words explained.** The first time a word like Resistance, Modifier, Exalted Orb or Instant Buyout shows in one of Rook's windows it has a dotted underline: rest the pointer on it for one plain sentence. Twenty-nine words so far, in `data/glossary.json`, which you can edit.
+- **Your first trade, one step at a time.** The "New to trading?" box is now a walkthrough that shows only the step to do next and ticks each one itself: sign in (or skip), search for one piece, go to the seller (what Travel and Whisper each do), put it on and show Rook. It stays until you press "Done: my first trade" or put it away.
+- **Fewer words.** Rook says one sentence at a time now (57 of his 75 lines were shortened), and the paragraphs in Getting started, the Gear checker, the Crafting coach and the top of Settings were trimmed. Honest measure: 6 to 20% fewer words on each screen, not the half aimed for; most of what is left is labels and numbers.
+- **Ctrl+D is how you show Rook an item.** Ryan ran the one-key copy over the live game on 28 November and it works, so it is the default for every install. "Two keys" (the game's copy key, then Rook's) stays as the fallback in Settings, Advanced, Game and build.
+- **Rook no longer watches the clipboard.** The "By himself" way, which looked at the clipboard several times a second, is removed: the game's makers allow one read for each key you press. An install that used it moves to the one key.
+
+Checked in the browser preview and by tests. Not yet run on Windows or over the live game.
+
 ## What changed in 0.27.0
 
 Two things from the audit, and one thing gone.

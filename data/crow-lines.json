@@ -150,7 +150,7 @@
       "Your {slot} slot is empty: something to wear there costs {price}."
     ],
     "noDealsEmpty": [
-      "Nothing listed for your empty {slot} slot at that price: try a vendor in town."
+      "Nothing is listed for your empty {slot} slot at that price: try a vendor in town."
     ],
     "noDeals": [
       "No upgrades for your {slot} within that budget right now."

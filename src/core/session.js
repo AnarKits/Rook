@@ -56,7 +56,7 @@ const DEFAULT_SETTINGS = {
   rates: { divine: null, chaos: null }, // how many Exalted Orbs one of each is worth
   // summon: bring Rook's card and his last window up, or put them away again
   hotkeys: { toggleOverlay: 'Alt+Shift+O', summon: 'Shift+Tab', readClipboard: 'Alt+Shift+C', copyRead: 'Ctrl+D' },
-  clipboardMode: 'key', // 'key': read the clipboard when Rook's key is pressed; 'watch': look at it several times a second
+  clipboardMode: 'one', // 'one': one key of Rook's copies the item and reads it; 'key': the game's copy key, then Rook's key
   perch: { x: 0.045, y: 0.745 }, // where Rook sits, as a fraction of the screen: lower left, under the game's stash and above the Life globe
   clearClipboard: false, // empty the clipboard after reading an item, so copying the same item twice is noticed
   noFocus: true, // the overlay can never take the keyboard by being clicked (off: it can, and gives it back when the pointer leaves)
@@ -100,7 +100,9 @@ const SIGNALS = ['greenred', 'blueorange'];
 // How the clipboard is read: on a press of Rook's own key ('key'), which is what the game's makers
 // ask of tools (one read for each manual key press), or by looking at it several times a second ('watch').
 // 'one': a single key of Rook's sends the game's own copy key and reads the clipboard once (src/main/copy-key.js).
-const CLIPBOARD_MODES = ['key', 'watch', 'one'];
+// Watching the clipboard several times a second ('watch') was removed in 0.28.0: the game's makers allow one read
+// for each manual key press, and the one-key way made it unnecessary.
+const CLIPBOARD_MODES = ['one', 'key'];
 // Sites whose builds Rook will not fetch, and what the player is told to do instead.
 const CLOSED_LINK = {
   'poe.ninja': 'Rook does not fetch builds from poe.ninja: the site keeps those pages for its own use. On the character’s page there, copy the build’s Path of Building code (not its link) and press this again.',
@@ -252,7 +254,7 @@ class Session {
     };
     // An install from before 0.13.3 watched the clipboard, and goes on doing so until its owner chooses otherwise:
     // nothing about how Rook is used changes under anyone's hands. A new install reads on a key press.
-    if (!CLIPBOARD_MODES.includes(savedSettings.clipboardMode)) this.settings.clipboardMode = Object.keys(savedSettings).length ? 'watch' : DEFAULT_SETTINGS.clipboardMode;
+    if (!CLIPBOARD_MODES.includes(savedSettings.clipboardMode)) this.settings.clipboardMode = DEFAULT_SETTINGS.clipboardMode; // an install that watched the clipboard moves to the one key
     // Someone already using Rook before the Getting started guide existed is not sent through it again.
     if (typeof savedSettings.setupDone !== 'boolean') this.settings.setupDone = Boolean(savedSettings.greeted);
     this.settings.setupMarks = cleanSetupMarks(this.settings.setupMarks) || [];

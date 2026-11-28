@@ -192,7 +192,7 @@ test('an upgrade is said from his perch; he flies over only when asked to', () =
   const flier = brain({ pointAt: 'fly' }).handle({ type: 'item', verdict: 'upgrade', gainText: '18%', slotLabel: 'Gloves' })[0];
   assert.equal(flier.fly, true);
   assert.equal(flier.where, 'cursor');
-  assert.equal(action.text, "Now that one I'd steal. 18% better than your Gloves.");
+  assert.equal(action.text, "I'd steal that one: 18% better than your Gloves.");
   assert.equal(action.note, 'Requires Level 40.');
   assert.equal(action.buttons[0].action, 'open-compare');
   assert.equal(brain({ tone: 'gentle' }).handle({ type: 'item', verdict: 'upgrade', gainText: '18%', slotLabel: 'Gloves' })[0].text, 'This is an upgrade for your Gloves: 18% better.');
@@ -232,7 +232,7 @@ test('zone remarks, and holding things until town', () => {
   const pending = [{ id: 'a1-beira', what: 'Defeat Beira of the Rotten Pack', reward: '+10% to Cold Resistance' }];
   const first = b.handle({ type: 'zone', area: field, firstVisit: true, pending, gap: { state: 'under', diff: -4 } });
   assert.deepEqual(first.map((a) => a.category), ['underLevel', 'zoneReward']);
-  assert.equal(first[1].text, "Here: defeat Beira of the Rotten Pack. It's worth +10% to Cold Resistance.");
+  assert.equal(first[1].text, "Here: defeat Beira of the Rotten Pack, worth +10% to Cold Resistance.");
   assert.deepEqual(first.map((a) => a.kind), ['aside', 'area'], 'the warning is a passing remark, the reward is the line about the area');
   assert.equal(b.handle({ type: 'zone', area: field, firstVisit: false, pending, gap: { state: 'under', diff: -4 } }).length, 0, 'said once per zone');
 
@@ -425,7 +425,7 @@ test('coach advice is passed on as written, and hush works', () => {
   const actions = b.handle({ type: 'craft', advice: { status: 'done', say: 'Every Modifier slot is used. This one is finished.' } });
   assert.deepEqual(actions.map((a) => a.category), ['craft', 'craftDone']);
   assert.equal(actions[0].text, 'Every Modifier slot is used. This one is finished.');
-  assert.equal(b.handle({ type: 'hush' })[0].text, 'Fine. Beak shut.');
+  assert.equal(b.handle({ type: 'hush' })[0].text, 'Fine, beak shut.');
   assert.equal(b.settings.chattiness, 'quiet');
   assert.equal(b.handle({ type: 'deal', deal: null, slotLabel: 'Helmet' })[0].category, 'noDeals');
 });
@@ -1946,7 +1946,7 @@ test('session: travel needs a sign-in and a listing still in the results', async
   test('crow: a find for an empty slot is told by its price, not by a gain over nothing', () => {
     const brain = new CrowBrain({ lines, settings: { tone: 'gentle', chattiness: 'normal' }, now: () => 0, random: () => 0 });
     const [found] = brain.handle({ type: 'deal', deal: { id: 'a' }, empty: true, slotLabel: 'Off Hand', gainText: '66 points', priceText: '1 Exalted Orb' });
-    assert.equal(found.text, 'Your Off Hand slot is empty. Something to wear there costs 1 Exalted Orb.');
+    assert.equal(found.text, 'Your Off Hand slot is empty: something to wear there costs 1 Exalted Orb.');
     const [none] = brain.handle({ type: 'deal', deal: null, empty: true, slotLabel: 'Off Hand' });
     assert.match(none.text, /Nothing is listed for your empty Off Hand slot/);
   });
@@ -2259,27 +2259,32 @@ test('checklist: boots targets follow the level at which each speed can be found
   assert.deepEqual(['act1', 'act2', 'act3', 'act4', 'interludes', 'endgame'].map((k) => t[k].moveSpeed), [10, 15, 20, 25, 25, 25]);
 });
 
-test('settings: a new install reads the clipboard on a key press; an existing one keeps watching until told otherwise', () => {
+test('settings: one key shows Rook an item; watching the clipboard is gone, and an install that watched moves to the one key', () => {
   const fresh = makeSession();
   fresh.session.start();
-  assert.equal(fresh.session.settings.clipboardMode, 'key');
+  assert.equal(fresh.session.settings.clipboardMode, 'one');
+  assert.equal(fresh.session.settings.hotkeys.copyRead, 'Ctrl+D');
   assert.equal(fresh.session.settings.hotkeys.readClipboard, 'Alt+Shift+C');
-  const old = makeSession({ saved: { settings: { league: 'Standard' } } });
-  old.session.start();
-  assert.equal(old.session.settings.clipboardMode, 'watch');
-  old.session.setSettings({ clipboardMode: 'sometimes' });
-  assert.equal(old.session.settings.clipboardMode, 'watch', 'an unknown way changes nothing');
-  old.session.setSettings({ clipboardMode: 'key' });
-  assert.equal(old.session.settings.clipboardMode, 'key');
+  for (const saved of [{ league: 'Standard' }, { league: 'Standard', clipboardMode: 'watch' }]) {
+    const old = makeSession({ saved: { settings: saved } });
+    old.session.start();
+    assert.equal(old.session.settings.clipboardMode, 'one');
+    old.session.setSettings({ clipboardMode: 'watch' });
+    assert.equal(old.session.settings.clipboardMode, 'one', 'watching cannot be chosen any more');
+    old.session.setSettings({ clipboardMode: 'key' });
+    assert.equal(old.session.settings.clipboardMode, 'key');
+  }
+  const kept = makeSession({ saved: { settings: { league: 'Standard', clipboardMode: 'key' } } });
+  assert.equal(kept.session.settings.clipboardMode, 'key', 'the two-key way, once chosen, is kept');
 });
 
 test('crow: the greeting names the keys that fit how the clipboard is read', () => {
   const key = new CrowBrain({ lines, settings: { chattiness: 'normal', tone: 'gentle', clipboardMode: 'key', hotkeys: { readClipboard: 'Alt+Shift+C' } }, now: () => 0, random: () => 0 });
   assert.match(key.handle({ type: 'startup' })[0].text, /Ctrl\+Alt\+C, then Alt\+Shift\+C/);
-  const watch = new CrowBrain({ lines, settings: { chattiness: 'normal', tone: 'gentle', clipboardMode: 'watch' }, now: () => 0, random: () => 0 });
-  const text = watch.handle({ type: 'startup' })[0].text;
-  assert.match(text, /press Ctrl\+Alt\+C/);
-  assert.ok(!text.includes('then Alt'));
+  const one = new CrowBrain({ lines, settings: { chattiness: 'normal', tone: 'gentle', clipboardMode: 'one', hotkeys: { copyRead: 'Ctrl+D' } }, now: () => 0, random: () => 0 });
+  const text = one.handle({ type: 'startup' })[0].text;
+  assert.match(text, /press Ctrl\+D/);
+  assert.ok(!text.includes('then Alt') && !text.includes('Ctrl+Alt+C'));
 });
 
 // ------------------------------ Resistances as the game shows them, and damage (0.14.0)

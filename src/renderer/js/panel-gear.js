@@ -689,7 +689,7 @@
     if (auth.mode === 'weighted') return null;
     const why = auth.signedIn === true
       ? 'The trade site refused a weighted search this session, so Rook scores the listings himself.'
-      : 'Sign in and the trade site ranks listings for your build. Signed out, Rook sorts them himself.';
+      : 'Signed in, the trade site ranks listings for your build. Signed out, Rook sorts them himself.';
     return h('div', { class: 'mode-note' },
       h('p', { class: 'small' }, why),
       h('button', { class: 'btn btn-small', type: 'button', title: 'Opens the official login page in its own window', onclick: () => UI.run('auth.signIn') }, auth.signedIn === true ? 'Sign in again' : 'Sign in'),
@@ -871,7 +871,7 @@
   function listingActions(state, panel, slot, p) {
     const l = local(panel);
     const ref = { slot: slot.key, id: p.id };
-    const note = (text, done) => { l.feedback = { id: p.id, text, done: Boolean(done) }; refresh(); };
+    const note = (text, done) => { if (done) l.tradeWent = true; l.feedback = { id: p.id, text, done: Boolean(done) }; refresh(); };
     const act = async (command, done) => {
       try {
         const r = await UI.call(command, ref);
@@ -976,7 +976,7 @@
       changeLine(p.headline, 3, 'listing-changes'),
     );
     // The one thing most often wanted from a listing sits on its row: go to the seller, or copy the whisper.
-    const say = (text, done) => { l.selected[slot.key] = p.id; l.feedback = { id: p.id, text, done }; refresh(); };
+    const say = (text, done) => { if (done) l.tradeWent = true; l.selected[slot.key] = p.id; l.feedback = { id: p.id, text, done }; refresh(); };
     const quick = p.instantBuyout
       ? h('button', { class: 'btn btn-quiet btn-small listing-go', type: 'button', title: 'Travel to Hideout: the game takes you to this seller, where you buy the item from their stall', onclick: () => UI.call('listing.travel', { slot: slot.key, id: p.id }).then(() => say('On your way: the game is taking you to the seller’s hideout.', true), (err) => say(err.message, false)) }, 'Travel')
       : p.whisper
@@ -1282,22 +1282,48 @@
   }
 
   /**
-   * Trading in three steps, for someone who has never done it. Shown until it
-   * is put away, or until a first search has brought listings back.
+   * The first trade, one step at a time, for someone who has never bought from another player. Only the step
+   * to do now is shown; each ticks itself when Rook can see it is done. It stays until the last step is
+   * pressed or it is put away.
    */
-  function tradeIntro(state) {
+  function tradeIntro(state, panel) {
     if (state.settings.tradeIntro === false) return null;
-    if (Object.values(state.trade.results || {}).some((r) => r && r.points && r.points.length)) return null;
+    const l = local(panel);
     const signedIn = state.trade.auth && state.trade.auth.signedIn === true;
-    return h('div', { class: 'box intro' },
-      h('p', { class: 'intro-title' }, 'New to trading? Most gear is found this way.'),
-      h('ol', { class: 'intro-steps' },
-        h('li', null, h('strong', null, 'What it is. '), 'Players sell items on the official trade site. You pay with orbs you find, mostly Exalted Orbs.'),
-        h('li', { class: signedIn ? 'is-done' : '' }, h('strong', null, signedIn ? 'Signed in. ' : 'Sign in. '), signedIn ? 'Rook can search with your account.' : 'Then Rook can rank listings and take you to a seller. ',
-          signedIn ? null : h('button', { class: 'link', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com')),
-        h('li', null, h('strong', null, 'Buy one thing. '), 'Pick a slot and search. “Travel” on a listing takes you to the seller’s hideout: buy it from their merchant.'),
-      ),
-      h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { tradeIntro: false }) }, 'Got it, put this away'),
+    const found = Object.values(state.trade.results || {}).some((r) => r && r.points && r.points.length);
+    const steps = [
+      { done: signedIn || Boolean(l.tradeNoSignIn), title: 'Sign in to the trade site',
+        body: () => [
+          h('p', null, 'Other players sell gear on the official trade site, mostly for Exalted Orbs. Signed in, Rook can take you to a seller.'),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com'),
+            h('button', { class: 'link', type: 'button', onclick: () => { l.tradeNoSignIn = true; refresh(); } }, 'Search without signing in')),
+        ] },
+      { done: found, title: 'Search for one piece',
+        body: () => [h('p', null, 'Press “Find a fix” in your checklist, or pick a slot below and press “Find upgrades”.')] },
+      { done: Boolean(l.tradeWent), title: 'Go to the seller',
+        body: () => [
+          h('p', null, 'Open the listing marked “Best value”.'),
+          h('p', null, h('strong', null, 'Travel '), 'takes you to the seller’s Hideout: buy the item from the merchant there.'),
+          h('p', null, h('strong', null, 'Whisper '), 'copies a message. In game press Enter, Ctrl+V, Enter, and wait for the seller to invite you.'),
+        ] },
+      { done: false, title: 'Put it on and show Rook',
+        body: () => [
+          h('p', null, state.build && !state.build.typed && state.build.source && state.build.source.kind === 'file'
+            ? 'Wear it, then import your character again in Path of Building and save.'
+            : `Wear it, hover it, press ${UI.copyKeys(state)}, and choose “I’m wearing this” on the Compare tab.`),
+          h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => UI.run('settings.set', { tradeIntro: false }) }, 'Done: my first trade')),
+        ] },
+    ];
+    const at = steps.findIndex((step) => !step.done);
+    const now = steps[at];
+    return h('div', { class: 'box intro first-trade' },
+      h('div', { class: 'first-trade-head' },
+        h('p', { class: 'first-trade-title' }, `Your first trade: ${now.title.toLowerCase()}`),
+        h('span', { class: 'first-trade-count' }, `Step ${at + 1} of ${steps.length}`)),
+      h('div', { class: 'first-trade-dots', 'aria-hidden': 'true' }, steps.map((step, i) => h('span', { class: `first-trade-dot${i < at ? ' is-done' : i === at ? ' is-now' : ''}` }))),
+      now.body(),
+      h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { tradeIntro: false }) }, 'I know how to trade: put this away'),
     );
   }
 
@@ -1491,7 +1517,7 @@
       ]);
       return;
     }
-    UI.append(main, [tradeIntro(state)]);
+    UI.append(main, [tradeIntro(state, panel)]);
     slotView(main, state, panel, slot);
 
     if (l.reveal) {

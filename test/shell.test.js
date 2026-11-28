@@ -342,7 +342,8 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   await invoke('settings.set', { capResists: true, planBudget: { amount: 250 } });
 
   // Hotkeys: two registered; a bad one is reported to the page.
-  assert.deepEqual(Object.keys(electron.globalShortcut.registered).sort(), ['Alt+Shift+O', 'Shift+Tab']);
+  // Off Windows the one key cannot work, so the two-key way's read key is registered from the start.
+  assert.deepEqual(Object.keys(electron.globalShortcut.registered).sort(), process.platform === 'win32' ? ['Alt+Shift+O', 'Ctrl+D', 'Shift+Tab'] : ['Alt+Shift+C', 'Alt+Shift+O', 'Shift+Tab']);
   electron.globalShortcut.registered['Shift+Tab']();
   assert.equal(types().at(-1), 'summon', 'the summon key tells the page to bring Rook up or put him away');
   electron.globalShortcut.registered['Alt+Shift+O']();
@@ -351,7 +352,7 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   assert.equal(win.visible, true);
   await invoke('settings.set', { hotkeys: { summon: 'Bad+Key', toggleMenu: 'Alt+Shift+R' } });
   assert.equal(types().at(-1), 'notice');
-  assert.deepEqual(Object.keys(electron.globalShortcut.registered), ['Alt+Shift+O']);
+  assert.deepEqual(Object.keys(electron.globalShortcut.registered).filter((k) => k !== 'Alt+Shift+C' && k !== 'Ctrl+D'), ['Alt+Shift+O'], 'the bad key is not registered; the copy key is beside the point here');
   // Two of Rook's own hotkeys on one key: only one of them can work, and the player is told so in those words
   // (not that "another program" has the key). The one already working keeps working.
   await invoke('settings.set', { hotkeys: { summon: 'Alt+Shift+O' } });
@@ -711,22 +712,22 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   {
     const items = () => record.sent.filter((m) => m.payload.type === 'item').length;
     const seenBefore = items();
-    assert.equal((await invoke('state')).value.settings.clipboardMode, 'watch');
+    // The one key needs a Windows helper to send the game's copy key: anywhere else Rook falls back to two keys.
+    if (process.platform !== 'win32') assert.equal((await invoke('state')).value.settings.clipboardMode, 'key');
     await invoke('settings.set', { clipboardMode: 'key' });
     assert.ok(Object.keys(electron.globalShortcut.registered).includes('Alt+Shift+C'));
     electron.clipboard.text = fx.RING_ADVANCED;
     await tick(700);
-    assert.equal(items(), seenBefore, 'a copy alone is not read');
+    assert.equal(items(), seenBefore, 'a copy alone is not read: nothing watches the clipboard');
     electron.globalShortcut.registered['Alt+Shift+C']();
     await tick(60);
     assert.equal(items(), seenBefore + 1, 'one press, one read');
+    // Watching is gone, and off Windows the one key cannot be chosen: no key is registered for it, nothing is sent.
     await invoke('settings.set', { clipboardMode: 'watch' });
-    assert.ok(!Object.keys(electron.globalShortcut.registered).includes('Alt+Shift+C'));
-    // The one-key way sends the game's copy key through a Windows helper: anywhere else it cannot be chosen,
-    // so no key is registered for it and nothing is ever sent.
+    assert.equal((await invoke('state')).value.settings.clipboardMode, 'key');
     await invoke('settings.set', { clipboardMode: 'one' });
     if (process.platform !== 'win32') {
-      assert.equal((await invoke('state')).value.settings.clipboardMode, 'watch', 'not on offer off Windows');
+      assert.equal((await invoke('state')).value.settings.clipboardMode, 'key', 'not on offer off Windows');
       assert.ok(!Object.keys(electron.globalShortcut.registered).includes('Ctrl+D'));
     }
     // Numbers typed from the character sheet make a build, and bad ones are refused in plain words.

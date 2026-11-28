@@ -1,8 +1,8 @@
-# Rook app — v0.27.0 (2026-11-28)
+# Rook app — v0.28.0 (2026-11-28)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
-0.20.0 was delivered as Rook-Setup-0.20.0.exe (installer, no Node.js needed) and rook-overlay-0.20.0.zip (source; unzip, run start.bat). 0.20.1 to 0.27.0 are source only so far: the setup file has not been built for them.
+0.20.0 was delivered as Rook-Setup-0.20.0.exe (installer, no Node.js needed) and rook-overlay-0.20.0.zip (source; unzip, run start.bat). 0.20.1 to 0.28.0 are source only so far: the setup file has not been built for them.
 Preview with sample data: https://claude.ai/artifact/F16NuBo1j1QqFRLQx2vhXy (opens on Getting started as a new install would; the sample market and its uniques are invented).
 Design plan: the claude.ai doc "Rook design priorities: removing the learning curve", https://claude.ai/artifact/4ksfhx7cP4datge6DePybu. Its "Build order" covers 0.14.0 to 0.17.0. Open suggestion cards from its research review still wait for Ryan.
 Test checklist for Ryan: the claude.ai doc "Rook 0.17.0: twenty-minute test", https://claude.ai/artifact/WaX6S2QejopazEQ57ctKzG.
@@ -22,6 +22,16 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.28.0 (28 Nov 2026): game words, first trade, fewer words, one key by default
+
+Ryan confirmed 0.27.0 over the live game (typed start, Ctrl+D, update.bat). The code now lives at github.com/AnarKits/rook; `main` is what `update.bat` fetches, work goes on a `work-*` branch until it is ready.
+
+- **Glossary.** `data/glossary.json` (`terms`: term, also, exact, say) reaches the page as `state.glossary`. `src/renderer/js/terms.js` (`compile`, `find`, tested in `test/terms.test.js`) and `UI.markTerms(body, glossary)`, called at the end of `render()` in panels.js: the first hit of each term in a window body is wrapped in `<abbr class="term" title>`. Skipped inside buttons, links, inputs, headings, item names and anything with a title of its own.
+- **First trade.** `tradeIntro(state, panel)` in panel-gear.js: four steps, the current one shown; done when signed in (or `l.tradeNoSignIn`), when any search has listings, when a Travel or Whisper succeeded (`l.tradeWent`, set in `note`/`say`), and by the last button (`settings.tradeIntro = false`).
+- **Wording pass.** Strings only, in the panels, controls, checklist, upgrade-score, craft-plan, crow-lines and the Simple preset's blurb. Measured in Simple (words in the window body): start 184 to 153, gear 328 to 287, compare 124 to 109, coach 112 to 105, settings 183 to 153. Halving needs folding, not trimming.
+- **Clipboard.** `clipboardMode` is `one` (default) or `key`; `watch` is gone and a saved `watch` loads as `one`. Off Windows main falls back to `key`. Nothing starts `ClipboardWatcher`'s timer any more; `check()` is called once per press.
+- 294 tests.
 
 ## 0.27.0 (28 Nov 2026): typed start, one-key copy, music removed
 
@@ -170,7 +180,7 @@ Not done: the full security scan plugin (needs Ryan's go-ahead: it is long); not
 - 1.0 (11 Dec 2026, Pacific time): acts 5 and 6, interludes removed, passive tree rebuilt, Shadow and Duelist, supports rebalanced, new economy. Patch notes not out on 22 Nov 2026.
 
 ## Next, in order
-1. Ryan installs 0.27.0, tries the size settings, the Crafting coach on real items, and the twenty-minute test; fix what fails.
+1. Ryan runs update.bat for 0.28.0, tries the size settings, the Crafting coach on real items, and the twenty-minute test; fix what fails.
 2. Whichever new-player ideas Ryan picks.
 3. The "1.0 data refresh" once GGG publishes the 1.0 patch notes; re-run scripts/import-pob-crafting.js once Path of Building has its 1.0 data.
 4. Gem advice against the 1.0 facts.
