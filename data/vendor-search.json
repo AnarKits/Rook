@@ -1,0 +1,135 @@
+{
+  "about": "Words Rook puts in the vendor search string (Gear checker, 'Copy vendor search'). The game's search box lights up items whose text matches: terms are joined with | and the whole string is wrapped in double quotes. 'limit' is the most characters the box takes (250 since update 0.5.0; 50 before). 'maxTerms' keeps the string from lighting up half the shop. 'types' gives the term for a kind of item, by the trade site's category id: it must match the item's name or base type as the game writes it, and nothing else. 'stats' overrides the term Rook would work out for a stat on his own (he takes the stat's wording without its numbers): each entry is { \"match\": part of the stat's name in lower case, \"term\": what to search for, \"label\": what to call it }. 'skip' lists stats never worth a term. None of these has been tried in game: if one lights up the wrong things, change it here. Recheck when 1.0 changes item text.",
+  "limit": 250,
+  "maxTerms": 8,
+  "types": {
+    "weapon.bow": {
+      "term": "[^s]bow",
+      "label": "bows",
+      "note": "'bow' alone also lights up crossbows"
+    },
+    "weapon.crossbow": {
+      "term": "crossbow",
+      "label": "crossbows"
+    },
+    "weapon.warstaff": {
+      "term": "quarterstaff",
+      "label": "quarterstaves"
+    },
+    "weapon.staff": {
+      "term": "[^r]staff",
+      "label": "staves",
+      "note": "'staff' alone also lights up quarterstaves"
+    },
+    "weapon.wand": {
+      "term": "wand",
+      "label": "wands"
+    },
+    "weapon.sceptre": {
+      "term": "sceptre",
+      "label": "sceptres"
+    },
+    "weapon.spear": {
+      "term": "spear",
+      "label": "spears"
+    },
+    "weapon.flail": {
+      "term": "flail",
+      "label": "flails"
+    },
+    "weapon.claw": {
+      "term": "claw",
+      "label": "claws"
+    },
+    "weapon.dagger": {
+      "term": "dagger",
+      "label": "daggers"
+    },
+    "weapon.talisman": {
+      "term": "talisman",
+      "label": "talismans"
+    },
+    "weapon.onesword": {
+      "term": "sword",
+      "label": "swords"
+    },
+    "weapon.twosword": {
+      "term": "sword",
+      "label": "swords"
+    },
+    "weapon.oneaxe": {
+      "term": " axe",
+      "label": "axes"
+    },
+    "weapon.twoaxe": {
+      "term": " axe",
+      "label": "axes"
+    },
+    "weapon.onemace": {
+      "term": "mace|club|hammer",
+      "label": "maces",
+      "note": "mace base types have no one word in common; this is a guess at the commonest"
+    },
+    "weapon.twomace": {
+      "term": "maul|greathammer|greatclub",
+      "label": "two-handed maces",
+      "note": "a guess at the commonest base type words"
+    },
+    "armour.quiver": {
+      "term": "quiver",
+      "label": "quivers"
+    },
+    "armour.focus": {
+      "term": "focus",
+      "label": "foci"
+    },
+    "armour.shield": {
+      "term": "[rt] shield|targe",
+      "label": "shields",
+      "note": "'shield' alone lights up everything with Energy Shield; this matches Tower Shield, Crest Shield and Targe"
+    },
+    "armour.buckler": {
+      "term": "buckler",
+      "label": "bucklers"
+    },
+    "accessory.ring": {
+      "term": " ring",
+      "label": "rings",
+      "note": "the space keeps 'during' from matching"
+    },
+    "accessory.amulet": {
+      "term": "amulet",
+      "label": "amulets"
+    },
+    "accessory.belt": {
+      "term": "belt",
+      "label": "belts"
+    }
+  },
+  "stats": [],
+  "skip": [
+    "light radius",
+    "stun",
+    "thorns",
+    "reduced attribute requirements"
+  ],
+  "resist": {
+    "fire": "fire",
+    "cold": "cold",
+    "lightning": "lightning",
+    "chaos": "chaos",
+    "word": "resistance"
+  },
+  "life": {
+    "term": "maximum life",
+    "label": "Life"
+  },
+  "shield": {
+    "term": "maximum energy shield",
+    "label": "Energy Shield"
+  },
+  "speed": {
+    "term": "movement speed",
+    "label": "movement speed"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "about": "Rook is free and no feature is behind a payment. If you would like people to be able to chip in, put the address of your donation page here (Ko-fi, Buy Me a Coffee, PayPal.me, GitHub Sponsors or the like). It must start with https://. While it is empty, Rook shows no donation button at all. 'contact' is how to reach Rook's author: a few words that name a public way to get in touch (a project page, a Discord name, an address you are happy for site owners to see). Sites Rook fetches from ask every tool to send one with its requests; while it is empty Rook fetches nothing from them and asks for the build code instead. It is sent only to those sites, never shown to players.",
+  "donateUrl": "",
+  "donateLabel": "Support Rook",
+  "contact": ""
+}

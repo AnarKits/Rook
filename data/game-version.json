@@ -1,0 +1,11 @@
+{
+  "about": "Releases of the game that leave every build saved before them out of date. Rook says so on a build or guide he took before the time below, once that time has passed, and asks for it to be saved again. The time is the announced release day; if the release moves, change it here. Add a new entry for a later release of the same kind.",
+  "resets": [
+    {
+      "name": "1.0",
+      "at": "2026-12-11T20:00:00Z",
+      "day": "11 December 2026",
+      "why": "The passive tree was rebuilt in 1.0, so its totals no longer hold."
+    }
+  ]
+}

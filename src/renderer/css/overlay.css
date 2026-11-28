@@ -1,0 +1,4692 @@
+/*
+  Rook's look.
+
+  The palette comes from a crow's feather: near-black ink that shows teal and
+  violet where light catches it, bone for text, and one ember colour (his eye)
+  reserved for the single thing to look at next.
+
+  Windows are cut at the top right like a feather tip and carry a two-colour
+  spine down the left edge. Speech is set in a serif; data in a sans.
+*/
+
+:root {
+  color-scheme: dark; /* one visual world: Rook is always the dark feather */
+  --ink: #0e171c;
+  --ink-rgb: 14, 23, 28; /* --ink again, for the places that draw it part see-through */
+  --well: #0a1114; /* the sunk ground of a text field or a track */
+  --spine-a: var(--teal);
+  --spine-b: var(--violet);
+  --scroll: #567680;
+  --ink-raised: #152229;
+  --ink-hover: #1d303a;
+  --line: rgba(120, 170, 175, 0.26);
+  --teal: #3f989e;
+  --violet: #7563b8;
+  --bone: #ece5d3;
+  --lichen: #9fb0a7;
+  --ember: #f2b24c;
+  --ember-ink: #201503;
+  --rust: #e07a5c;
+  --moss: #9dcc84;
+
+  --rarity-normal: #cfcfcf;
+  --rarity-magic: #99a5ff;
+  --rarity-rare: #f4e27a;
+  --rarity-unique: #dd9558;
+
+  --serif: "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", P052, Georgia, serif;
+  --sans: "Segoe UI", Selawik, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+
+  --step--1: 13.5px;
+  --step-0: 15px;
+  --step-1: 16px;
+  --step-2: 18px;
+  --step-3: 20px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--bone);
+  font: var(--step-0) / 1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+p,
+h2,
+h3,
+ul,
+ol,
+table,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--lichen);
+}
+
+.small {
+  font-size: var(--step--1);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+:root {
+  /* better for your character, and worse: the same two colours everywhere */
+  --up: #7fe08a;
+  --down: #ee6660;
+}
+
+/* For players who cannot tell that green from that red: the same two meanings in blue and orange. */
+:root.signals-blueorange {
+  --up: #7cc0ff;
+  --down: #f07f52;
+}
+
+.gain {
+  color: var(--up);
+}
+
+.loss {
+  color: var(--down);
+}
+
+/* ------------------------------------------------------------------ crow */
+
+/*
+  Rook is pixel art, painted on a small canvas and scaled up in whole pixels
+  (--px is the size of one of his pixels). His white outline is part of the
+  drawing, so he reads against any part of the game.
+*/
+.crow {
+  --px: 3px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 900;
+  cursor: default;
+  touch-action: none;
+}
+
+.crow.is-dragging {
+  cursor: grabbing;
+}
+
+.crow-body {
+  width: 100%;
+  height: 100%;
+}
+
+.crow.face-right .crow-body {
+  transform: scaleX(-1);
+}
+
+.crow-sprite {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  /* a soft dark edge outside the white one, for the brightest backgrounds */
+  filter: drop-shadow(0 0 var(--px) rgba(0, 0, 0, 0.55));
+}
+
+.crow.is-asleep .crow-sprite {
+  opacity: 0.85;
+}
+
+/* A hop is two whole pixels up and back: stepped, like the art. */
+.crow-body.is-hopping .crow-sprite {
+  animation: crow-hop 0.42s steps(1, end);
+}
+
+@keyframes crow-hop {
+  0% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(calc(var(--px) * -2));
+  }
+  45% {
+    transform: translateY(calc(var(--px) * -4));
+  }
+  70% {
+    transform: translateY(calc(var(--px) * -2));
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Hearts, z's and "!" that drift up from his head. */
+.crow-mark {
+  position: absolute;
+  left: 8%;
+  top: -6%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+  animation: crow-mark 1.4s steps(7, end) forwards;
+}
+
+.crow.face-right .crow-mark {
+  left: auto;
+  right: 8%;
+}
+
+@keyframes crow-mark {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(calc(var(--px) * -9));
+    opacity: 0;
+  }
+}
+
+/* The mark on him: something is waiting on his card. One of his own pixels, in the colour of his eye. */
+.crow-pip {
+  position: absolute;
+  left: calc(var(--px) * 4);
+  top: calc(var(--px) * -9);
+  display: none;
+  min-width: calc(var(--px) * 7);
+  padding: 0 calc(var(--px) * 1);
+  font: 800 calc(var(--px) * 8) / calc(var(--px) * 9) var(--sans, system-ui, sans-serif);
+  text-align: center;
+  color: #ffd27a;
+  background: #14171f;
+  border-radius: calc(var(--px) * 1);
+  box-shadow: 0 0 0 var(--px) #ffffff, 0 0 calc(var(--px) * 2) var(--px) rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.crow.is-asking .crow-pip {
+  color: #9fd8ff;
+}
+
+.crow.has-news .crow-pip {
+  display: block;
+}
+
+/* Awake: he has noticed the pointer resting on him and will take a click. */
+.crow.is-awake {
+  cursor: grab;
+}
+
+.crow.is-awake .crow-sprite {
+  filter: drop-shadow(0 0 var(--px) rgba(0, 0, 0, 0.55)) drop-shadow(0 0 calc(var(--px) * 2) rgba(242, 178, 76, 0.6));
+}
+
+/* While he is being moved: the two strips of the screen he may perch in. */
+.perch-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12vh;
+  background: rgba(63, 152, 158, 0.1);
+  border-right: 1px dashed rgba(127, 214, 217, 0.55);
+  pointer-events: none;
+}
+
+.perch-zone-right {
+  left: auto;
+  right: 0;
+  border-right: 0;
+  border-left: 1px dashed rgba(127, 214, 217, 0.55);
+}
+
+.perch-zone span {
+  padding: 3px 10px;
+  font-size: var(--step--1);
+  background: rgba(var(--ink-rgb), 0.85);
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------ his line */
+
+/*
+  What Rook has to say: a few words beside him, for a few seconds. It never
+  takes a click (the game gets it), it stays inside his strip of the screen,
+  and it fades when the pointer comes near so it never hides what is under it.
+*/
+.rook-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 880;
+  width: max-content;
+  max-width: min(300px, calc(var(--strip, 320px) - 16px));
+  padding: 7px 11px 8px;
+  background: rgba(var(--ink-rgb), 0.94);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal);
+  border-radius: 9px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+  animation: line-in 160ms ease-out;
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.rook-line.is-dodging {
+  opacity: 0.12;
+}
+
+.rook-line.is-leaving {
+  opacity: 0;
+}
+
+.rook-line.mood-pleased,
+.card-note.mood-pleased {
+  border-left-color: var(--ember);
+}
+
+.rook-line.mood-warn,
+.rook-line.mood-grim,
+.card-note.mood-warn,
+.card-note.mood-grim {
+  border-left-color: var(--rust);
+}
+
+.rook-line.mood-plain,
+.card-note.mood-plain {
+  border-left-color: var(--lichen);
+}
+
+.rook-line-title,
+.card-note-title {
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--lichen);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* his own words are set as speech; a plain answer to a copy is set as data */
+.rook-line-text {
+  font: italic var(--step-1) / 1.32 var(--serif);
+  text-wrap: pretty;
+}
+
+.rook-line.is-plain .rook-line-text {
+  font: var(--step-0) / 1.4 var(--sans);
+}
+
+.rook-line-note {
+  margin-top: 3px;
+  font-size: var(--step--1);
+  color: var(--rust);
+}
+
+.rook-line-extra {
+  margin-top: 3px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+/* ------------------------------------------------------------ his card */
+
+/*
+  Opens when the pointer rests on him: how the bond stands, what he said
+  lately with whatever it offers to do, and his windows.
+*/
+.card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 890;
+  width: min(272px, calc(var(--strip, 320px) - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent; /* 3.7 to 1 on the window: a page that scrolls shows that it does */
+  background: rgba(var(--ink-rgb), 0.975);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--violet);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  animation: line-in 120ms ease-out;
+}
+
+/* how far along: trust towards the next level, an errand, a shiny */
+.bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(120, 170, 175, 0.2);
+  border-radius: 2px;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+}
+
+.card-notes {
+  display: grid;
+  gap: 4px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.card-note {
+  padding: 7px 10px 8px;
+  background: var(--ink-raised);
+  border-left: 2px solid var(--teal);
+  border-radius: 6px;
+}
+
+.card-note.is-new {
+  box-shadow: inset 0 0 0 1px rgba(242, 178, 76, 0.4);
+}
+
+.card-note-text {
+  font: italic var(--step-0) / 1.36 var(--serif);
+}
+
+.card-note-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 6px;
+}
+
+.card-note-when {
+  margin-left: auto;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.card-support {
+  border-top: 1px solid var(--line);
+  justify-content: center;
+}
+
+.card-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 5px 6px 6px;
+}
+
+.card-menu {
+  padding-top: 4px;
+}
+
+.card-bond + .card-menu,
+.card-tools + .card-menu {
+  border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ menu */
+
+/* The list of his windows: on his card, and under a window's title. */
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 10px 7px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--ink-hover);
+}
+
+.menu-label {
+  display: block;
+  font: var(--step-2) / 1.2 var(--serif);
+}
+
+.menu-hint {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.menu-item.is-back .menu-hint,
+.menu-item.is-on .menu-hint {
+  color: var(--ember);
+}
+
+/* ---------------------------------------------------------------- panels */
+
+/*
+  Rook's window is docked in a strip at the edge of the screen (the page sets
+  its place and width). Its spine runs down the screen edge and its feather-tip
+  cut faces the middle; on the right edge both are mirrored.
+*/
+.panel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  background: rgba(var(--ink-rgb), 0.985);
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.55));
+  animation: panel-in-left 150ms ease-out;
+}
+
+.panel.on-right {
+  clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%, 0 22px);
+  animation-name: panel-in-right;
+}
+
+.panel.no-enter {
+  animation: none;
+}
+
+@keyframes panel-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes panel-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+/* the spine: a feather's shaft, teal running to violet */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(var(--spine-a), var(--spine-b));
+}
+
+.panel.on-right::before {
+  inset: 0 0 0 auto;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 26px 7px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel.on-right .panel-head {
+  padding: 8px 10px 7px 28px;
+}
+
+/* The title is also the way to another of his windows. */
+.panel-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 8px 4px;
+  font: 400 var(--step-3) / 1.15 var(--serif);
+  letter-spacing: 0.01em;
+  color: var(--bone);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.panel-title:hover,
+.panel-title[aria-expanded="true"] {
+  background: var(--ink-hover);
+}
+
+.panel-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-caret {
+  font: 12px / 1 var(--sans);
+  color: var(--lichen);
+}
+
+.panel-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.panel-tool {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font: 16px / 1 "Segoe UI Symbol", var(--sans);
+  color: var(--lichen);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.panel-close {
+  font-size: 20px;
+}
+
+.panel-tool:hover {
+  color: var(--bone);
+  background: var(--ink-hover);
+}
+
+.panel-switch {
+  position: absolute;
+  left: 10px;
+  top: 44px;
+  z-index: 6;
+  width: min(256px, calc(100% - 20px));
+  padding: 6px;
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.panel.on-right .panel-switch {
+  left: 26px;
+}
+
+.panel-body {
+  padding: 14px 18px 18px;
+  max-height: min(78vh, 760px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent; /* 3.7 to 1 on the window: a page that scrolls shows that it does */
+}
+
+.panel-body > * + *,
+.tab-page > * + * {
+  margin-top: 12px;
+}
+
+.lede {
+  font: var(--step-1) / 1.45 var(--serif);
+  max-width: 62ch;
+}
+
+.section-title {
+  font: 600 var(--step-0) / 1.3 var(--sans);
+  color: var(--lichen);
+}
+
+.panel-body > .section-title,
+.tab-page > .section-title {
+  margin-top: 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.row-between {
+  justify-content: space-between;
+}
+
+/* ---------------------------------------------------------------- inputs */
+
+.btn {
+  padding: 6px 14px;
+  background: var(--ink-raised);
+  border: 1px solid var(--teal);
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-primary {
+  color: var(--ember-ink);
+  font-weight: 600;
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #ffc467;
+}
+
+.btn-quiet {
+  border-color: var(--line);
+}
+
+.btn-small {
+  padding: 3px 10px;
+  font-size: var(--step--1);
+}
+
+.link {
+  padding: 2px 0;
+  font-size: var(--step--1);
+  color: var(--lichen);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link:hover:not(:disabled) {
+  color: var(--bone);
+}
+
+/* A link that cannot be pressed yet looks it, as a button does. */
+.link:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
+}
+
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  padding: 6px 8px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  user-select: text;
+}
+
+textarea {
+  resize: vertical;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: var(--step--1);
+  word-break: break-all;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ember);
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  flex: none;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field > label,
+.import > label,
+legend {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.field-inline {
+  grid-template-columns: 96px 110px auto;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+}
+
+.unit {
+  color: var(--lichen);
+}
+
+.box {
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: var(--ink-raised);
+  border-left: 3px solid var(--teal);
+}
+
+.box > * + * {
+  margin-top: 8px;
+}
+
+.box-warn {
+  border-left-color: var(--rust);
+}
+
+.box ul {
+  list-style: disc;
+  padding-left: 18px;
+}
+
+.chip {
+  padding: 1px 9px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ember-ink);
+  background: var(--ember);
+  border-radius: 999px;
+}
+
+.chip-quiet {
+  color: var(--bone);
+  font-weight: 400;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+
+.path {
+  font-size: var(--step--1);
+  color: var(--lichen);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* ----------------------------------------------------------------- items */
+
+.item {
+  padding-bottom: 9px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.item.rarity-normal {
+  color: var(--rarity-normal);
+}
+
+.item.rarity-magic {
+  color: var(--rarity-magic);
+}
+
+.item.rarity-rare {
+  color: var(--rarity-rare);
+}
+
+.item.rarity-unique {
+  color: var(--rarity-unique);
+}
+
+/* the name plaque, in the item's rarity colour */
+.item-head {
+  padding: 7px 12px 6px;
+  text-align: center;
+  background: linear-gradient(color-mix(in srgb, currentColor 17%, transparent), color-mix(in srgb, currentColor 6%, transparent));
+  border-top: 2px solid currentColor;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+}
+
+.item-name {
+  font: var(--step-2) / 1.2 var(--serif);
+}
+
+.item-base {
+  font: var(--step-0) / 1.25 var(--serif);
+}
+
+.item-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+  padding: 6px 12px 0;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+/* the rule between sections of an item, fading at both ends as it does in game */
+.item-rule {
+  height: 1px;
+  margin: 7px 12px 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 55%, transparent), transparent);
+}
+
+.mods {
+  margin-top: 5px;
+  padding: 0 12px;
+  color: var(--bone);
+}
+
+.mod {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0 2px 16px;
+  position: relative;
+}
+
+.mod.is-wanted::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ember);
+}
+
+.mod.kind-implicit .mod-text,
+.mod.kind-rune .mod-text,
+.mod.kind-enchant .mod-text {
+  color: var(--lichen);
+}
+
+.mod-tag {
+  flex: none;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.item-none,
+.item-state {
+  padding: 6px 12px 0;
+  text-align: center;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.item-state {
+  color: var(--rust);
+}
+
+.item.is-compact .item-name {
+  font-size: var(--step-1);
+}
+
+.item.is-compact .item-head {
+  padding: 5px 10px 4px;
+}
+
+/* an item's name in running text takes its rarity colour, as it does in game */
+span.rarity-normal {
+  color: var(--rarity-normal);
+}
+
+span.rarity-magic {
+  color: var(--rarity-magic);
+}
+
+span.rarity-rare {
+  color: var(--rarity-rare);
+}
+
+span.rarity-unique {
+  color: var(--rarity-unique);
+}
+
+.pip-row {
+  display: flex;
+  gap: 22px;
+}
+
+.pips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--step--1);
+}
+
+.pips-label {
+  margin-right: 3px;
+  color: var(--lichen);
+}
+
+.pips-count {
+  margin-left: 3px;
+  color: var(--lichen);
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--teal);
+}
+
+.pip.is-used {
+  background: var(--teal);
+}
+
+/* ----------------------------------------------------------------- coach */
+
+.recipe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.recipe h3 {
+  font: var(--step-2) / 1.25 var(--serif);
+}
+
+.recipe-text > * + * {
+  margin-top: 3px;
+}
+
+.steps {
+  counter-reset: step;
+  display: grid;
+  gap: 2px;
+}
+
+.step {
+  counter-increment: step;
+  position: relative;
+  padding: 2px 0 2px 28px;
+  color: var(--lichen);
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 19px;
+  height: 19px;
+  font-size: var(--step--1);
+  line-height: 17px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.step.is-done {
+  text-decoration: line-through;
+  text-decoration-color: rgba(159, 176, 167, 0.5);
+}
+
+.step.is-done::before {
+  content: "\2713";
+  color: var(--ink);
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.step.is-current {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.step.is-current::before {
+  color: var(--ember-ink);
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+.advice {
+  padding: 12px 14px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+  border-left: 3px solid var(--ember);
+}
+
+.advice > * + * {
+  margin-top: 6px;
+}
+
+.advice-label {
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ember);
+}
+
+.advice-say {
+  font: var(--step-2) / 1.35 var(--serif);
+  text-wrap: pretty;
+}
+
+.advice-use strong {
+  color: var(--ember);
+}
+
+.advice-detail {
+  color: var(--lichen);
+}
+
+.advice.status-stop,
+.advice.status-restart {
+  border-left-color: var(--rust);
+}
+
+.advice.status-stop .advice-label,
+.advice.status-restart .advice-label {
+  color: var(--rust);
+}
+
+.advice.status-done {
+  border-left-color: var(--moss);
+}
+
+.advice.status-done .advice-label {
+  color: var(--moss);
+}
+
+.advice.status-wait,
+.advice.status-info {
+  border-left-color: var(--teal);
+}
+
+.advice.status-wait .advice-label,
+.advice.status-info .advice-label {
+  color: var(--lichen);
+}
+
+/* -------------------------------------------------------------- leveling */
+
+.where-zone {
+  font: var(--step-3) / 1.2 var(--serif);
+}
+
+.rewards {
+  display: grid;
+  gap: 2px;
+}
+
+.reward {
+  display: flex;
+  gap: 9px;
+  padding: 5px 0;
+}
+
+.reward label {
+  display: grid;
+  gap: 1px;
+  cursor: pointer;
+}
+
+.reward-gain {
+  color: var(--ember);
+}
+
+.reward-zone {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.reward.is-done .reward-what {
+  text-decoration: line-through;
+  color: var(--lichen);
+}
+
+.reward.is-done .reward-gain {
+  color: var(--lichen);
+}
+
+/* ------------------------------------------------------------- controls */
+
+/*
+  Everything is worked with the mouse alone, because the overlay leaves the
+  keyboard with the game: rows of buttons instead of drop-down lists, and
+  − / + instead of typing.
+*/
+
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.seg-btn {
+  padding: 4px 11px;
+  color: var(--lichen);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seg-small .seg-btn {
+  min-height: 24px;
+  padding: 3px 8px;
+  font-size: var(--step--1);
+}
+
+.seg-btn:hover {
+  color: var(--bone);
+  background: var(--ink-hover);
+}
+
+.seg-btn.is-on {
+  color: var(--bone);
+  background: var(--ink-hover);
+  box-shadow: inset 0 -2px 0 var(--teal);
+}
+
+.chip-toggle {
+  padding: 3px 10px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip-toggle:hover {
+  color: var(--bone);
+  background: var(--ink-hover);
+}
+
+.chip-toggle.is-on {
+  color: var(--bone);
+  background: var(--ink-hover);
+  border-color: var(--teal);
+}
+
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.switch-track {
+  flex: none;
+  width: 34px;
+  height: 18px;
+  margin-top: 2px;
+  padding: 2px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.switch-knob {
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: var(--lichen);
+  border-radius: 50%;
+  transition: transform 0.12s ease;
+}
+
+.switch.is-on .switch-track {
+  border-color: var(--teal);
+}
+
+.switch.is-on .switch-knob {
+  background: var(--ember);
+  transform: translateX(16px);
+}
+
+.switch-label {
+  display: block;
+}
+
+.switch-hint {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.stepper-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--bone);
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.stepper-btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.stepper-btn:nth-child(3) {
+  border-radius: 0 6px 6px 0;
+}
+
+.stepper-btn:hover {
+  background: var(--ink-hover);
+}
+
+.stepper .stepper-value {
+  width: 54px;
+  height: 26px;
+  padding: 0 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+
+.stepper-unit {
+  margin-left: 8px;
+  color: var(--lichen);
+}
+
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+.picker-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 9px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.picker-button:hover {
+  background: var(--ink-hover);
+}
+
+.picker-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-caret {
+  color: var(--lichen);
+  font-size: 12px;
+}
+
+.picker-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px;
+  max-height: 168px;
+  overflow-y: auto;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.picker-option {
+  padding: 3px 9px;
+  font-size: var(--step--1);
+  color: var(--bone);
+  background: var(--ink-raised);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.picker-option:hover {
+  background: var(--ink-hover);
+}
+
+.picker-option.is-on {
+  border-color: var(--teal);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 12px;
+}
+
+.field-row-label {
+  padding-top: 4px;
+  color: var(--lichen);
+}
+
+.field-row-hint {
+  margin-top: 4px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.field-row-control {
+  min-width: 0;
+}
+
+/* The line across the top of the screen while Rook has the keyboard. */
+.typing-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 960;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 7px 14px;
+  color: var(--ember-ink);
+  font-weight: 600;
+  background: var(--ember);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ gear */
+
+/*
+  What Rook knows, said in two sentences at the top of the window. The
+  controls behind each sentence stay folded away until "Change" is pressed.
+*/
+.known {
+  display: grid;
+  gap: 6px;
+}
+
+.known-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.known-label {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.known-text {
+  min-width: 0;
+}
+
+.known-text strong {
+  font-weight: 600;
+}
+
+.is-missing {
+  color: var(--lichen);
+}
+
+.known-warn {
+  color: var(--rust);
+}
+
+/* a build code seen on the clipboard: the one thing to answer */
+.offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 12px;
+  background: var(--ink-raised);
+  border-left: 3px solid var(--ember);
+  border-radius: 6px;
+}
+
+.sources {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px 12px;
+  background: var(--ink-raised);
+  border-radius: 7px;
+}
+
+.sources .section-title {
+  margin-top: 4px;
+}
+
+.sources .section-title:first-child {
+  margin-top: 0;
+}
+
+.sources-foot {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.files {
+  display: grid;
+  gap: 4px;
+}
+
+.file {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.file:hover:not(:disabled),
+.file.is-on {
+  background: var(--ink-hover);
+  border-color: var(--teal);
+}
+
+.file:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-when {
+  flex: none;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.sources .picker-list {
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  padding: 7px 12px 8px;
+  font: var(--step-1) / 1.2 var(--serif);
+  color: var(--lichen);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--bone);
+}
+
+.tab.is-on {
+  color: var(--bone);
+  border-bottom-color: var(--ember);
+}
+
+.tab-page {
+  margin-top: 14px;
+}
+
+.import {
+  display: grid;
+  gap: 7px;
+}
+
+/*
+  Two columns: your gear on the left in the shape of the game's Inventory,
+  and the slot you picked on the right.
+*/
+.gear-cols {
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.gear-side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gear-side .link {
+  justify-self: start;
+}
+
+.gear-main {
+  min-width: 0;
+}
+
+.gear-main > * + * {
+  margin-top: 12px;
+}
+
+.doll {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 72px;
+  grid-template-areas:
+    "weapon1 helmet weapon2"
+    "weapon1 body weapon2"
+    "ring1 amulet ring2"
+    "gloves belt boots";
+  gap: 5px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 1px;
+  color: var(--lichen);
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tile-weapon1 { grid-area: weapon1; }
+.tile-weapon2 { grid-area: weapon2; }
+.tile-helmet { grid-area: helmet; }
+.tile-body { grid-area: body; }
+.tile-gloves { grid-area: gloves; }
+.tile-boots { grid-area: boots; }
+.tile-belt { grid-area: belt; }
+.tile-amulet { grid-area: amulet; }
+.tile-ring1 { grid-area: ring1; }
+.tile-ring2 { grid-area: ring2; }
+
+/* the edge under a tile is the rarity of what is worn there */
+.tile.rarity-normal { border-bottom-color: var(--rarity-normal); }
+.tile.rarity-magic { border-bottom-color: var(--rarity-magic); }
+.tile.rarity-rare { border-bottom-color: var(--rarity-rare); }
+.tile.rarity-unique { border-bottom-color: var(--rarity-unique); }
+
+.tile:hover {
+  background: var(--ink-hover);
+}
+
+.tile.is-on {
+  color: var(--bone);
+  background: var(--ink-hover);
+  box-shadow: inset 0 0 0 1px var(--bone);
+}
+
+.tile.is-empty .pix {
+  opacity: 0.28;
+}
+
+.pix {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.tile-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* where the slot stands: the best upgrade found, under its name */
+.tile-badge {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--lichen);
+  background: var(--ink);
+  border-radius: 999px;
+}
+
+.tile-badge.is-gain {
+  color: #0d1a0a;
+  background: var(--moss);
+}
+
+.tile-badge.is-busy {
+  color: var(--ember);
+}
+
+.slot-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.slot-title {
+  margin-right: auto;
+  font: 400 var(--step-3) / 1.15 var(--serif);
+}
+
+/* what is worn: one line that opens to the item's description */
+.worn {
+  display: grid;
+  gap: 6px;
+}
+
+.worn-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  background: var(--ink-raised);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.worn-line:hover {
+  background: var(--ink-hover);
+}
+
+.worn-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--step-1) / 1.25 var(--serif);
+}
+
+.worn-score {
+  flex: none;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--lichen);
+}
+
+/* the search, as a sentence; its fields open underneath */
+.search-opts {
+  display: grid;
+  gap: 8px;
+}
+
+.opts-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.opts-text {
+  min-width: 0;
+}
+
+.opts-fields {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--ink-raised);
+  border-radius: 7px;
+}
+
+/* what to do about a listing: the same bar on every one */
+.actions {
+  display: grid;
+  gap: 6px;
+}
+
+/* what the last press did; in moss when it worked */
+.actions-said {
+  font-size: var(--step--1);
+}
+
+.actions-said.is-done {
+  color: var(--moss);
+}
+
+.budget {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.budget-none {
+  padding: 3px 0;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 11px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+}
+
+.progress-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.progress-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--ember);
+  border-radius: 50%;
+  animation: progress-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes progress-pulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.box-note {
+  border-left-color: var(--violet);
+}
+
+.mode-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 11px;
+  background: var(--ink-raised);
+  border-left: 3px solid var(--violet);
+  border-radius: 6px;
+}
+
+.mode-note p {
+  flex: 1;
+  color: var(--lichen);
+}
+
+/* value against price */
+.chart {
+  display: grid;
+  gap: 4px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-key,
+.listing-key {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.key-frontier {
+  background: #22a6ab;
+}
+
+.key-other {
+  background: #6f7d83;
+}
+
+.chart-plot {
+  position: relative;
+}
+
+.chart-svg {
+  display: block;
+  max-width: 100%;
+  cursor: crosshair;
+}
+
+.chart-tick {
+  font: 12px var(--sans);
+  fill: var(--lichen);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-title,
+.chart-note {
+  font: 12px var(--sans);
+  fill: var(--lichen);
+}
+
+.chart-yours {
+  fill: var(--bone);
+}
+
+.chart-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: none;
+  gap: 1px;
+  width: max-content;
+  max-width: 250px;
+  padding: 6px 9px;
+  background: #060b0e;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.chart-tip.is-on {
+  display: grid;
+}
+
+.tip-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip-name,
+.tip-tag {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.chart-empty {
+  padding: 18px 0;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filters .filter-text {
+  flex: 1 1 130px;
+  width: auto;
+  min-width: 110px;
+  padding: 3px 8px;
+  font-size: var(--step--1);
+}
+
+.list-head {
+  margin-top: 4px;
+}
+
+.listings {
+  display: grid;
+  gap: 2px;
+}
+
+.listing {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.listing:hover,
+.listing.is-open {
+  background: var(--ink-raised);
+}
+
+.listing.is-worse .listing-name {
+  color: var(--lichen);
+}
+
+.listing-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  min-width: 0;
+}
+
+.listing-gain {
+  min-width: 46px;
+  font-weight: 600;
+}
+
+.listing-price {
+  min-width: 96px;
+  color: var(--bone);
+}
+
+.flag {
+  padding: 0 6px;
+  font-size: var(--step--1);
+  color: var(--rust);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+.listing-detail {
+  display: grid;
+  gap: 10px;
+  margin: 2px 0 8px 19px;
+  padding: 11px 12px;
+  background: var(--ink-raised);
+  border-radius: 0 6px 6px 6px;
+}
+
+.listing-detail .item {
+  background: var(--ink);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.diffs th,
+.diffs td,
+.slots th,
+.slots td {
+  padding: 3px 6px 3px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: baseline;
+}
+
+.diffs thead th {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.diffs tbody th,
+.slots th {
+  color: var(--lichen);
+}
+
+.slots th {
+  width: 96px;
+}
+
+.rates {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+}
+
+.rates .section-title {
+  margin: 0;
+}
+
+.rates .field-row {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+/* the price matrix */
+.matrix-wrap {
+  overflow-x: auto;
+}
+
+.matrix th,
+.matrix td {
+  padding: 4px 3px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.matrix td .chip {
+  margin-top: 2px;
+}
+
+.matrix thead th {
+  font-size: var(--step--1);
+  color: var(--lichen);
+  vertical-align: bottom;
+}
+
+.matrix tbody th {
+  color: var(--lichen);
+  white-space: nowrap;
+}
+
+.tier-amount,
+.tier-currency {
+  display: block;
+  white-space: nowrap;
+}
+
+.cell {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  width: 100%;
+  padding: 2px 4px;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.cell:hover {
+  background: var(--ink-hover);
+}
+
+.cell-gain {
+  font-weight: 600;
+}
+
+.cell-price {
+  font-size: var(--step--1);
+  color: var(--lichen);
+  text-align: right;
+}
+
+.matrix {
+  table-layout: fixed;
+}
+
+.matrix th:first-child {
+  width: 92px;
+}
+
+.matrix .chip {
+  white-space: nowrap;
+}
+
+.verdict {
+  padding: 8px 12px;
+  font: var(--step-2) / 1.25 var(--serif);
+  border-radius: 6px;
+  background: var(--ink-raised);
+  border-left: 3px solid var(--lichen);
+}
+
+.verdict-upgrade {
+  color: var(--up);
+  border-left-color: var(--up);
+}
+
+.verdict-downgrade {
+  color: var(--down);
+  border-left-color: var(--down);
+}
+
+/* stat weights */
+.notes {
+  display: grid;
+  gap: 3px;
+  padding-left: 16px;
+  list-style: disc;
+  color: var(--lichen);
+  font-size: var(--step--1);
+}
+
+.weights {
+  display: grid;
+  gap: 2px;
+}
+
+.weight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.weight-label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.weight-hint {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.weight.is-zero .weight-label {
+  color: var(--lichen);
+}
+
+/* a nudge under the gear: where to look first */
+.start-hint {
+  padding: 6px 9px;
+  font-size: var(--step--1);
+  line-height: 1.35;
+  text-align: left;
+  color: var(--bone);
+  background: none;
+  border: 0;
+  border-left: 2px solid var(--teal);
+  border-radius: 0 6px 6px 0;
+  cursor: pointer;
+}
+
+.start-hint:hover {
+  background: var(--ink-raised);
+}
+
+/* where the build stands on each Resistance */
+.health {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.health li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 78px;
+  gap: 6px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.health-value {
+  color: var(--bone);
+}
+
+.health li.is-short .health-note {
+  color: var(--rust);
+}
+
+/* what an item's value is made of */
+.parts thead th {
+  white-space: nowrap;
+}
+
+.item-lookups {
+  padding: 7px 12px 0;
+  font-size: var(--step--1);
+  text-align: center;
+  color: var(--lichen);
+}
+
+/* best buys for a budget */
+.plan {
+  display: grid;
+  gap: 8px;
+}
+
+.plan-budget {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.plan-picks {
+  display: grid;
+  gap: 2px;
+}
+
+.plan-pick {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto 110px;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  background: var(--ink-raised);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.plan-pick:hover {
+  background: var(--ink-hover);
+}
+
+.plan-slot {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.plan-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-price {
+  color: var(--bone);
+}
+
+/* a dated reading of the exchange rates, offered and never assumed */
+.snapshot {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--ink);
+  border-radius: 6px;
+}
+
+.snapshot-warn {
+  color: var(--rust);
+}
+
+.weights-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.weights-tools .filter-text {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 140px;
+  padding: 3px 8px;
+  font-size: var(--step--1);
+}
+
+/* -------------------------------------------------------------- settings */
+
+.panel-settings .field-row {
+  grid-template-columns: 132px minmax(0, 1fr);
+}
+
+.choices {
+  display: grid;
+  gap: 4px;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--ink-raised);
+}
+
+.choice.is-on {
+  background: var(--ink-raised);
+  border-color: var(--line);
+}
+
+.choice-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 1px solid var(--lichen);
+  border-radius: 50%;
+}
+
+.choice.is-on .choice-mark {
+  background: var(--ember);
+  border-color: var(--ember);
+  box-shadow: inset 0 0 0 2px var(--ink-raised);
+}
+
+.choice-label {
+  display: block;
+}
+
+.choice-hint {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.hotkey {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.keys {
+  padding: 2px 8px;
+  font: var(--step--1) Consolas, "Cascadia Mono", monospace;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.keys.is-capturing {
+  color: var(--ember-ink);
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+/* whether item copies are arriving */
+.copy-status {
+  display: grid;
+  gap: 7px;
+  padding: 9px 11px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+}
+
+.copy-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.copy-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--lichen);
+  border-radius: 50%;
+}
+
+.copy-dot.is-on {
+  background: var(--moss);
+  border-color: var(--moss);
+}
+
+.help-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--lichen);
+}
+
+.suggest {
+  border-left-color: var(--ember);
+}
+
+/* A listing's quick button sits at the end of its row. */
+.listing-item.has-go {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+}
+
+.listing-item.has-go > .listing-detail {
+  grid-column: 1 / -1;
+}
+
+.listing-go {
+  min-width: 62px;
+}
+
+/* On Rook's card the window list is one line each. */
+.menu-item.is-slim {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 10px 6px;
+}
+
+/* Settings: a few headings that open and close. */
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+
+.fold-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  width: 100%;
+  padding: 10px 2px 11px;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.fold-head:hover .fold-title {
+  color: var(--ember);
+}
+
+.fold-title {
+  font: var(--step-2) / 1.2 var(--serif);
+}
+
+.fold-hint {
+  grid-column: 1;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.fold-mark {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-size: 18px;
+  color: var(--lichen);
+}
+
+.fold.is-open .fold-hint {
+  display: none;
+}
+
+.fold-body {
+  padding: 2px 0 16px;
+}
+
+.fold-body > .section-title:first-child {
+  margin-top: 4px;
+}
+
+/* The field whose typing box is open. */
+.is-asking {
+  outline: 2px solid var(--ember);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------ nest */
+
+.nest-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.nest-face {
+  padding: 8px 8px 2px;
+  line-height: 0;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.nest-standing {
+  display: grid;
+  gap: 3px;
+}
+
+.nest-rank {
+  font: 400 var(--step-3) / 1.15 var(--serif);
+}
+
+.nest-standing .bar {
+  height: 6px;
+  margin: 5px 0 1px;
+  border-radius: 3px;
+}
+
+.errands {
+  display: grid;
+  gap: 6px;
+}
+
+.errand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding: 8px 11px 9px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+}
+
+.errand-main {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+}
+
+.errand.is-stuck .errand-text {
+  color: var(--lichen);
+}
+
+.errand-side {
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  gap: 1px;
+  font-size: var(--step--1);
+}
+
+.errand-worth {
+  color: var(--ember);
+}
+
+.shinies {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.shiny {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--well);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.shiny.is-found {
+  background: var(--ink-raised);
+  border-color: var(--line);
+}
+
+.shiny.is-on {
+  border-color: var(--ember);
+}
+
+/* the one he keeps beside him */
+.shiny.is-kept::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  background: var(--ember);
+}
+
+.shiny-detail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+}
+
+.shiny-big {
+  padding: 5px;
+  line-height: 0;
+  background: var(--well);
+  border-radius: 6px;
+}
+
+.shiny-words {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.shiny-words .bar {
+  width: 100%;
+}
+
+.shiny-name {
+  font: var(--step-2) / 1.2 var(--serif);
+}
+
+.shiny-detail:not(.is-found) .shiny-name {
+  color: var(--lichen);
+}
+
+.tricks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.locked {
+  padding: 3px 9px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.look {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  background: var(--ink-raised);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.look:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+.look.is-on {
+  border-color: var(--ember);
+}
+
+.look.is-locked {
+  cursor: default;
+}
+
+.look.is-locked .pix {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.look-name {
+  font-size: var(--step--1);
+}
+
+.look.is-locked .look-name {
+  color: var(--lichen);
+}
+
+.look-level {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.lately {
+  display: grid;
+  gap: 5px;
+}
+
+.lately li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lately li > :last-child {
+  flex: none;
+}
+
+/* --------------------------------------------------------------- notices */
+
+/* Above his window, in the same edge strip (the page sets where). They never take a click. */
+#notices {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 950;
+  display: grid;
+  gap: 4px;
+  width: min(420px, calc(100vw - 16px));
+  pointer-events: none;
+}
+
+.notice {
+  padding: 7px 12px;
+  background: rgba(var(--ink-rgb), 0.97);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--rust);
+  border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  animation: line-in 160ms ease-out;
+}
+
+.notice-ok {
+  border-left-color: var(--teal);
+}
+
+/* A window squeezed onto a narrow screen (the preview on a phone). */
+@container (max-width: 560px) {
+  /* gear above, the slot below; the doll becomes two rows of five */
+  .gear-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .gear-side {
+    position: static;
+  }
+
+  /* In the docked window the tiles keep the places they have in the game's Inventory:
+     weapons down the sides, helmet over body over belt, a ring either side, gloves and boots at the foot. */
+  .doll {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-areas:
+      "weapon1 . helmet amulet weapon2"
+      "weapon1 ring1 body ring2 weapon2"
+      "gloves . belt . boots";
+    grid-auto-rows: 62px;
+  }
+}
+
+@container (max-width: 470px) {
+  .known-row {
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .plan-pick {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+  }
+
+  .plan-price {
+    grid-column: 2 / -1;
+  }
+
+  .field-row,
+  .rates .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .listing {
+    grid-template-columns: 9px minmax(0, 1fr) auto;
+  }
+
+  .listing-price {
+    grid-column: 2 / -1;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .tabs {
+    overflow-x: auto;
+  }
+
+  .matrix {
+    min-width: 470px;
+  }
+
+  .recipe {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crow-body.is-hopping .crow-sprite,
+  .crow-mark,
+  .progress-dot,
+  .rook-line,
+  .card,
+  .panel,
+  .notice {
+    animation: none;
+  }
+
+  .rook-line {
+    transition: none;
+  }
+
+  .switch-knob {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------ the guide */
+
+.chip-key {
+  background: rgba(175, 96, 37, 0.22);
+  border-color: #af6025;
+  color: #f0c9a4;
+}
+
+.tile-key {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #c27032;
+  color: #14100b;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+}
+
+.tile-key.is-wanted {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #af6025;
+  color: #f0c9a4;
+}
+
+.keep-line {
+  margin: 8px 0 0;
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.guide-title {
+  margin: 0;
+  font-size: var(--step-2);
+  font-weight: 600;
+}
+
+.guide-head p {
+  margin: 0 0 2px;
+}
+
+.guide-next {
+  margin: 10px 0 4px;
+}
+
+.stage {
+  margin-top: 16px;
+}
+
+.stage-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #2d3f47;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.stage.is-reached .stage-name {
+  border-bottom-color: #22a6ab;
+}
+
+.stage-level,
+.stage-count {
+  font-size: var(--step--1);
+  font-weight: 400;
+}
+
+.stage-count {
+  margin-left: auto;
+}
+
+.pieces,
+.piece-mods,
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps {
+  margin: 8px 0 12px 18px;
+  list-style: decimal;
+  line-height: 1.6;
+}
+
+.piece {
+  padding: 8px 0;
+  border-bottom: 1px solid #1d2a30;
+}
+
+.piece:last-child {
+  border-bottom: 0;
+}
+
+.piece.is-worn {
+  opacity: 0.8; /* 0.62 took the grey text and the item names under 4.5 to 1 */
+}
+
+.piece-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.piece-name {
+  font-weight: 600;
+}
+
+.piece-status {
+  margin-left: auto;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.piece-status.is-ready {
+  color: #5fd0d4;
+}
+
+.piece-where {
+  margin: 2px 0 4px;
+}
+
+.piece-mods {
+  margin: 0 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid #af6025;
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: #d8cfb8;
+}
+
+.guide-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* --------------------------------------------- you against the guide */
+
+.guide-h {
+  margin: 18px 0 6px;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.versus {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.versus th,
+.versus td {
+  padding: 3px 6px 3px 0;
+  border-bottom: 1px solid #1d2a30;
+  text-align: right;
+  font-weight: 400;
+}
+
+.versus thead th {
+  color: var(--lichen);
+  font-size: var(--step--1);
+}
+
+.versus th[scope='row'] {
+  text-align: left;
+  color: #ece5d3;
+}
+
+.is-behind {
+  color: var(--down);
+}
+
+.is-ahead {
+  color: var(--up);
+}
+
+.vs {
+  padding: 8px 0;
+  border-bottom: 1px solid #1d2a30;
+}
+
+.vs.is-same {
+  opacity: 0.8;
+}
+
+.vs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vs-slot {
+  font-weight: 600;
+}
+
+.vs-gap {
+  margin-left: auto;
+  font-size: var(--step--1);
+}
+
+.vs-pair {
+  display: grid;
+  gap: 1px;
+  margin: 3px 0;
+  font-size: var(--step--1);
+}
+
+.vs-who {
+  display: inline-block;
+  width: 44px;
+  color: var(--lichen);
+  font-size: var(--step--1);
+}
+
+.vs-gaps {
+  margin: 2px 0 6px;
+  padding: 0 0 0 10px;
+  border-left: 2px solid #2d3f47;
+  list-style: none;
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------- presets and Rook's look */
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.look {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  color: var(--lichen);
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.look:hover {
+  background: var(--ink-hover);
+}
+
+.look.is-on {
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px var(--bone);
+}
+
+.look-name {
+  font-size: var(--step--1);
+}
+
+.advanced-head {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.advanced {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+}
+
+/* ------------------------------- the coach's verdict, the trade introduction */
+
+.advice.verdict-craft { border-left-color: var(--teal); }
+.advice.verdict-done { border-left-color: var(--rarity-rare); }
+.advice.verdict-skip { border-left-color: var(--line); }
+
+.advice-item,
+.advice-why,
+.advice-room,
+.advice-stop {
+  margin: 0 0 4px;
+}
+
+.advice-item {
+  font-weight: 600;
+}
+
+.advice-room {
+  color: var(--lichen);
+}
+
+.advice-stop {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.intro {
+  border-left: 3px solid var(--ember);
+}
+
+.intro-title {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.intro-steps {
+  margin: 0 0 8px 18px;
+  padding: 0;
+  line-height: 1.5;
+}
+
+.intro-steps li + li {
+  margin-top: 4px;
+}
+
+.intro-steps li.is-done {
+  color: var(--lichen);
+}
+
+/* ------------------------------------------- gains and losses, the checklist */
+
+.rook-line.tone-up .rook-line-text,
+.rook-line.tone-up.is-plain .rook-line-text {
+  color: var(--up);
+}
+
+.rook-line.tone-down .rook-line-text {
+  color: var(--down);
+}
+
+.tile-badge.is-gain {
+  color: #0d1a10;
+  background: var(--up);
+}
+
+.changes,
+.listing-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: var(--step--1);
+}
+
+.listing-changes {
+  grid-column: 1 / -1;
+  padding-left: 14px;
+  text-align: left;
+}
+
+.totals {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.check {
+  margin-bottom: 12px;
+}
+
+.check-lines {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.check-line {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+  padding: 3px 0;
+  font-size: var(--step--1);
+  line-height: 1.4;
+}
+
+.check-mark {
+  font-weight: 700;
+  text-align: center;
+}
+
+.check-line.is-pass .check-mark { color: var(--up); }
+.check-line.is-fail .check-mark,
+.check-line.is-next strong { color: var(--down); }
+.check-line.is-pass .check-text { color: var(--lichen); }
+.check-line.is-unknown { color: var(--lichen); }
+/* A loss that is coming, not a failure today: the warning colour, with a word in front so it never rests on colour. */
+.check-line.is-coming .check-mark,
+.check-line.is-coming strong { color: var(--ember); }
+.check-note { margin-top: 6px; }
+
+/* Guide tab: the build that takes over next. (".plan" is the budget planner's box; this is its own.) */
+.switch-plan {
+  margin: 12px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.switch-plan > * + * { margin-top: 8px; }
+.switch-pieces { list-style: none; margin: 6px 0; padding: 0; }
+.switch-piece { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; }
+.switch-piece .switch-text { flex: 1; }
+.switch-piece.is-have .check-mark { color: var(--up); }
+.switch-piece .link { min-height: 24px; }
+.carry { margin: 4px 0 8px; }
+
+/* Crafting coach: what the craft costs, and craft or buy. Plain lines; the verdict is in the words. Green and red stay for better and worse gear. */
+.cost {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+}
+.cost .section-title { margin-bottom: 4px; }
+.cost-line { margin: 4px 0; }
+.cost-buy {
+  margin: 8px 0 6px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--lichen);
+  background: rgba(255, 255, 255, 0.04);
+}
+.cost-buy .row { margin-top: 4px; }
+.cost-dated { margin-top: 6px; }
+/* Links set in a line of text still get a target a pointer can hit. */
+.cost-line .link,
+.cost-dated .link { display: inline-block; min-height: 24px; line-height: 24px; }
+.cost-prices { margin-top: 6px; }
+
+.check-next {
+  border-left: 3px solid var(--ember);
+}
+
+.check-next p {
+  margin: 0 0 6px;
+}
+
+.check-done {
+  border-left: 3px solid var(--up);
+}
+
+.mod-rolls,
+.mod-idle {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.mod-roll + .mod-roll::before {
+  content: "; ";
+}
+
+.mod-roll.is-high { color: var(--up); }
+.mod-roll.is-low { color: var(--down); }
+
+.mod.is-idle .mod-text {
+  opacity: 0.6;
+}
+
+.mod-idle {
+  color: var(--down);
+}
+
+/* ---------------------------------------------- empty and unused slots, uniques (0.12.0) */
+
+/* An empty slot the character could fill asks for attention; one that is not in use steps back. */
+.tile-badge.is-gap {
+  color: var(--up);
+  box-shadow: inset 0 0 0 1px var(--up);
+  background: transparent;
+}
+
+.tile.is-unused {
+  /* Dimmed by its picture and a hatch, not by fading the whole tile: the name stays readable. */
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, 0.05) 5px 6px);
+}
+
+.tile.is-unused .tile-label {
+  text-decoration: line-through;
+}
+
+.tile.is-unused .pix {
+  opacity: 0.28;
+}
+
+.slot-unused p,
+.slot-empty p {
+  margin: 0 0 6px;
+}
+
+.slot-unused .row {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.uniques {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.uniques .section-title {
+  margin-bottom: 2px;
+}
+
+.listing-gain.is-unique {
+  color: var(--lichen);
+  font-style: italic;
+}
+
+/* ------------------------------------------------------- vendor search (0.13.0) */
+
+.vendor {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.vendor.is-brief {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.vendor p {
+  margin: 0 0 6px;
+}
+
+.vendor .row {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.vendor-string {
+  display: block;
+  margin: 6px 0;
+  padding: 6px 8px;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+  background: var(--ink);
+  border-radius: 4px;
+}
+
+.vendor-why {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.vendor-why li {
+  margin: 2px 0;
+}
+
+.vendor-why code {
+  color: var(--bone);
+}
+
+.vendor-saved {
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.vendor-saved li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.vendor-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--step--1);
+}
+
+/* ------------------------------------------------ after the design review (0.13.1) */
+
+/* A link that stands on its own in a row is as tall as a small button; one inside a sentence keeps the line's height. */
+.row > .link,
+.opts-line > .link,
+.known-row > .link,
+.slot-head > .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.signals {
+  margin: 4px 0 10px;
+}
+
+.signals .swatch {
+  margin-right: 6px;
+  font-weight: 600;
+}
+
+.signals p {
+  margin: 6px 0 0;
+}
+
+/* ------------------------------------------------------------- getting started */
+
+.box-ok {
+  border-left-color: var(--moss);
+}
+
+.start-count {
+  margin-top: 6px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.start-steps {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.start-step {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ink-raised);
+}
+
+.start-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.start-head:hover {
+  background: var(--ink-hover);
+  border-radius: 8px;
+}
+
+.start-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--teal);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.start-step.is-done .start-mark {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: var(--ink);
+}
+
+.start-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.start-state {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.start-step.is-done .start-state {
+  color: var(--moss);
+}
+
+.start-body {
+  display: grid;
+  gap: 8px;
+  padding: 2px 12px 12px 45px;
+}
+
+.start-paths {
+  list-style: disc;
+  padding-left: 18px;
+  font-size: var(--step--1);
+  word-break: break-word;
+}
+
+.start-subs {
+  display: grid;
+  gap: 10px;
+  list-style: decimal;
+  padding-left: 18px;
+}
+
+.start-sub::marker {
+  color: var(--ember);
+  font-weight: 700;
+}
+
+.start-sub-title {
+  font-weight: 600;
+}
+
+.start-sub > * + * {
+  margin-top: 4px;
+}
+
+.start-choices {
+  display: grid;
+  gap: 6px;
+}
+
+.start-choice {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--ink);
+  cursor: pointer;
+}
+
+.start-choice:hover {
+  background: var(--ink-hover);
+}
+
+.start-choice.is-on {
+  border-color: var(--ember);
+}
+
+.start-choice-name {
+  font-weight: 600;
+}
+
+.start-choice-for,
+.start-choice-blurb {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.start-foot {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ------------------------------------------------------------- Path of Building help */
+
+.pob-fixes {
+  display: grid;
+  gap: 8px;
+  font-size: var(--step--1);
+}
+
+.pob-fixes strong {
+  display: block;
+  color: var(--bone);
+}
+
+/* ------------------------------------------------------------- crafting plans (0.19.0) */
+
+.coach-views {
+  margin: 10px 0 8px;
+}
+
+.plan {
+  padding: 12px 14px;
+  background: var(--ink-raised);
+  border-radius: 6px;
+  border-left: 3px solid var(--ember);
+}
+
+.plan > * + * {
+  margin-top: 6px;
+}
+
+.plan-restart,
+.plan-cannot,
+.plan-unknown {
+  border-left-color: var(--lichen);
+}
+
+.plan-finished {
+  border-left-color: var(--up);
+}
+
+.plan-item {
+  font-size: var(--step--1);
+}
+
+.plan-headline {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.plan-why {
+  color: var(--bone);
+}
+
+.plan-steps {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+
+.plan-step::marker {
+  color: var(--ember);
+  font-weight: 700;
+}
+
+.plan-orb {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-cost {
+  flex: none;
+  color: var(--lichen);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-does {
+  color: var(--lichen);
+  font-size: var(--step--1);
+}
+
+.plan-check {
+  margin-top: 3px;
+  padding-left: 8px;
+  border-left: 2px solid var(--ember);
+  font-size: var(--step--1);
+}
+
+.plan-total {
+  font-weight: 600;
+}
+
+.plan-spent {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.craft-detail {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.detail-head {
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.detail-list {
+  display: grid;
+  gap: 5px;
+}
+
+.detail-mod {
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--ink-raised);
+  border-left: 2px solid transparent;
+}
+
+.detail-mod.is-wanted {
+  border-left-color: var(--up);
+}
+
+.detail-meta {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.coach-foot {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ------------------------------------------------------------- window background and contrast (0.20.0) */
+
+/* See-through: the game shows through Rook's window and card. */
+:root.surface-glass .panel {
+  background: rgba(var(--ink-rgb), 0.8);
+}
+
+:root.surface-glass .card,
+:root.surface-glass .rook-line {
+  background: rgba(var(--ink-rgb), 0.82);
+}
+
+/* High contrast: brighter secondary text and edges, for TVs across the room and bright rooms. */
+:root.contrast-high {
+  --lichen: #d6dfd9;
+  --line: rgba(196, 230, 232, 0.62);
+  --ink-raised: #1b2b33;
+}
+
+:root.contrast-high .panel,
+:root.contrast-high .card {
+  border-width: 2px;
+}
+
+:root.contrast-high .link,
+:root.contrast-high a {
+  text-decoration-thickness: 2px;
+}
+
+/* Size and screen choices in Settings. */
+.size-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.size-choice {
+  min-width: 52px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bone);
+  cursor: pointer;
+  font: inherit;
+}
+
+.size-choice:hover {
+  background: var(--ink-hover);
+}
+
+.size-choice.is-on {
+  border-color: var(--ember);
+  box-shadow: inset 0 0 0 1px var(--ember);
+}
+
+/* ------------------------------------------------ the full check-up, and what a listing brings (0.22.0) */
+
+.checkup {
+  margin-top: 6px;
+}
+
+.checkup > .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.checkup .check-lines {
+  margin-top: 4px;
+}
+
+.chip-fit {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------ the head of the window is the way round (0.23.0) */
+
+.panel-nav {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------ the checklist, put away while listings are read */
+
+.check-fold {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.check-fold > .link,
+.check > .row > .link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* ------------------------------------------------ stone and bronze: the windows beside the game's own (0.23.0)
+
+  Path of Exile 2 draws its windows in near-black stone with thin bronze edges and warm, parchment
+  text. This dress takes those three things and nothing else of the game's: no art, no type of its
+  own. The feather teal stays in Settings for anyone who prefers it. Every pair below was measured:
+  text on its ground is 4.5 to 1 or better.
+*/
+
+:root.skin-exile {
+  --ink: #131110;
+  --ink-rgb: 19, 17, 16;
+  --ink-raised: #1e1a16;
+  --ink-hover: #2c261e;
+  --well: #0b0a09;
+  --line: rgba(196, 158, 98, 0.3);
+  --teal: #b79258;
+  --violet: #7d3b2c;
+  --bone: #ebe2cc;
+  --lichen: #b5a98f;
+  --spine-a: #c9a565;
+  --spine-b: #6e3426;
+  --scroll: #7d6a48;
+}
+
+:root.skin-exile.contrast-high {
+  --lichen: #ddd3bd;
+  --line: rgba(214, 180, 122, 0.62);
+  --ink-raised: #26211b;
+}
+
+.skin-exile .panel {
+  border-color: rgba(196, 158, 98, 0.5);
+}
+
+.skin-exile .panel-head {
+  background: linear-gradient(#231e18, rgba(var(--ink-rgb), 0));
+  border-bottom-color: rgba(196, 158, 98, 0.45);
+}
+
+.skin-exile .card {
+  border-color: rgba(196, 158, 98, 0.45);
+}
+
+/* ------------------------------------------------ type and finish for the stone and bronze dress (0.25.0)
+
+  Alegreya and Alegreya SC (Huerta Tipografica; SIL Open Font License, see ../fonts/OFL.txt) ship with
+  Rook, cut down to the Latin letters he uses, so titles and item names look the same on every PC
+  and the small capitals are drawn ones, not shrunken capitals. Body text stays in the system's own
+  sans, which is the easiest thing to read small over a game.
+*/
+
+@font-face {
+  font-family: "Alegreya";
+  src: url("../fonts/Alegreya.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Alegreya";
+  src: url("../fonts/Alegreya-Italic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Alegreya SC";
+  src: url("../fonts/AlegreyaSC-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Alegreya SC";
+  src: url("../fonts/AlegreyaSC-Medium.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --caps: var(--serif); /* small capitals, where a dress has them */
+}
+
+:root.skin-exile {
+  --serif: "Alegreya", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --caps: "Alegreya SC", "Alegreya", "Palatino Linotype", Palatino, Georgia, serif;
+  --gold: #e2c78c;
+  --bronze-edge: rgba(196, 158, 98, 0.5);
+}
+
+/* The frame: a dark line outside the bronze one, and a little light falling from the top, as on worked stone. */
+.skin-exile .panel {
+  background:
+    linear-gradient(rgba(255, 226, 170, 0.035), rgba(255, 226, 170, 0) 180px),
+    rgba(var(--ink-rgb), 0.985);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(196, 158, 98, 0.1);
+}
+
+.skin-exile.surface-glass .panel {
+  background: rgba(var(--ink-rgb), 0.8);
+}
+
+/* The head: a rule that is brightest in the middle and fades to both ends. */
+.skin-exile .panel-head {
+  position: relative;
+  border-bottom-color: transparent;
+}
+
+.skin-exile .panel-head::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(to right, rgba(196, 158, 98, 0.15), rgba(226, 199, 140, 0.75) 22%, rgba(196, 158, 98, 0.35) 60%, rgba(196, 158, 98, 0.08));
+}
+
+/* Buttons: cut stone with a bronze edge, lit from above. The one to press next keeps its ember. */
+.skin-exile .btn {
+  background: linear-gradient(#2b251d, #1c1813);
+  border-color: rgba(196, 158, 98, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.08), 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.skin-exile .btn:hover:not(:disabled) {
+  background: linear-gradient(#383025, #241f18);
+  border-color: rgba(226, 199, 140, 0.85);
+}
+
+.skin-exile .btn-primary {
+  background: linear-gradient(#f7c56b, #e0992f);
+  border-color: #f9d48c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.skin-exile .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(#fbd183, #e8a53c);
+  border-color: #fde2a8;
+}
+
+/* Slot tiles: sunk like the cells of the game's own Inventory. */
+.skin-exile .tile {
+  background: linear-gradient(#17140f, #1f1b16);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.skin-exile .tile:hover,
+.skin-exile .tile.is-on {
+  background: linear-gradient(#211c15, #2a241c);
+}
+
+/* Notes and the checklist's line: a quieter ground, so the bronze bar at the left does the talking. */
+.skin-exile .box {
+  background: linear-gradient(to right, rgba(196, 158, 98, 0.07), rgba(196, 158, 98, 0.02));
+}
+
+.skin-exile .check-fold {
+  background: linear-gradient(to right, rgba(196, 158, 98, 0.08), rgba(196, 158, 98, 0.02));
+}
+
+
+/* ================================================ after the design critique (0.26.0)
+
+  Twenty-two flaws were found in a review of every screen over the game; what follows answers the
+  ones that are a matter of style. Type is on four steps (13.5, 15, 16, 20) with nothing smaller
+  for running text. A control is at least 32 px tall. There is one look for "chosen", one for a
+  static tag, one for a link. Gold marks where you are, ember what to do next, and nothing else.
+*/
+
+/* ---- the head: four names that never change size, wording or place */
+
+.panel-nav {
+  gap: 0;
+}
+
+.panel-tab {
+  flex: 0 0 auto;
+  padding: 7px 9px 8px;
+  font: 400 var(--step-0) / 1.15 var(--serif);
+  letter-spacing: 0.01em;
+  color: var(--lichen);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.panel-tab:hover {
+  color: var(--bone);
+  background: var(--ink-hover);
+}
+
+.panel-tab.is-on {
+  color: var(--bone);
+  border-bottom-color: var(--mark, var(--teal));
+  background: none;
+}
+
+.skin-exile .panel-tab {
+  font-family: var(--caps);
+  letter-spacing: 0.03em;
+}
+
+.skin-exile .panel-tab.is-on {
+  color: var(--gold);
+}
+
+:root.skin-exile {
+  --mark: #c9a565; /* where you are: the lit tab, the chosen option */
+}
+
+/* A page inside a window: the way back, then its name. */
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title {
+  font: 500 var(--step-2) / 1.2 var(--caps);
+  letter-spacing: 0.03em;
+  color: var(--bone);
+}
+
+/* ---- the pages of a window are a choice between views, not a second row of tabs */
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab,
+.skin-exile .tab {
+  min-height: 30px;
+  padding: 4px 14px;
+  margin: 0;
+  font: var(--step-0) / 1.2 var(--sans);
+  letter-spacing: 0;
+  color: var(--lichen);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.tab.is-on,
+.skin-exile .tab.is-on {
+  color: var(--bone);
+  background: var(--ink-hover);
+  border-color: var(--mark, var(--teal));
+}
+
+/* ---- size: nothing to press is under 32 px, and the one thing to do next is the largest */
+
+.btn {
+  min-height: 32px;
+  padding: 5px 14px;
+}
+
+.btn-small {
+  min-height: 30px;
+  padding: 3px 11px;
+  font-size: var(--step--1);
+}
+
+.btn-primary {
+  min-height: 36px;
+  padding: 6px 18px;
+  font-size: var(--step-0);
+}
+
+.btn-primary.btn-small {
+  min-height: 34px;
+}
+
+.seg-btn,
+.chip-toggle,
+.size-choice {
+  min-height: 30px;
+}
+
+.stepper-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.panel-tool {
+  width: 32px;
+  height: 32px;
+}
+
+/* ---- one look for "chosen": the raised ground and the gold edge, wherever a choice is made */
+
+.seg-btn.is-on,
+.chip-toggle.is-on,
+.size-choice.is-on,
+.look.is-on,
+.choice.is-on,
+.tile.is-on {
+  color: var(--bone);
+  background: var(--ink-hover);
+  border-color: var(--mark, var(--teal));
+  box-shadow: inset 0 0 0 1px var(--mark, var(--teal));
+}
+
+/* ---- a tag says something and cannot be pressed: flat, square-cornered, no outline */
+
+.chip-quiet,
+.flag {
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--bone);
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 3px;
+}
+
+.flag {
+  color: var(--rust);
+}
+
+/* ---- a link goes somewhere and looks it; what does something is a button */
+
+.link {
+  color: var(--link, var(--bone));
+  text-decoration-color: currentColor;
+}
+
+:root.skin-exile {
+  --link: #dcc08a;
+}
+
+/* ---- colour, rationed. A listing's stats are told in plain text; only what gets worse is coloured. */
+
+.listing-changes .gain,
+.changes .gain {
+  color: var(--bone);
+}
+
+/* An empty slot is a problem to fix, not a gain. */
+.tile-badge.is-gap {
+  color: var(--down);
+  border-color: var(--down);
+  background: none;
+}
+
+/* A note that explains is not a warning: its bar is the quiet edge colour. */
+.box,
+.box-note {
+  border-left-color: var(--line-strong, var(--line));
+}
+
+:root.skin-exile {
+  --line-strong: rgba(196, 158, 98, 0.55);
+}
+
+.box-warn {
+  border-left-color: var(--rust);
+}
+
+/* "Coming up" is advice, not the next action: it does not borrow the ember. */
+.check-line.is-coming .check-mark,
+.check-line.is-coming strong {
+  color: var(--bone);
+}
+
+/* Every line that fails is marked the same way: the cross is red, the words are not. */
+.check-line.is-fail strong,
+.check-line.is-next strong {
+  color: var(--bone);
+}
+
+/* ---- the foot of a window that has more below */
+
+.panel-body {
+  position: relative;
+}
+
+.panel.has-more::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 1px;
+  bottom: 1px;
+  height: 34px;
+  pointer-events: none;
+  background: linear-gradient(rgba(var(--ink-rgb), 0), rgba(var(--ink-rgb), 0.96));
+}
+
+/* ---- the frame: a line you can see beside the game's heavy ones, and a band for the head */
+
+.skin-exile .panel {
+  border: 2px solid rgba(196, 158, 98, 0.62);
+}
+
+.skin-exile .panel-head {
+  background: linear-gradient(#2a241b, #1a1611);
+  padding-top: 4px;
+  padding-bottom: 0;
+}
+
+/* ---- type: small capitals for the names of windows and sections; Rook's voice in italic; the rest sans */
+
+.lede,
+.intro {
+  font-family: var(--sans);
+  font-size: var(--step-0);
+}
+
+.skin-exile .slot-title {
+  font: 500 var(--step-3) / 1.15 var(--caps);
+  letter-spacing: 0.04em;
+  color: var(--bone);
+}
+
+.skin-exile .section-title {
+  color: var(--bone);
+}
+
+.listing-name > [class^="rarity-"] {
+  font: 600 var(--step-0) / 1.25 var(--sans);
+}
+
+.skin-exile .rook-line,
+.skin-exile .card-note-text {
+  font-size: var(--step-0);
+}
+
+/* The mark of a listing nothing cheaper beats. */
+.skin-exile .key-frontier {
+  background: var(--mark);
+}
+
+/* ---- the second half of the critique: the Gear checker's page, Rook's card, small fixes */
+
+/* four names fit the head at every size */
+.panel-tab {
+  padding: 7px 8px 8px;
+  white-space: nowrap;
+}
+
+/* what Rook knows, in one line, with the two ways to change it at its end */
+.known-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.known-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--step--1);
+  color: var(--lichen);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.known-text strong {
+  color: var(--bone);
+}
+
+.known-text .is-missing {
+  color: var(--ember);
+}
+
+/* back to every slot, once a slot has listings */
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.crumb strong {
+  font: 600 var(--step-1) / 1.2 var(--sans);
+}
+
+.tune-row {
+  gap: 8px;
+}
+
+.tune {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* A listing: the same four columns on every row, and one highlight across row, button and detail. */
+.listing-item {
+  border-radius: 6px;
+}
+
+.listing-item.has-go {
+  grid-template-columns: minmax(0, 1fr) 86px;
+}
+
+.listing-item:hover,
+.listing-item.is-open {
+  background: var(--ink-raised);
+}
+
+.listing-item .listing:hover,
+.listing-item .listing.is-open {
+  background: none;
+}
+
+.listing-item.is-open > .listing {
+  grid-column: 1 / -1;
+}
+
+.listing-gain {
+  min-width: 0;
+  font-size: var(--step--1);
+  text-align: right;
+}
+
+.listing-price {
+  min-width: 0;
+  text-align: right;
+}
+
+.listing-go {
+  width: 82px;
+  min-width: 0;
+  padding-inline: 4px;
+  justify-self: end;
+  margin-right: 4px;
+}
+
+/* The slots: the name is never covered, and rarity is not an underline that reads as a state. */
+.doll {
+  grid-auto-rows: 76px;
+}
+
+.tile,
+.tile.rarity-normal,
+.tile.rarity-magic,
+.tile.rarity-rare,
+.tile.rarity-unique {
+  border-bottom-width: 1px;
+  border-bottom-color: var(--line);
+}
+
+.tile.is-on {
+  border-color: var(--mark, var(--teal));
+}
+
+.tile {
+  gap: 2px;
+  padding: 4px 2px 5px;
+}
+
+.tile-label {
+  flex: none;
+  font-size: var(--step--1);
+}
+
+.tile-badge {
+  position: static;
+  flex: none;
+  font-size: 12.5px;
+  line-height: 16px;
+}
+
+/* A fold's mark sits beside its name, where the eye and the pointer already are. */
+.fold-head {
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 0 6px;
+}
+
+.fold-mark {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: baseline;
+  font-size: var(--step-1);
+}
+
+.fold-title {
+  grid-column: 2;
+}
+
+.fold-hint {
+  grid-column: 2;
+}
+
+/* the one thing a first craft needs to know, where the steps begin */
+.plan-how {
+  margin: 0;
+  padding: 7px 10px;
+  font-size: var(--step--1);
+  color: var(--bone);
+  background: var(--ink-raised);
+  border-left: 2px solid var(--line-strong, var(--line));
+  border-radius: 0 6px 6px 0;
+}
+
+details.more {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+details.more > summary {
+  min-height: 30px;
+  font-size: var(--step--1);
+  color: var(--link, var(--teal));
+  cursor: pointer;
+}
+
+details.more[open] > summary {
+  margin-bottom: 8px;
+}
+
+/* a page that is read top to bottom keeps one column */
+.gear-cols.is-reading {
+  display: block;
+}
+
+/* Rook's card: his windows as rows to press, first */
+.card-menu {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+
+.card-menu .menu-item {
+  min-height: 34px;
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.card-menu .menu-item:hover {
+  border-color: var(--mark, var(--teal));
+}
+
+/* four names fit the head between the game's stash and its Inventory */
+.panel-tab {
+  padding: 7px 6px 8px;
+  font-size: 14.5px;
+  letter-spacing: 0;
+}
+
+/* Rook's card is something to glance at: windows two by two, the song on one line. */
+.card-menu {
+  grid-template-columns: 1fr 1fr;
+}
+
+.card-menu .menu-item.is-slim {
+  justify-content: center;
+  padding: 5px 4px 6px;
+  text-align: center;
+}
+
+.card-menu .menu-item .menu-hint {
+  display: none;
+}
+
+/* (the listing's two lines are laid out as a wrapping row, so the verdict leads the second line) */
+.listing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.listing::before {
+  content: "";
+  order: 3;
+  flex: 0 0 100%;
+  height: 0;
+}
+
+.listing-key { order: 0; align-self: center; }
+.listing-name { order: 1; flex: 1 1 0; }
+.listing-price { order: 2; flex: none; }
+.listing-gain { order: 4; flex: none; margin-left: 19px; text-align: left; }
+.listing-changes { order: 5; flex: 1 1 0; min-width: 0; }
+
+.panel-nav.is-tight .panel-tab {
+  padding-inline: 4px;
+  font-size: 13px;
+}
+
+/* ---- 0.27.0: the start without Path of Building, five numbers from the character sheet */
+
+.typed {
+  display: grid;
+  gap: 10px;
+}
+
+.typed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.typed-field {
+  display: grid;
+  gap: 3px;
+}
+
+.typed-label {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.typed-input {
+  min-height: 34px;
+  width: 100%;
+  padding: 4px 9px;
+  font: 600 var(--step-1) / 1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 6px;
+}
+
+.typed-input:focus-visible {
+  outline: 2px solid var(--mark, var(--teal));
+  outline-offset: 1px;
+}
+
+.typed-input::placeholder {
+  font-weight: 400;
+  color: var(--lichen);
+  opacity: 0.55;
+}

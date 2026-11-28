@@ -1,0 +1,6 @@
+{
+  "about": "Needs before wants: how the Gear checker counts what a character is short of. A stat below its target (the checklist's Resistance and Life for the part of the campaign, an attribute below what gear and gems require, movement speed on boots) counts 'factor' times its usual weight for each point that closes the gap, and its usual weight after that. 'attributeRate' is the least one missing point of a required attribute is worth: an unmet requirement switches a gem or an item off, which the small everyday weight of an attribute does not say. 'searchFloor' is the share of a typical roll a listing must carry to come back from the search for a gap, so that scraps are not returned. These are opinions to tune by play, like the weights.",
+  "factor": 2.5,
+  "attributeRate": 3,
+  "searchFloor": 0.4
+}

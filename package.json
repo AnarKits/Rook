@@ -1,0 +1,21 @@
+{
+  "name": "rook-overlay",
+  "productName": "Rook",
+  "version": "0.27.0",
+  "description": "A pixel-art crow companion overlay for Path of Exile 2: gear checker and crafting coach. Read-only: it never sends inputs to the game, never reads game memory, and never presses anything on the trade site.",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "preview": "node scripts/build-preview.js",
+    "installer": "npx --yes electron-builder@26 --win --x64 --config installer/electron-builder.json && makensis -DVERSION=%npm_package_version% installer/rook.nsi"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "author": "Rook"
+}

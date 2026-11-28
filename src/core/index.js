@@ -1,0 +1,30 @@
+'use strict';
+
+/** Everything in src/core in one place. None of it depends on Electron. */
+module.exports = {
+  ...require('./text'),
+  ...require('./slots'),
+  ...require('./item-parser'),
+  ...require('./log-parser'),
+  ...require('./xml-lite'),
+  ...require('./pob-import'),
+  ...require('./item-text'),
+  ...require('./clipboard-kind'),
+  ...require('./lookup'),
+  ...require('./stat-weights'),
+  ...require('./upgrade-score'),
+  ...require('./trade-stats'),
+  ...require('./trade-query'),
+  ...require('./rate-limiter'),
+  ...require('./trade-client'),
+  ...require('./price-matrix'),
+  ...require('./crafting-engine'),
+  ...require('./leveling'),
+  ...require('./crow-brain'),
+  ...require('./guide'),
+  ...require('./checklist'),
+  ...require('./vendor-search'),
+  ...require('./resists'),
+  ...require('./game-version'),
+  ...require('./session'),
+};

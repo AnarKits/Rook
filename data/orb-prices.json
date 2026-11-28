@@ -1,0 +1,14 @@
+{
+  "about": "What one of each crafting orb costs, in Exalted Orbs. The Crafting coach uses these to say what a craft has cost so far and what finishing it would cost. They are rough: public price pages disagree by many times for the cheap orbs, because few people list them one at a time, so the figures here follow the lower readings and what a player saw in game. An Orb of Transmutation or Augmentation is worth a small part of an Exalted Orb; a Regal Orb is about one. Prices move every day and start again with every league. To change one, edit the number here, or set your own in the Crafting coach under 'Change prices' (your own figure always wins). 'Exalted Orb' is the unit and stays at 1. 'Essence' stands for whichever Essence a recipe asks for. Rook never fetches prices.",
+  "asOf": "2026-11-22",
+  "league": "Forbidden Rites",
+  "unit": "Exalted Orb",
+  "prices": {
+    "Orb of Transmutation": 0.05,
+    "Orb of Augmentation": 0.05,
+    "Regal Orb": 1,
+    "Exalted Orb": 1,
+    "Chaos Orb": 50,
+    "Essence": 1
+  }
+}

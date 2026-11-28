@@ -1,0 +1,28 @@
+{
+  "appId": "app.rook.overlay",
+  "productName": "Rook",
+  "copyright": "Rook is a fan-made tool, not affiliated with or endorsed by Grinding Gear Games.",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "src/**",
+    "data/**",
+    "assets/**",
+    "package.json",
+    "README.md"
+  ],
+  "asar": false,
+  "win": {
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "assets/icon.ico",
+    "signAndEditExecutable": false
+  }
+}

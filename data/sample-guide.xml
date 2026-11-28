@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A sample guide for the preview and the tests: a finished character to gear towards. The items, uniques included, are invented. -->
+<PathOfBuilding2>
+  <Build level="90" className="Ranger" ascendClassName="Deadeye" mainSocketGroup="1">
+    <PlayerStat stat="CombinedDPS" value="186400"/>
+    <PlayerStat stat="TotalEHP" value="21800"/>
+    <PlayerStat stat="Mana" value="640"/>
+    <PlayerStat stat="Spirit" value="160"/>
+    <PlayerStat stat="Evasion" value="9870"/>
+    <PlayerStat stat="Life" value="2890"/>
+    <PlayerStat stat="EnergyShield" value="0"/>
+    <PlayerStat stat="FireResist" value="75"/>
+    <PlayerStat stat="ColdResist" value="75"/>
+    <PlayerStat stat="LightningResist" value="75"/>
+    <PlayerStat stat="ChaosResist" value="36"/>
+  </Build>
+  <Items activeItemSet="1">
+    <Item id="1">
+Rarity: UNIQUE
+Gale Reliquary
+Recurve Bow
+Item Level: 80
+LevelReq: 28
+Implicits: 0
+Adds 14 to 26 Physical Damage
+12% increased Attack Speed
+Arrows fired from this bow Chain 2 additional times
+Projectiles deal 30% more Damage with Hits against Enemies they have Chained to
+    </Item>
+    <Item id="2">
+Rarity: RARE
+Storm Crown
+Corsair Cap
+Evasion: 310
+Item Level: 80
+LevelReq: 60
+Implicits: 0
+{prefix}+142 to maximum Life
+{prefix}71% increased Evasion Rating
+{suffix}+38% to Fire Resistance
+{suffix}+36% to Lightning Resistance
+    </Item>
+    <Item id="3">
+Rarity: RARE
+Kraken Hide
+Scout's Vest
+Evasion: 612
+Item Level: 80
+LevelReq: 65
+Implicits: 0
+{prefix}+188 to maximum Life
+{prefix}88% increased Evasion Rating
+{suffix}+40% to Cold Resistance
+{suffix}+27% to Chaos Resistance
+    </Item>
+    <Item id="4">
+Rarity: UNIQUE
+Threadbare Promise
+Furtive Wraps
+Evasion: 96
+Item Level: 80
+LevelReq: 22
+Implicits: 0
++61 to maximum Life
+9% increased Attack Speed
+Your Marks spread to 1 additional Enemy within 3 metres
+Enemies you Mark cannot Regenerate Life
+    </Item>
+    <Item id="5">
+Rarity: RARE
+Dusk Trail
+Dragonscale Boots
+Evasion: 240
+Item Level: 80
+LevelReq: 54
+Implicits: 0
+{prefix}30% increased Movement Speed
+{prefix}+121 to maximum Life
+{suffix}+35% to Fire Resistance
+{suffix}+33% to Cold Resistance
+    </Item>
+    <Item id="6">
+Rarity: RARE
+Vow Locket
+Lunar Amulet
+Item Level: 80
+LevelReq: 45
+Implicits: 0
+{prefix}+112 to maximum Life
+{prefix}+38 to Spirit
+{suffix}+31% to Lightning Resistance
+{suffix}+24 to Dexterity
+    </Item>
+    <Item id="7">
+Rarity: RARE
+Hollow Loop
+Sapphire Ring
+Item Level: 80
+LevelReq: 20
+Implicits: 0
+{prefix}+84 to maximum Life
+{suffix}+34% to Fire Resistance
+{suffix}+21% to Chaos Resistance
+    </Item>
+    <Item id="8">
+Rarity: RARE
+Rift Coil
+Topaz Ring
+Item Level: 80
+LevelReq: 20
+Implicits: 0
+{prefix}+79 to maximum Life
+{suffix}+33% to Cold Resistance
+{suffix}+19 to Dexterity
+    </Item>
+    <Item id="9">
+Rarity: UNIQUE
+The Long Patience
+Utility Belt
+Item Level: 80
+LevelReq: 44
+Implicits: 0
++96 to maximum Life
++29% to Lightning Resistance
+35% increased Charm Charges gained
+Charms applied to you also grant 20% increased Attack Speed while active
+    </Item>
+    <ItemSet id="1" title="Default">
+      <Slot name="Weapon 1" itemId="1"/>
+      <Slot name="Helmet" itemId="2"/>
+      <Slot name="Body Armour" itemId="3"/>
+      <Slot name="Gloves" itemId="4"/>
+      <Slot name="Boots" itemId="5"/>
+      <Slot name="Amulet" itemId="6"/>
+      <Slot name="Ring 1" itemId="7"/>
+      <Slot name="Ring 2" itemId="8"/>
+      <Slot name="Belt" itemId="9"/>
+    </ItemSet>
+  </Items>
+</PathOfBuilding2>

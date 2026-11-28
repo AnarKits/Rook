@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A made-up character for trying Rook out. Not a real build: the items are invented. -->
+<PathOfBuilding2>
+  <Build level="39" className="Ranger" ascendClassName="Deadeye" mainSocketGroup="1">
+    <PlayerStat stat="CombinedDPS" value="4180"/>
+    <PlayerStat stat="TotalEHP" value="3950"/>
+    <PlayerStat stat="Mana" value="310"/>
+    <PlayerStat stat="Spirit" value="60"/>
+    <PlayerStat stat="Evasion" value="1240"/>
+    <PlayerStat stat="Life" value="1120"/>
+    <PlayerStat stat="EnergyShield" value="0"/>
+    <PlayerStat stat="FireResist" value="41"/>
+    <PlayerStat stat="ColdResist" value="75"/>
+    <PlayerStat stat="ColdResistOverCap" value="6"/>
+    <PlayerStat stat="LightningResist" value="58"/>
+    <PlayerStat stat="ChaosResist" value="-12"/>
+  </Build>
+  <!-- The player has set Path of Building's Resistance penalty for Act 3, so its totals are what the game shows. -->
+  <Config activeConfigSet="1">
+    <ConfigSet id="1" title="Default">
+      <Input name="resistancePenalty" number="-20"/>
+    </ConfigSet>
+  </Config>
+  <Items activeItemSet="1">
+    <Item id="1">
+Rarity: RARE
+Ashen Wing
+Recurve Bow
+Item Level: 33
+LevelReq: 28
+Implicits: 0
+{prefix}Adds 9 to 17 Physical Damage
+{prefix}Adds 6 to 11 Cold Damage
+{suffix}9% increased Attack Speed
+    </Item>
+    <Item id="2">
+Rarity: RARE
+Vigil Hood
+Hunter Hood
+Evasion: 71
+Item Level: 30
+LevelReq: 26
+Implicits: 0
+{prefix}+38 to maximum Life
+{suffix}+19% to Cold Resistance
+    </Item>
+    <Item id="3">
+Rarity: RARE
+Marrow Coat
+Studded Vest
+Evasion: 118
+Item Level: 31
+LevelReq: 27
+Implicits: 0
+{prefix}+52 to maximum Life
+{prefix}34% increased Evasion Rating
+{suffix}+21% to Lightning Resistance
+{suffix}+11 to Dexterity
+    </Item>
+    <Item id="4">
+Rarity: RARE
+Dread Grip
+Furtive Wraps
+Evasion: 44
+Item Level: 28
+LevelReq: 22
+Implicits: 0
+{prefix}+24 to maximum Life
+{suffix}+16% to Fire Resistance
+    </Item>
+    <Item id="5">
+Rarity: MAGIC
+Lizardscale Boots of the Hare
+Evasion: 39
+LevelReq: 16
+Implicits: 0
+{prefix}10% increased Movement Speed
+{suffix}+8 to Dexterity
+    </Item>
+    <Item id="6">
+Rarity: RARE
+Gloom Charm
+Azure Amulet
+LevelReq: 20
+Implicits: 1
+24% increased Mana Regeneration Rate
+{prefix}+31 to maximum Life
+{suffix}+14% to Lightning Resistance
+    </Item>
+    <Item id="7">
+Rarity: RARE
+Sol Band
+Ruby Ring
+LevelReq: 20
+Implicits: 1
++25% to Fire Resistance
+{prefix}+27 to maximum Life
+    </Item>
+    <Item id="8">
+Rarity: MAGIC
+Sapphire Ring of the Lynx
+LevelReq: 12
+Implicits: 1
++22% to Cold Resistance
+{suffix}+9 to Dexterity
+    </Item>
+    <Item id="9">
+Rarity: RARE
+Hollow Cord
+Rawhide Belt
+LevelReq: 18
+Implicits: 0
+{prefix}+41 to maximum Life
+{suffix}+23% to Lightning Resistance
+    </Item>
+    <ItemSet id="1" title="Default">
+      <Slot name="Weapon 1" itemId="1"/>
+      <Slot name="Helmet" itemId="2"/>
+      <Slot name="Body Armour" itemId="3"/>
+      <Slot name="Gloves" itemId="4"/>
+      <Slot name="Boots" itemId="5"/>
+      <Slot name="Amulet" itemId="6"/>
+      <Slot name="Ring 1" itemId="7"/>
+      <Slot name="Ring 2" itemId="8"/>
+      <Slot name="Belt" itemId="9"/>
+    </ItemSet>
+  </Items>
+</PathOfBuilding2>

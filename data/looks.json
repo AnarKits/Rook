@@ -1,0 +1,62 @@
+{
+  "about": "Rook's looks. Each is a name and the colours that replace his default plumage (K outline-dark feathers, B body, H highlight, O beak and eye, Y and y legs, F feet, outline the edge drawn round him). Add a look here and it appears under Settings, Rook's look; no code changes. A look may carry \"months\": [10] to mark it as a seasonal theme (not used yet).",
+  "looks": [
+    {
+      "id": "raven",
+      "name": "Raven black",
+      "colours": {}
+    },
+    {
+      "id": "storm",
+      "name": "Storm grey",
+      "colours": {
+        "K": "#2a3140",
+        "B": "#4a5876",
+        "H": "#93a6cf"
+      }
+    },
+    {
+      "id": "ember",
+      "name": "Ember-wing",
+      "colours": {
+        "K": "#1a1414",
+        "B": "#5a2c1c",
+        "H": "#e8813a",
+        "O": "#ffd27a"
+      }
+    },
+    {
+      "id": "jackdaw",
+      "name": "Jackdaw",
+      "colours": {
+        "K": "#1c1e24",
+        "B": "#444955",
+        "H": "#9299a8",
+        "O": "#d6ecf5"
+      }
+    },
+    {
+      "id": "dusk",
+      "name": "Dusk violet",
+      "colours": {
+        "K": "#1a1528",
+        "B": "#3d2f68",
+        "H": "#9a86e0"
+      }
+    },
+    {
+      "id": "bone",
+      "name": "Bone white",
+      "colours": {
+        "K": "#e6dfcc",
+        "B": "#c4bba6",
+        "H": "#fbf8ee",
+        "O": "#e8627c",
+        "Y": "#8d93a3",
+        "y": "#6c7384",
+        "F": "#8d93a3",
+        "outline": "#14171f"
+      }
+    }
+  ]
+}

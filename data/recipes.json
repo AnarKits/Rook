@@ -1,0 +1,456 @@
+{
+  "about": "Crafting coach recipes. Each recipe is a list of rules checked top to bottom; the first rule whose 'when' conditions all hold gives the advice. Facts you can test: rarity, isEquipment, corrupted, mirrored, unidentified, advanced (copied with Ctrl+Alt+C), mods, prefixes, suffixes, openPrefixes, openSuffixes, open, hasWeights, wanted, unwanted, badOdds, itemLevel, quality. A condition is a plain value, or an object with lt / lte / gt / gte / eq / ne / in. Text may use {fact} placeholders. Wording follows the game: Normal, Magic, Rare and Unique items; Prefix and Suffix Modifiers; currency by its full name. Written against patch 0.5.5; check currency behaviour again after each major patch.",
+  "asOf": "0.5.5",
+  "recipes": [
+    {
+      "id": "ladder",
+      "name": "Normal base to finished Rare",
+      "blurb": "The basic route: one Modifier at a time, stopping early if the item goes wrong.",
+      "needs": [
+        "Orb of Transmutation",
+        "Orb of Augmentation",
+        "Regal Orb",
+        "Exalted Orb"
+      ],
+      "steps": [
+        "Make it Magic",
+        "Add a second Modifier",
+        "Check the two Modifiers",
+        "Make it Rare",
+        "Fill the empty Modifiers",
+        "Finished"
+      ],
+      "rules": [
+        {
+          "when": {
+            "isEquipment": false
+          },
+          "status": "stop",
+          "say": "I coach on equipment only: Weapons, Armour and Jewellery."
+        },
+        {
+          "when": {
+            "unidentified": true
+          },
+          "status": "stop",
+          "say": "Identify it first, then copy it again."
+        },
+        {
+          "when": {
+            "corrupted": true
+          },
+          "status": "stop",
+          "say": "It's Corrupted. Corrupted items cannot be modified again."
+        },
+        {
+          "when": {
+            "mirrored": true
+          },
+          "status": "stop",
+          "say": "Mirrored items cannot be modified."
+        },
+        {
+          "when": {
+            "rarity": "Unique"
+          },
+          "status": "stop",
+          "say": "Unique items don't take this recipe."
+        },
+        {
+          "when": {
+            "rarity": "Normal"
+          },
+          "step": 0,
+          "use": "Orb of Transmutation",
+          "say": "Use an Orb of Transmutation. It upgrades a Normal item to Magic with 1 Modifier.",
+          "detail": "Item Level {itemLevel} decides which Modifiers can roll. Greater and Perfect Orbs of Transmutation guarantee higher-level Modifiers, so keep those for bases worth finishing."
+        },
+        {
+          "when": {
+            "rarity": "Magic",
+            "mods": {
+              "lt": 2
+            },
+            "hasWeights": true,
+            "wanted": 0
+          },
+          "step": 1,
+          "status": "decide",
+          "use": "Orb of Augmentation",
+          "say": "That Modifier does nothing for your build. An Orb of Augmentation is cheap, so add the second one, but be ready to start over.",
+          "detail": "A Magic item holds one Prefix Modifier and one Suffix Modifier."
+        },
+        {
+          "when": {
+            "rarity": "Magic",
+            "mods": {
+              "lt": 2
+            }
+          },
+          "step": 1,
+          "use": "Orb of Augmentation",
+          "say": "Use an Orb of Augmentation to add the second Modifier.",
+          "detail": "A Magic item holds one Prefix Modifier and one Suffix Modifier."
+        },
+        {
+          "when": {
+            "rarity": "Magic",
+            "mods": {
+              "gte": 2
+            },
+            "hasWeights": true,
+            "wanted": 0
+          },
+          "step": 2,
+          "status": "restart",
+          "say": "Neither Modifier helps your build. Don't spend a Regal Orb here. Start again on a fresh base."
+        },
+        {
+          "when": {
+            "rarity": "Magic",
+            "mods": {
+              "gte": 2
+            },
+            "hasWeights": true
+          },
+          "step": 3,
+          "use": "Regal Orb",
+          "say": "Use a Regal Orb. It upgrades the Magic item to Rare and adds 1 Modifier.",
+          "detail": "{wanted} of its {mods} Modifiers suit your build, which is enough to keep going."
+        },
+        {
+          "when": {
+            "rarity": "Magic",
+            "mods": {
+              "gte": 2
+            }
+          },
+          "step": 3,
+          "use": "Regal Orb",
+          "say": "Use a Regal Orb. It upgrades the Magic item to Rare and adds 1 Modifier.",
+          "detail": "Import your build in the Gear checker and I can tell you whether the Modifiers are worth keeping."
+        },
+        {
+          "when": {
+            "rarity": "Rare",
+            "open": {
+              "gt": 0
+            },
+            "hasWeights": true,
+            "unwanted": {
+              "gte": 3
+            }
+          },
+          "step": 4,
+          "status": "decide",
+          "say": "{unwanted} of {mods} Modifiers do nothing for your build. More Exalted Orbs won't fix that. Stop here, or try the 'Swap one bad Modifier' recipe."
+        },
+        {
+          "when": {
+            "rarity": "Rare",
+            "open": {
+              "gt": 0
+            },
+            "advanced": true
+          },
+          "step": 4,
+          "use": "Exalted Orb",
+          "say": "Use an Exalted Orb. Empty Modifiers: {openPrefixes} Prefix, {openSuffixes} Suffix.",
+          "detail": "To choose the side, have an active Omen of Sinistral Exaltation (Prefix) or Omen of Dextral Exaltation (Suffix) in your inventory when you use the Exalted Orb."
+        },
+        {
+          "when": {
+            "rarity": "Rare",
+            "open": {
+              "gt": 0
+            }
+          },
+          "step": 4,
+          "use": "Exalted Orb",
+          "say": "Use an Exalted Orb. About {open} more Modifiers can still be added.",
+          "detail": "Copy with Ctrl+Alt+C instead of Ctrl+C and I can tell Prefix Modifiers from Suffix Modifiers."
+        },
+        {
+          "when": {
+            "rarity": "Rare"
+          },
+          "step": 5,
+          "status": "done",
+          "say": "Every Modifier slot is used. This one is finished.",
+          "detail": "If one Modifier is a dud, see the 'Swap one bad Modifier' recipe."
+        }
+      ]
+    },
+    {
+      "id": "essence",
+      "name": "Essence opener",
+      "blurb": "Start from a Modifier you chose instead of one you rolled.",
+      "needs": [
+        "Orb of Transmutation",
+        "A Lesser Essence, Essence or Greater Essence",
+        "Exalted Orb"
+      ],
+      "steps": [
+        "Make it Magic",
+        "Use the Essence",
+        "Fill the empty Modifiers",
+        "Finished"
+      ],
+      "rules": [
+        {
+          "when": {
+            "isEquipment": false
+          },
+          "status": "stop",
+          "say": "I coach on equipment only: Weapons, Armour and Jewellery."
+        },
+        {
+          "when": {
+            "unidentified": true
+          },
+          "status": "stop",
+          "say": "Identify it first, then copy it again."
+        },
+        {
+          "when": {
+            "corrupted": true
+          },
+          "status": "stop",
+          "say": "It's Corrupted. Corrupted items cannot be modified again."
+        },
+        {
+          "when": {
+            "mirrored": true
+          },
+          "status": "stop",
+          "say": "Mirrored items cannot be modified."
+        },
+        {
+          "when": {
+            "rarity": "Unique"
+          },
+          "status": "stop",
+          "say": "Unique items don't take this recipe."
+        },
+        {
+          "when": {
+            "rarity": "Normal"
+          },
+          "step": 0,
+          "use": "Orb of Transmutation",
+          "say": "A Lesser Essence, Essence or Greater Essence goes on a Magic item, so start with an Orb of Transmutation.",
+          "detail": "The Modifier it rolls matters less here; the Essence brings the one you want."
+        },
+        {
+          "when": {
+            "rarity": "Magic"
+          },
+          "step": 1,
+          "use": "Essence",
+          "say": "Use your Essence now. It upgrades the Magic item to Rare with the Essence's guaranteed Modifier.",
+          "detail": "That is how a Lesser Essence, Essence and Greater Essence behave. A Perfect Essence works differently and goes on an item that is already Rare, so read its description before using one."
+        },
+        {
+          "when": {
+            "rarity": "Rare",
+            "open": {
+              "gt": 0
+            },
+            "advanced": true
+          },
+          "step": 2,
+          "use": "Exalted Orb",
+          "say": "Use an Exalted Orb. Empty Modifiers: {openPrefixes} Prefix, {openSuffixes} Suffix.",
+          "detail": "To choose the side, have an active Omen of Sinistral Exaltation (Prefix) or Omen of Dextral Exaltation (Suffix) in your inventory when you use the Exalted Orb."
+        },
+        {
+          "when": {
+            "rarity": "Rare",
+            "open": {
+              "gt": 0
+            }
+          },
+          "step": 2,
+          "use": "Exalted Orb",
+          "say": "Use an Exalted Orb. About {open} more Modifiers can still be added.",
+          "detail": "Copy with Ctrl+Alt+C instead of Ctrl+C and I can tell Prefix Modifiers from Suffix Modifiers."
+        },
+        {
+          "when": {
+            "rarity": "Rare"
+          },
+          "step": 3,
+          "status": "done",
+          "say": "Every Modifier slot is used. This one is finished."
+        }
+      ]
+    },
+    {
+      "id": "fill",
+      "name": "Finish a Rare",
+      "blurb": "You found a Rare item with room left. See exactly which Modifiers are empty before spending.",
+      "needs": [
+        "Exalted Orb",
+        "Omen of Sinistral Exaltation or Omen of Dextral Exaltation (optional)"
+      ],
+      "steps": [
+        "Read the empty Modifiers",
+        "Add Modifiers",
+        "Finished"
+      ],
+      "rules": [
+        {
+          "when": {
+            "isEquipment": false
+          },
+          "status": "stop",
+          "say": "I coach on equipment only: Weapons, Armour and Jewellery."
+        },
+        {
+          "when": {
+            "corrupted": true
+          },
+          "status": "stop",
+          "say": "It's Corrupted. Corrupted items cannot be modified again."
+        },
+        {
+          "when": {
+            "mirrored": true
+          },
+          "status": "stop",
+          "say": "Mirrored items cannot be modified."
+        },
+        {
+          "when": {
+            "rarity": {
+              "ne": "Rare"
+            }
+          },
+          "status": "stop",
+          "say": "This recipe starts from a Rare item."
+        },
+        {
+          "when": {
+            "advanced": false
+          },
+          "step": 0,
+          "status": "info",
+          "say": "Copy it again with Ctrl+Alt+C. That tells me which Prefix and Suffix Modifiers are empty."
+        },
+        {
+          "when": {
+            "open": 0
+          },
+          "step": 2,
+          "status": "done",
+          "say": "Every Modifier slot is used. Nothing more to add."
+        },
+        {
+          "when": {
+            "openPrefixes": {
+              "gt": 0
+            },
+            "openSuffixes": 0
+          },
+          "step": 1,
+          "use": "Exalted Orb",
+          "say": "Only Prefix Modifiers are empty ({openPrefixes}). An Exalted Orb can only add a Prefix Modifier now."
+        },
+        {
+          "when": {
+            "openSuffixes": {
+              "gt": 0
+            },
+            "openPrefixes": 0
+          },
+          "step": 1,
+          "use": "Exalted Orb",
+          "say": "Only Suffix Modifiers are empty ({openSuffixes}). An Exalted Orb can only add a Suffix Modifier now."
+        },
+        {
+          "when": {
+            "open": {
+              "gt": 0
+            }
+          },
+          "step": 1,
+          "use": "Exalted Orb",
+          "say": "Both sides have room: {openPrefixes} Prefix, {openSuffixes} Suffix. An Exalted Orb on its own picks either.",
+          "detail": "To choose the side, have an active Omen of Sinistral Exaltation (Prefix) or Omen of Dextral Exaltation (Suffix) in your inventory when you use the Exalted Orb."
+        }
+      ]
+    },
+    {
+      "id": "swap",
+      "name": "Swap one bad Modifier",
+      "blurb": "A Chaos Orb trades one Modifier for another. Know the odds first.",
+      "needs": [
+        "Chaos Orb",
+        "Omen of Whittling (optional)"
+      ],
+      "steps": [
+        "Weigh the risk",
+        "Swap a Modifier"
+      ],
+      "rules": [
+        {
+          "when": {
+            "isEquipment": false
+          },
+          "status": "stop",
+          "say": "I coach on equipment only: Weapons, Armour and Jewellery."
+        },
+        {
+          "when": {
+            "corrupted": true
+          },
+          "status": "stop",
+          "say": "It's Corrupted. Corrupted items cannot be modified again."
+        },
+        {
+          "when": {
+            "mirrored": true
+          },
+          "status": "stop",
+          "say": "Mirrored items cannot be modified."
+        },
+        {
+          "when": {
+            "rarity": {
+              "ne": "Rare"
+            }
+          },
+          "status": "stop",
+          "say": "Chaos Orbs work on Rare items. This one isn't Rare."
+        },
+        {
+          "when": {
+            "hasWeights": true,
+            "unwanted": 0
+          },
+          "step": 0,
+          "status": "done",
+          "say": "Every Modifier here suits your build. Leave it alone."
+        },
+        {
+          "when": {
+            "hasWeights": true
+          },
+          "step": 1,
+          "status": "decide",
+          "use": "Chaos Orb",
+          "say": "A Chaos Orb removes one random Modifier and adds a new one. {unwanted} of {mods} Modifiers here are no use to you, so there is a {badOdds}% chance it takes a bad one.",
+          "detail": "With an active Omen of Whittling in your inventory, the Chaos Orb removes the lowest-level Modifier instead of a random one. Copy the item again afterwards and I'll re-check it."
+        },
+        {
+          "when": {},
+          "step": 1,
+          "status": "decide",
+          "use": "Chaos Orb",
+          "say": "A Chaos Orb removes one random Modifier and adds a new one.",
+          "detail": "Import your build in the Gear checker and I can tell you the odds of it removing a Modifier you want."
+        }
+      ]
+    }
+  ]
+}

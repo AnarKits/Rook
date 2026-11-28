@@ -1,0 +1,9 @@
+{
+  "about": "A dated reading of what Divine Orbs and Chaos Orbs were worth in Exalted Orbs, offered as a starting point so priced listings can be put on the graph before you have set rates yourself. Rook never applies it on his own: you press a button to take it, and you can change the numbers afterwards. Rates move every day and start again with each league, so treat this as old news and check the Currency Exchange in game. To update it, change the three values below.",
+  "asOf": "2026-11-11",
+  "league": "Forbidden Rites",
+  "rates": {
+    "divine": 669,
+    "chaos": 67
+  }
+}

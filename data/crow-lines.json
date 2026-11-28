@@ -1,0 +1,194 @@
+{
+  "about": "Everything Rook says, grouped by occasion, in two tones. Add, cut or rewrite freely. Placeholders in {braces} are filled in by the app: {gain} {slot} {zone} {what} {reward} {tier} {level} {diff} {n} {price} {who} {rank} {unlock} {shiny} {errand}. Game terms keep the game's own capitals: Life Flask, Resistances, Exalted Orb.",
+  "grim": {
+    "greeting": [
+      "I'm Rook. I watch, I judge, and now and then I'm useful. Show me an item: hover it and press {copy}."
+    ],
+    "upgrade": [
+      "Now that one I'd steal. {gain} better than your {slot}.",
+      "Put it on. {gain} over what's on your {slot}.",
+      "Something shiny that isn't junk, at last. {gain} up on your {slot}."
+    ],
+    "sidegrade": [
+      "Six of one. Barely different from your {slot}.",
+      "A trade, not a gain. Your call."
+    ],
+    "downgrade": [
+      "Leave it for the next fool.",
+      "Even I wouldn't carry that off.",
+      "Worse than your {slot}. Walk on."
+    ],
+    "nobuild": [
+      "I can't judge gear I've never seen you wear. Tell me about your character in the Gear checker first."
+    ],
+    "unseen": [
+      "Is that what's on your {slot}? Say so, and I'll know what to beat."
+    ],
+    "death": [
+      "I'll pretend I was looking elsewhere.",
+      "The ground keeps winning. Curious.",
+      "That's {n} this session. I'm keeping count so you don't have to.",
+      "Lie there a moment. Think about what you did.",
+      "Good news: the monsters are well fed."
+    ],
+    "underLevel": [
+      "You're {diff} levels short for this place. They will notice."
+    ],
+    "overLevel": [
+      "You've outgrown this place by {diff} levels. The experience here is scraps."
+    ],
+    "zoneReward": [
+      "Here: {what}. It's worth {reward}."
+    ],
+    "flask": [
+      "Still sipping from that thimble? {tier} Life and Mana Flasks are yours to use at level {level}.",
+      "Level {level}. {tier} Life Flasks exist now. Yours is an antique."
+    ],
+    "rewardDone": [
+      "{reward}. One fewer thing to regret later."
+    ],
+    "craftDone": [
+      "Done. Try not to ruin the next one."
+    ],
+    "deal": [
+      "Found one for your {slot}. {gain} better for {price}. I've seen worse bargains."
+    ],
+    "dealEmpty": [
+      "Your {slot} is bare. {price} fills it. Hard to lose on that."
+    ],
+    "noDealsEmpty": [
+      "Nothing listed for your empty {slot}. Try a vendor: the market's thin down here."
+    ],
+    "noDeals": [
+      "Nothing listed beats your {slot} at that price. Either you dress well or the market's bare."
+    ],
+    "hush": [
+      "Fine. Beak shut."
+    ],
+    "petted": [
+      "Hm. Acceptable.",
+      "Mind the feathers.",
+      "I'll allow it."
+    ],
+    "buildOffer": [
+      "That's a Path of Building code on your clipboard. {who}. Shall I read it?"
+    ],
+    "guidePiece": [
+      "Level {level}. The guide's {name} fits you now. Go and get it.",
+      "You're level {level}: high enough for the guide's {name}."
+    ],
+    "guideKey": [
+      "Level {level}. {name} fits you now, and the guide's build runs on it. That one first."
+    ],
+    "buildOfferGuide": [
+      "A build code on your clipboard: {who}. Somebody else's, or yours?"
+    ],
+    "passedRewards": [
+      "You walked past {count} in {act}. They're still there."
+    ],
+    "guideLinkOffer": [
+      "A build link on your clipboard. Shall I fetch it as your guide?"
+    ],
+    "guideClosed": [
+      "A {site} link. Their builds are theirs to serve, not mine to fetch. Copy the build's code there and I'll read that."
+    ],
+    "guideNoContact": [
+      "A {site} link. They ask every tool to leave a name and a way to reach it, and I've been given none. Copy the build's code and I'll read that."
+    ],
+    "switchDue": [
+      "Level {level}. The build you planned to switch to takes over from level {from}. See what it still lacks before you jump.",
+      "You're level {level}, and the next build was set for level {from}. Check its pieces, then decide."
+    ]
+  },
+  "gentle": {
+    "greeting": [
+      "Hello, I'm Rook. Hover an item in game and press {copy}, and I'll tell you if it's worth wearing."
+    ],
+    "upgrade": [
+      "This is an upgrade for your {slot}: {gain} better.",
+      "Nice find. {gain} better than your current {slot}."
+    ],
+    "sidegrade": [
+      "About the same as your current {slot}."
+    ],
+    "downgrade": [
+      "Your current {slot} is better. You can leave this one."
+    ],
+    "nobuild": [
+      "Tell me about your character in the Gear checker and I can compare items for you."
+    ],
+    "unseen": [
+      "I haven't seen your {slot} yet. If you're wearing this, tell me on the Compare tab."
+    ],
+    "death": [
+      "That one hurt. Take a breath.",
+      "It happens. Worth a look at your Resistances before going back in.",
+      "Death {n} this session. You'll get them next time."
+    ],
+    "underLevel": [
+      "Careful: you're {diff} levels under this area."
+    ],
+    "overLevel": [
+      "You're {diff} levels over this area, so experience is reduced. Time to move on."
+    ],
+    "zoneReward": [
+      "Here: {what}, for {reward}."
+    ],
+    "flask": [
+      "You can use {tier} Life and Mana Flasks from level {level}. Worth checking a vendor."
+    ],
+    "rewardDone": [
+      "Got it: {reward}."
+    ],
+    "craftDone": [
+      "Finished. Nicely done."
+    ],
+    "deal": [
+      "Best deal for your {slot}: {gain} better for {price}."
+    ],
+    "dealEmpty": [
+      "Your {slot} slot is empty. Something to wear there costs {price}."
+    ],
+    "noDealsEmpty": [
+      "Nothing is listed for your empty {slot} slot at that price. A vendor in town may have one."
+    ],
+    "noDeals": [
+      "No upgrades for your {slot} within that budget right now."
+    ],
+    "hush": [
+      "I'll stay quiet."
+    ],
+    "petted": [
+      "That's nice. Thank you.",
+      "Happy to be here."
+    ],
+    "buildOffer": [
+      "That looks like a Path of Building code ({who}). Want me to import it?"
+    ],
+    "guidePiece": [
+      "Level {level}: you can wear the guide's {name} now."
+    ],
+    "guideKey": [
+      "Level {level}: you can wear {name} now. The guide's build relies on it."
+    ],
+    "buildOfferGuide": [
+      "That looks like a build code ({who}). Compare it with yours, or is it your own build?"
+    ],
+    "passedRewards": [
+      "You passed {count} in {act}. You can still go back for them."
+    ],
+    "guideLinkOffer": [
+      "That's a build link. Want me to fetch it and use it as your guide?"
+    ],
+    "guideClosed": [
+      "That's a {site} link. {site} asks tools not to fetch its builds, so I won't. Copy the build's Path of Building code there and I'll read it."
+    ],
+    "guideNoContact": [
+      "That's a {site} link. {site} asks every tool for a contact, and this copy of Rook has none set, so I won't fetch it. Copy the build's Path of Building code and I'll read it."
+    ],
+    "switchDue": [
+      "You're level {level}, and your next build is planned from level {from}. Have a look at which of its pieces you have before switching.",
+      "Level {level}: your next build, planned from level {from}, can take over. The Guide tab shows what it still needs."
+    ]
+  }
+}

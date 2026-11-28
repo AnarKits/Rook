@@ -1,0 +1,462 @@
+{
+  "about": "Leveling buddy data. Zones are keyed by the area id the game writes to Client.txt (Generating level N area \"G1_2\"). Each reward is something permanent that is easy to walk past. 'match' is text to look for in the game's own reward line in the log, so rewards tick themselves off. Written for the early-access campaign (Acts 1 to 4 plus the three interludes) as of patch 0.5.5. Version 1.0 adds Acts 5 and 6, so expect to update this file then.",
+  "asOf": "0.5.5 (early access)",
+  "flasks": [
+    {
+      "level": 1,
+      "name": "Lesser"
+    },
+    {
+      "level": 4,
+      "name": "Medium"
+    },
+    {
+      "level": 10,
+      "name": "Greater"
+    },
+    {
+      "level": 16,
+      "name": "Grand"
+    },
+    {
+      "level": 23,
+      "name": "Giant"
+    },
+    {
+      "level": 30,
+      "name": "Colossal"
+    },
+    {
+      "level": 40,
+      "name": "Gargantuan"
+    },
+    {
+      "level": 50,
+      "name": "Transcendent"
+    },
+    {
+      "level": 60,
+      "name": "Ultimate"
+    }
+  ],
+  "acts": {
+    "act1": "Act 1",
+    "act2": "Act 2",
+    "act3": "Act 3",
+    "act4": "Act 4",
+    "interlude1": "Interlude 1",
+    "interlude2": "Interlude 2",
+    "interlude3": "Interlude 3"
+  },
+  "zones": {
+    "G1_2": {
+      "name": "Clearfell",
+      "rewards": [
+        {
+          "id": "a1-beira",
+          "what": "Defeat Beira of the Rotten Pack",
+          "reward": "+10% to Cold Resistance",
+          "match": [
+            "Cold Resistance"
+          ]
+        }
+      ]
+    },
+    "G1_11": {
+      "name": "Hunting Grounds",
+      "rewards": [
+        {
+          "id": "a1-crowbell",
+          "what": "Defeat the Crowbell",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "G1_12": {
+      "name": "Freythorn",
+      "rewards": [
+        {
+          "id": "a1-king-mists",
+          "what": "Defeat the King in the Mists",
+          "reward": "+30 to Spirit",
+          "match": [
+            "Spirit"
+          ]
+        }
+      ]
+    },
+    "G1_13_1": {
+      "name": "Ogham Farmlands",
+      "rewards": [
+        {
+          "id": "a1-lute",
+          "what": "Find Una's Lute and bring it to Una in town",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ],
+          "turnIn": "G1_town"
+        }
+      ]
+    },
+    "G1_15": {
+      "name": "Ogham Manor",
+      "rewards": [
+        {
+          "id": "a1-candlemass",
+          "what": "Defeat Candlemass, the Living Rite",
+          "reward": "+20 to maximum Life",
+          "match": [
+            "maximum Life"
+          ]
+        }
+      ]
+    },
+    "G2_4_1": {
+      "name": "Keth",
+      "rewards": [
+        {
+          "id": "a2-kabala",
+          "what": "Defeat Kabala, Constrictor Queen",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "G2_6": {
+      "name": "Valley of the Titans",
+      "rewards": [
+        {
+          "id": "a2-relics",
+          "what": "Place the clan relics on the altar",
+          "reward": "A Charm bonus of your choice and an extra Charm slot",
+          "match": [
+            "Charm"
+          ]
+        }
+      ]
+    },
+    "G2_8": {
+      "name": "Deshar",
+      "rewards": [
+        {
+          "id": "a2-letter",
+          "what": "Find the Final Letter and bring it to Shambrin in town",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ],
+          "turnIn": "G2_town"
+        }
+      ]
+    },
+    "G2_9_2": {
+      "name": "The Spires of Deshar",
+      "rewards": [
+        {
+          "id": "a2-sisters",
+          "what": "Use the Sisters of Garukhan shrine",
+          "reward": "+10% to Lightning Resistance",
+          "match": [
+            "Lightning Resistance"
+          ]
+        }
+      ]
+    },
+    "G3_3": {
+      "name": "Jungle Ruins",
+      "rewards": [
+        {
+          "id": "a3-silverfist",
+          "what": "Defeat Mighty Silverfist",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "G3_4": {
+      "name": "The Venom Crypts",
+      "rewards": [
+        {
+          "id": "a3-venom",
+          "what": "Find the Venom Vial and bring it to Servi in town",
+          "reward": "Your choice: Stun Threshold, Elemental Ailment Threshold or Mana Regeneration Rate",
+          "match": [
+            "Stun Threshold",
+            "Ailment Threshold",
+            "Mana Regeneration"
+          ],
+          "turnIn": "G3_town"
+        }
+      ]
+    },
+    "G3_7": {
+      "name": "The Azak Bog",
+      "rewards": [
+        {
+          "id": "a3-ignagduk",
+          "what": "Defeat Ignagduk, the Bog Witch",
+          "reward": "+30 to Spirit",
+          "match": [
+            "Spirit"
+          ]
+        }
+      ]
+    },
+    "G3_6_1": {
+      "name": "Jiquani's Machinarium",
+      "rewards": [
+        {
+          "id": "a3-blackjaw",
+          "what": "Defeat Blackjaw, the Remnant",
+          "reward": "+10% to Fire Resistance",
+          "match": [
+            "Fire Resistance"
+          ]
+        }
+      ]
+    },
+    "G3_16": {
+      "name": "Aggorat",
+      "rewards": [
+        {
+          "id": "a3-heart",
+          "what": "Place a Sacrificial Heart on the altar",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "G4_5_1": {
+      "name": "Abandoned Prison",
+      "rewards": [
+        {
+          "id": "a4-justice",
+          "what": "Ask the Goddess of Justice for her bonus",
+          "reward": "Your choice: Life Recovery from Flasks or Mana Recovery from Flasks",
+          "match": [
+            "Recovery from Flasks",
+            "Flask"
+          ]
+        }
+      ]
+    },
+    "G4_4_1": {
+      "name": "Eye of Hinekora",
+      "rewards": [
+        {
+          "id": "a4-silent-hall",
+          "what": "Pay your respects in the Silent Hall",
+          "reward": "5% increased maximum Mana",
+          "match": [
+            "maximum Mana"
+          ]
+        }
+      ]
+    },
+    "G4_4_2": {
+      "name": "Halls of the Dead",
+      "rewards": [
+        {
+          "id": "a4-tattoo",
+          "what": "Complete the trial and take the tattoo",
+          "reward": "A tattoo of your choice (an Attribute or a Resistance)",
+          "match": [
+            "Strength",
+            "Dexterity",
+            "Intelligence"
+          ]
+        }
+      ]
+    },
+    "G4_1_1": {
+      "name": "Isle of Kin",
+      "rewards": [
+        {
+          "id": "a4-blind-beast",
+          "what": "Defeat the Blind Beast",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "G4_4_3": {
+      "name": "Trial of the Ancestors",
+      "rewards": [
+        {
+          "id": "a4-ancestors",
+          "what": "Complete the trial, then speak to Hinekora",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "G4_11_1a": {
+      "name": "Ngakanu",
+      "rewards": [
+        {
+          "id": "a4-shark-fin",
+          "what": "Find a use for the Shark Fin",
+          "reward": "A defence bonus of your choice",
+          "match": [
+            "Armour",
+            "Evasion",
+            "Energy Shield",
+            "Deflect"
+          ]
+        }
+      ]
+    },
+    "G4_11_1b": {
+      "name": "Ngakanu",
+      "rewards": [
+        {
+          "id": "a4-shark-fin",
+          "what": "Find a use for the Shark Fin",
+          "reward": "A defence bonus of your choice",
+          "match": [
+            "Armour",
+            "Evasion",
+            "Energy Shield",
+            "Deflect"
+          ]
+        }
+      ]
+    },
+    "P1_5": {
+      "name": "Wolvenhold",
+      "rewards": [
+        {
+          "id": "i1-oswin",
+          "what": "Defeat Oswin, the Dread Warden",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "P2_Town": {
+      "name": "The Khari Bazaar",
+      "rewards": [
+        {
+          "id": "i2-risu",
+          "what": "Finish the 'Clearing the Way' quest and talk to Risu",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "P2_1": {
+      "name": "The Khari Crossing",
+      "rewards": [
+        {
+          "id": "i2-molten",
+          "what": "Claim the Molten One's Gift",
+          "reward": "5% increased maximum Life",
+          "match": [
+            "maximum Life"
+          ]
+        }
+      ]
+    },
+    "P2_6": {
+      "name": "Qimah",
+      "rewards": [
+        {
+          "id": "i2-qimah",
+          "what": "Pick one of the seven bonuses (you can come back and change it)",
+          "reward": "A bonus of your choice",
+          "match": []
+        }
+      ]
+    },
+    "P3_Town": {
+      "name": "The Glade",
+      "rewards": [
+        {
+          "id": "i3-siege",
+          "what": "Finish the 'Siege of Oriath' quest, which closes the interlude",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    },
+    "P3_2": {
+      "name": "Kriar Village",
+      "rewards": [
+        {
+          "id": "i3-lythara",
+          "what": "Defeat Lythara",
+          "reward": "+40 to Spirit",
+          "match": [
+            "Spirit"
+          ]
+        }
+      ]
+    },
+    "P3_4": {
+      "name": "Howling Caves",
+      "rewards": [
+        {
+          "id": "i3-yeti",
+          "what": "Defeat the Yeti",
+          "reward": "2 Weapon Set Passive Skill Points",
+          "match": [
+            "Weapon Set Passive"
+          ]
+        }
+      ]
+    }
+  },
+  "stagesAbout": "Parts of the campaign with the level a character is around at the end of each. Used to group a build guide's pieces into breakpoints. Approximate, for patch 0.5.5; edit freely, and recheck at 1.0.",
+  "stages": [
+    {
+      "id": "act1",
+      "name": "By the end of Act 1",
+      "level": 16
+    },
+    {
+      "id": "act2",
+      "name": "By the end of Act 2",
+      "level": 32
+    },
+    {
+      "id": "act3",
+      "name": "By the end of Act 3",
+      "level": 45
+    },
+    {
+      "id": "act4",
+      "name": "By the end of Act 4",
+      "level": 54
+    },
+    {
+      "id": "interludes",
+      "name": "By the end of the Interludes",
+      "level": 65
+    },
+    {
+      "id": "endgame",
+      "name": "In the endgame",
+      "level": 100
+    }
+  ]
+}

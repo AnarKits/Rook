@@ -1,0 +1,111 @@
+{
+  "about": "The floor checklist: what a character should have at each part of the campaign, whatever the build. 'resist' is the least Fire, Cold and Lightning Resistance (percent); 'life' the least Life (Life plus Energy Shield for a build with more Energy Shield than Life); 'weaponLag' how many levels the weapon's level requirement may sit below the character's level; 'moveSpeed' the least Movement Speed on boots (percent, 0 for none asked). A fifth line, 'slots', fails while a slot the character could use is empty. 'order' is the order the lines are checked in: the first that fails is the next step. These numbers are estimates written for patch 0.5.5, to be tuned by play. Acts 5 and 6 arrive with 1.0 and have no row yet: a part of the campaign with no row is judged by the character's level against data/leveling.json's stages. Movement speed targets follow when each amount can first be found on boots (10% from the start, 15% from item level 16, 20% from 33, 25% from 46, by 2026 levelling guides, not official figures). 'penalty' is the Fire, Cold and Lightning Resistance the game has taken away by each part of the campaign, as Path of Building's own setting lists it; 'penaltySteps' are the further steps after the acts, by level (from player accounts, not official figures). 'pobDefaultPenalty' is what Path of Building subtracts when its setting is left alone. 'damage' is how many Modifiers that add damage a build should have on its weapon (attack), or on its weapon and off hand together (spell, minion), by each part: estimates, to be tuned by play.",
+  "asOf": "0.5.5 (early access), estimates",
+  "order": [
+    "slots",
+    "resists",
+    "life",
+    "weapon",
+    "damage",
+    "boots"
+  ],
+  "targets": {
+    "act1": {
+      "resist": 30,
+      "life": 400,
+      "weaponLag": 8,
+      "moveSpeed": 10
+    },
+    "act2": {
+      "resist": 50,
+      "life": 800,
+      "weaponLag": 8,
+      "moveSpeed": 15
+    },
+    "act3": {
+      "resist": 75,
+      "life": 1200,
+      "weaponLag": 10,
+      "moveSpeed": 20
+    },
+    "act4": {
+      "resist": 75,
+      "life": 1600,
+      "weaponLag": 10,
+      "moveSpeed": 25
+    },
+    "interludes": {
+      "resist": 75,
+      "life": 2000,
+      "weaponLag": 10,
+      "moveSpeed": 25
+    },
+    "endgame": {
+      "resist": 75,
+      "life": 2500,
+      "weaponLag": 12,
+      "moveSpeed": 25
+    }
+  },
+  "penalty": {
+    "act1": 0,
+    "act2": -10,
+    "act3": -20,
+    "act4": -30,
+    "interludes": -30,
+    "endgame": -60
+  },
+  "penaltySteps": [
+    {
+      "level": 54,
+      "penalty": -40
+    },
+    {
+      "level": 60,
+      "penalty": -50
+    },
+    {
+      "level": 65,
+      "penalty": -60
+    }
+  ],
+  "pobDefaultPenalty": -60,
+  "damage": {
+    "attack": {
+      "act1": 1,
+      "act2": 1,
+      "act3": 2,
+      "act4": 2,
+      "interludes": 3,
+      "endgame": 3
+    },
+    "spell": {
+      "act1": 0,
+      "act2": 1,
+      "act3": 1,
+      "act4": 2,
+      "interludes": 2,
+      "endgame": 3
+    },
+    "minion": {
+      "act1": 0,
+      "act2": 1,
+      "act3": 1,
+      "act4": 2,
+      "interludes": 2,
+      "endgame": 3
+    }
+  },
+  "checkup": {
+    "about": "The full check-up: what Path of Building's own totals say a build still needs, beyond the floor checklist. 'hitChance' is the least chance to hit an attack build should have (percent). 'chaos' is the least Chaos Resistance by part of the campaign (null: not asked for yet). Both are estimates, to be tuned by play. The other lines are exact readings: an attribute under what gear and gems require, more Spirit reserved than there is, a main skill that costs more Mana than is left, gear in the build the character cannot wear yet.",
+    "hitChance": 90,
+    "chaos": {
+      "act1": null,
+      "act2": null,
+      "act3": null,
+      "act4": null,
+      "interludes": 0,
+      "endgame": 0
+    }
+  }
+}

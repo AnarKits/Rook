@@ -1,0 +1,188 @@
+{
+  "about": "Starting stat weights for the gear checker. One point is roughly worth one point of maximum Life. These are opinions to start from, not maths: change them in the gear checker, or edit this file. Keys beginning with @ are read from the item as a whole rather than from one Modifier: its Armour, Evasion Rating, Energy Shield, Physical DPS and Elemental DPS, and how many empty Prefix or Suffix Modifiers it has left to craft on. 'links' are stats that move together when you change one of them, until you unlink them. 'typical' is a rough size for one good roll of a stat. It is only used to decide which stats matter most when a trade search has room for just a few of them: weight times typical roll, so that a stat worth 60 per point but rolled in ones and twos does not crowd out Life.",
+  "fromBuild": {
+    "about": "How the starting weights are sharpened from Path of Building's own totals for the build, when its file carries them (HitChance, CritChance, Armour, Evasion). accuracy: at 'sureAt' percent to hit or more, Accuracy is multiplied by 'sure'; under 'wildBelow', by 'wild'. crit: under 'rareBelow' percent Critical Hit chance, Critical Damage Bonus is multiplied by 'rare'; at 'oftenAt' or more, by 'often'. defences: when the smaller of Armour and Evasion Rating is under 'share' of the larger (and the larger is at least 'atLeast'), the smaller one's weight is multiplied by 'other'. Opinions, to be tuned by play.",
+    "accuracy": { "sureAt": 97, "sure": 0.25, "wildBelow": 88, "wild": 2 },
+    "crit": { "rareBelow": 12, "rare": 0.4, "oftenAt": 35, "often": 1.5 },
+    "defences": { "share": 0.1, "atLeast": 200, "other": 0.25 }
+  },
+  "base": {
+    "# to maximum life": 1,
+    "#% to fire resistance": 2,
+    "#% to cold resistance": 2,
+    "#% to lightning resistance": 2,
+    "#% to chaos resistance": 1.5,
+    "# to maximum energy shield": 0.4,
+    "# to maximum mana": 0.15,
+    "# to spirit": 1.5,
+    "#% increased movement speed": 8,
+    "# to strength": 0.3,
+    "# to dexterity": 0.3,
+    "# to intelligence": 0.3,
+    "#% increased rarity of items found": 0,
+    "@armour": 0.04,
+    "@evasion": 0.04,
+    "@energyShield": 0.4,
+    "@openPrefix": 0,
+    "@openSuffix": 0
+  },
+  "links": [
+    {
+      "id": "elemental",
+      "label": "Elemental Resistances",
+      "keys": [
+        "#% to fire resistance",
+        "#% to cold resistance",
+        "#% to lightning resistance"
+      ]
+    },
+    {
+      "id": "attributes",
+      "label": "Attributes",
+      "keys": [
+        "# to strength",
+        "# to dexterity",
+        "# to intelligence"
+      ]
+    },
+    {
+      "id": "added-attack",
+      "label": "Added Elemental Damage to Attacks",
+      "keys": [
+        "adds # to # fire damage to attacks",
+        "adds # to # cold damage to attacks",
+        "adds # to # lightning damage to attacks"
+      ]
+    },
+    {
+      "id": "spell-levels",
+      "label": "Level of Elemental Spell Skills",
+      "keys": [
+        "# to level of all fire spell skills",
+        "# to level of all cold spell skills",
+        "# to level of all lightning spell skills"
+      ]
+    }
+  ],
+  "typical": {
+    "# to maximum life": 70,
+    "# to maximum mana": 60,
+    "# to maximum energy shield": 45,
+    "# to spirit": 30,
+    "#% to fire resistance": 28,
+    "#% to cold resistance": 28,
+    "#% to lightning resistance": 28,
+    "#% to chaos resistance": 17,
+    "# to strength": 18,
+    "# to dexterity": 18,
+    "# to intelligence": 18,
+    "#% increased movement speed": 25,
+    "#% increased rarity of items found": 14,
+    "adds # to # physical damage": 20,
+    "#% increased physical damage": 70,
+    "adds # to # fire damage": 25,
+    "adds # to # cold damage": 22,
+    "adds # to # lightning damage": 30,
+    "#% increased attack speed": 12,
+    "# to level of all melee skills": 2,
+    "# to level of all projectile skills": 2,
+    "# to accuracy rating": 150,
+    "#% to critical hit chance": 3,
+    "#% increased critical hit chance": 22,
+    "#% increased critical damage bonus": 22,
+    "adds # to # physical damage to attacks": 10,
+    "adds # to # fire damage to attacks": 12,
+    "adds # to # cold damage to attacks": 11,
+    "adds # to # lightning damage to attacks": 14,
+    "#% increased elemental damage with attacks": 22,
+    "#% increased spell damage": 55,
+    "# to level of all spell skills": 2,
+    "# to level of all fire spell skills": 2,
+    "# to level of all cold spell skills": 2,
+    "# to level of all lightning spell skills": 2,
+    "# to level of all chaos spell skills": 2,
+    "# to level of all physical spell skills": 2,
+    "#% increased cast speed": 14,
+    "gain #% of damage as extra fire damage": 20,
+    "gain #% of damage as extra cold damage": 20,
+    "gain #% of damage as extra lightning damage": 20,
+    "#% increased critical hit chance for spells": 30,
+    "#% increased critical spell damage bonus": 25,
+    "#% increased fire damage": 45,
+    "#% increased cold damage": 45,
+    "#% increased lightning damage": 45,
+    "#% increased chaos damage": 45,
+    "#% increased mana regeneration rate": 30,
+    "# to level of all minion skills": 2,
+    "minions deal #% increased damage": 50,
+    "minions have #% increased maximum life": 30,
+    "#% increased spirit": 30,
+    "allies in your presence deal #% increased damage": 40,
+    "@openPrefix": 1,
+    "@openSuffix": 1
+  },
+  "styles": {
+    "attack": {
+      "label": "Attacks (Bows, Crossbows, Quarterstaves, Spears, Maces)",
+      "weights": {
+        "@pdps": 3,
+        "@edps": 3,
+        "adds # to # physical damage": 4,
+        "#% increased physical damage": 1.5,
+        "adds # to # fire damage": 2.5,
+        "adds # to # cold damage": 2.5,
+        "adds # to # lightning damage": 2.5,
+        "#% increased attack speed": 8,
+        "# to level of all melee skills": 60,
+        "# to level of all projectile skills": 60,
+        "# to accuracy rating": 0.08,
+        "#% to critical hit chance": 25,
+        "#% increased critical hit chance": 0.8,
+        "#% increased critical damage bonus": 1.2,
+        "adds # to # physical damage to attacks": 3,
+        "adds # to # fire damage to attacks": 2,
+        "adds # to # cold damage to attacks": 2,
+        "adds # to # lightning damage to attacks": 2,
+        "#% increased elemental damage with attacks": 1.2
+      },
+      "short": "Attacks"
+    },
+    "spell": {
+      "label": "Spells (Wands, Staves, Foci)",
+      "weights": {
+        "#% increased spell damage": 1.5,
+        "# to level of all spell skills": 60,
+        "# to level of all fire spell skills": 50,
+        "# to level of all cold spell skills": 50,
+        "# to level of all lightning spell skills": 50,
+        "# to level of all chaos spell skills": 50,
+        "# to level of all physical spell skills": 50,
+        "#% increased cast speed": 6,
+        "gain #% of damage as extra fire damage": 3,
+        "gain #% of damage as extra cold damage": 3,
+        "gain #% of damage as extra lightning damage": 3,
+        "#% increased critical hit chance for spells": 0.8,
+        "#% increased critical spell damage bonus": 1,
+        "#% increased fire damage": 1.2,
+        "#% increased cold damage": 1.2,
+        "#% increased lightning damage": 1.2,
+        "#% increased chaos damage": 1.2,
+        "# to maximum mana": 0.3,
+        "#% increased mana regeneration rate": 0.4
+      },
+      "short": "Spells"
+    },
+    "minion": {
+      "label": "Minions (Sceptres)",
+      "weights": {
+        "# to level of all minion skills": 70,
+        "minions deal #% increased damage": 1.5,
+        "minions have #% increased maximum life": 0.5,
+        "# to spirit": 3,
+        "#% increased spirit": 4,
+        "allies in your presence deal #% increased damage": 1.5
+      },
+      "short": "Minions"
+    }
+  }
+}

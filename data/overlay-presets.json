@@ -1,0 +1,59 @@
+{
+  "about": "Presets for how much of Rook is shown. Each is a name, who it is for, and the settings it sets: 'alerts' (answers: a line of text only for replies to what you did, everything else a mark; line: every note as a line of text; mark: marks only), 'tidy', and the 'show' switches. Add or change a preset here; no code changes. A player who alters any of these settings by hand is on 'Custom'.",
+  "presets": [
+    {
+      "id": "simple",
+      "name": "Simple",
+      "for": "New players",
+      "blurb": "One thing at a time. Rook marks what needs you; the numbers stay out of sight.",
+      "sets": {
+        "alerts": "answers",
+        "tidy": true,
+        "show": {
+          "scores": false,
+          "graph": false,
+          "bestBuys": false,
+          "weights": false,
+          "recipes": false,
+          "craftDetail": false
+        }
+      }
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "for": "Players who know trade",
+      "blurb": "Adds values, the price graph, best buys for a budget, and the crafting detail.",
+      "sets": {
+        "alerts": "line",
+        "tidy": true,
+        "show": {
+          "scores": true,
+          "graph": true,
+          "bestBuys": true,
+          "weights": false,
+          "recipes": true,
+          "craftDetail": true
+        }
+      }
+    },
+    {
+      "id": "full",
+      "name": "Full",
+      "for": "Players who tune their own stat weights",
+      "blurb": "Everything, including the Stat weights tab.",
+      "sets": {
+        "alerts": "line",
+        "tidy": true,
+        "show": {
+          "scores": true,
+          "graph": true,
+          "bestBuys": true,
+          "weights": true,
+          "recipes": true,
+          "craftDetail": true
+        }
+      }
+    }
+  ]
+}

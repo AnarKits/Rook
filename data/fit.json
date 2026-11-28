@@ -1,0 +1,60 @@
+{
+  "about": "What an upgrade brings beyond its score, as the Gear checker names it on a listing. 'utility' and 'tech' are lists of stats, each matched against a stat's wording without its numbers (a regular expression) and given the name shown to the player. A stat is named only when the player's weights give it some worth. Utility: things that make the character easier to play whatever the build. Tech: things that change what a skill does rather than how hard it hits. Synergy is worked out, not listed: a piece that closes a gap the character has, or carries 'combo' or more of the build's own damage stats that the worn piece has none of, or fits the bow or quiver worn with it. A unique is never ranked above an upgrade that has any of these (Settings, Gear checker). Opinions, to be tuned by play.",
+  "combo": 2,
+  "utility": [
+    {
+      "match": "^#% increased movement speed$",
+      "label": "Movement Speed"
+    },
+    {
+      "match": "^# to spirit$|^#% increased spirit$",
+      "label": "Spirit"
+    },
+    {
+      "match": "^#% increased rarity of items found$",
+      "label": "Rarity of Items found"
+    },
+    {
+      "match": "^#% increased mana regeneration rate$",
+      "label": "Mana Regeneration"
+    },
+    {
+      "match": "life regeneration per second$",
+      "label": "Life Regeneration"
+    },
+    {
+      "match": "^regenerate #% of maximum life per second$",
+      "label": "Life Regeneration"
+    }
+  ],
+  "tech": [
+    {
+      "match": "to level of all [a-z ]*skill",
+      "label": "skill levels"
+    },
+    {
+      "match": "additional (arrow|projectile)",
+      "label": "an additional projectile"
+    },
+    {
+      "match": "^gain #% of damage as extra",
+      "label": "damage gained as another kind"
+    },
+    {
+      "match": "^leech(es)? #% of |leeched as (life|mana)$",
+      "label": "leech"
+    },
+    {
+      "match": "(gain|gains?) # (life|mana) (per enemy killed|on kill)|life per enemy hit",
+      "label": "recovery on kill or hit"
+    },
+    {
+      "match": "(pierce|chain|fork)",
+      "label": "projectile behaviour"
+    },
+    {
+      "match": "damage taken recouped",
+      "label": "recoup"
+    }
+  ]
+}

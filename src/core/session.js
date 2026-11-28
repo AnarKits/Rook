@@ -1,0 +1,3465 @@
+'use strict';
+
+/**
+ * The app's brain, with no Electron in it.
+ *
+ * Inputs:  item text from the clipboard, new lines from Client.txt, and
+ *          commands from the overlay windows.
+ * Outputs: a state snapshot for the windows to draw, and actions for the crow.
+ *
+ * The Electron shell (src/main) feeds this and forwards what comes out, which
+ * keeps everything here testable with plain Node.
+ */
+
+const { parseItemText, describeItem } = require('./item-parser');
+const { parseLine, LogTracker, actOfCode } = require('./log-parser');
+const { importBuild, importBuildXml } = require('./pob-import');
+const { itemTextForPob } = require('./item-text');
+const { suggestWeights, detectStyle, resistSummary, RESIST_CAP, CAPPED, ELEMENTS } = require('./stat-weights');
+const { quiverBoost, compareItems, pickComparison, scoreItem, resistRoom, needRoom, splitGain, sumStat, hasDefences, hasDps } = require('./upgrade-score');
+const { lookupsFor } = require('./lookup');
+const { GEAR_SLOTS, SLOT_BY_KEY, candidateSlots, categoryForSlot, classInfo, allCategories } = require('./slots');
+const { StatsIndex } = require('./trade-stats');
+const { resolveFilters, tradeComparableScore, buildSearchBody, buildUniqueBody, buildWearableUniquesBody, planPasses, WEIGHTED_FILTERS, MIN_WEIGHTED_FILTERS } = require('./trade-query');
+const { checklist, stageFor } = require('./checklist');
+const { checkup } = require('./checkup');
+const { vendorSearch } = require('./vendor-search');
+const { inGameResists, penaltyFor, nextStep } = require('./resists');
+const { outdatedBy, outdatedText } = require('./game-version');
+const { planFor, baseForSlot } = require('./craft-plan');
+const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
+const { styleOf } = require('./text');
+const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
+const { TradeClient, CLASS_BY_CATEGORY, exactQuery } = require('./trade-client');
+const { RateLimiter } = require('./rate-limiter');
+const { rankListings, highlightDeals, defaultTiers, buildMatrix, planJoint, parsePriceNote, formatPrice, priceInBase, currencyName } = require('./price-matrix');
+const { needsFor, needsConfig, MOVE_KEY } = require('./needs');
+const { mainSkillOf } = require('./main-skill');
+const { advise, validateRecipes, suggestRecipe, coachVerdict } = require('./crafting-engine');
+const { LevelingGuide } = require('./leveling');
+const { CrowBrain } = require('./crow-brain');
+const { labelForKey, registerLabels, round } = require('./text');
+
+const DEFAULT_SETTINGS = {
+  chattiness: 'normal', // silent | quiet | normal | chatty
+  tone: 'grim', // grim | gentle
+  pet: 'calm', // lively | calm | still: how much Rook fidgets on his perch
+  crowSize: 'medium', // small | medium | large
+  league: 'Standard',
+  tradeStatus: 'available', // available | securable | online | any
+  budget: { amount: 50, currency: 'exalted' }, // the most one listing may cost; amount null: no limit
+  planBudget: { amount: 250, currency: 'exalted' }, // what there is to spend in all, for "best buys for a budget"
+  capResists: true, // stop counting Resistance past the maximum, using the build's totals
+  needsFirst: true, // what the character is short of counts extra until the gap is closed (src/core/needs.js)
+  uniquesAfterFit: true, // a unique is never ranked above an upgrade that brings utility, tech or synergy (src/core/fit.js)
+  logPath: '',
+  rates: { divine: null, chaos: null }, // how many Exalted Orbs one of each is worth
+  // summon: bring Rook's card and his last window up, or put them away again
+  hotkeys: { toggleOverlay: 'Alt+Shift+O', summon: 'Shift+Tab', readClipboard: 'Alt+Shift+C', copyRead: 'Ctrl+D' },
+  clipboardMode: 'key', // 'key': read the clipboard when Rook's key is pressed; 'watch': look at it several times a second
+  perch: { x: 0.045, y: 0.745 }, // where Rook sits, as a fraction of the screen: lower left, under the game's stash and above the Life globe
+  clearClipboard: false, // empty the clipboard after reading an item, so copying the same item twice is noticed
+  noFocus: true, // the overlay can never take the keyboard by being clicked (off: it can, and gives it back when the pointer leaves)
+  tradeIn: 'rook', // where trade site pages open: 'rook' (Rook's own window, signed in with him) or 'browser'
+  // How Rook shows what he has to say: 'answers' (a line of text for replies to what the player did and for the
+  // area they are in, a mark for everything else), 'line' (every note as a line of text), 'mark' (marks only).
+  alerts: 'answers',
+  preset: 'simple', // which of data/overlay-presets.json is in force; 'custom' once a setting it governs is changed by hand
+  // What is shown. Each part of the overlay asks about its own switch and nothing else.
+  show: { scores: false, graph: false, bestBuys: false, weights: false, recipes: false, allRewards: false, coach: true, leveling: true, guide: true, costs: true, craftDetail: false },
+  look: 'raven', // Rook's plumage, one of data/looks.json
+  wearableOnly: true, // searches leave out items the character cannot wear yet
+  includeUniques: true, // searches may return uniques, and while levelling also look for cheap ones the character can wear
+  vendorSaved: [], // vendor search strings the player keeps of their own, most recent first
+  orbPrices: {}, // the player's own price for a crafting orb, in Exalted Orbs; anything not here comes from data/orb-prices.json
+  signals: 'greenred', // the two colours for better and worse: 'greenred', or 'blueorange' for players who cannot tell those apart
+  tradeIntro: true, // the three-step introduction to trading is still to be shown
+  pointAt: 'perch', // 'perch': he stays put; 'fly': he flies over to an item worth pointing at
+  wake: 'auto', // when he answers the pointer: 'auto' (at once in town, after a rest elsewhere), 'rest' (always after a rest), 'touch' (at once)
+  dock: 'inventory', // where his window opens: 'inventory' (between the game's stash and Inventory), 'auto' (the edge away from him), 'left' or 'right'
+  placement: 2, // which default placement this install has been given (see the note where settings are read)
+  room: 'regular', // how much of each screen edge he may use: slim | regular | roomy
+  tidy: true, // put his window away when the character leaves town
+  greeted: false,
+  levelingNotices: false, // the Leveling buddy's remarks, kept switched off since its page was taken out (0.19.0)
+  setupDone: false, // the Getting started guide has been finished or put away
+  uiScale: 'auto', // how big everything is drawn: 'auto' (by the screen) or one of UI_SCALES
+  frame: 'full', // on a wide screen, keep to: full | 21:9 | 16:9 (an area of that shape in the middle)
+  surface: 'solid', // the window's background: solid | glass (see-through)
+  skin: 'exile', // the windows' dress: exile | feather
+  contrast: 'normal', // normal | high (brighter secondary text and edges, for TVs and bright rooms)
+  setupMarks: [], // its steps the player ticked by hand (the ones Rook cannot see for himself)
+};
+
+// The trade site's own names for who is selling.
+// Up to this level cheap wearable uniques are looked for alongside the ordinary search.
+const LEVELLING_UNTIL = 65;
+// How many vendor search strings of the player's own are kept.
+const MAX_VENDOR_SAVED = 5;
+const SIGNALS = ['greenred', 'blueorange'];
+// How the clipboard is read: on a press of Rook's own key ('key'), which is what the game's makers
+// ask of tools (one read for each manual key press), or by looking at it several times a second ('watch').
+// 'one': a single key of Rook's sends the game's own copy key and reads the clipboard once (src/main/copy-key.js).
+const CLIPBOARD_MODES = ['key', 'watch', 'one'];
+// Sites whose builds Rook will not fetch, and what the player is told to do instead.
+const CLOSED_LINK = {
+  'poe.ninja': 'Rook does not fetch builds from poe.ninja: the site keeps those pages for its own use. On the character’s page there, copy the build’s Path of Building code (not its link) and press this again.',
+};
+// The most stats that can carry a weight.
+const MAX_WEIGHTS = 600;
+// A character this many levels above the part of the campaign it stands in is passing through, not levelling there.
+const REVISIT_MARGIN = 10;
+// How far below the end of the part before it a character can be and still be believed to have reached a part.
+const STAGE_LEVEL_SLACK = 10;
+// A build this many levels below the level the game's log last gave is another character's.
+const OTHER_CHARACTER_GAP = 20;
+// How long a crafting count is kept for an item not copied again.
+const CRAFT_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
+// Staged guides: the guide for now, the build that takes over later, and at most one after that.
+const MAX_GUIDES = 3;
+// "From maps onward": the level a next build takes over at until the player says otherwise.
+const DEFAULT_SWITCH_LEVEL = 65;
+// Within this many levels of the switch, money is better spent on what the next build can also use.
+const SWITCH_NEAR = 5;
+// How big Rook may be drawn, and the other look choices.
+const UI_SCALES = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+const FRAMES = ['full', '21:9', '16:9'];
+const SURFACES = ['solid', 'glass'];
+// The windows' dress: 'exile' (dark stone and bronze, to sit beside the game's own windows) or 'feather' (the original teal).
+const SKINS = ['exile', 'feather'];
+const CONTRASTS = ['normal', 'high'];
+const cleanScale = (v) => (v === 'auto' ? 'auto' : UI_SCALES.includes(v) ? v : null);
+
+// The Getting started steps a player can tick by hand.
+const SETUP_MARKS = ['preset', 'pob', 'trade']; // a mark Rook no longer knows (an older version's 'music') is dropped
+const cleanSetupMarks = (list) => (Array.isArray(list) ? [...new Set(list.filter((m) => SETUP_MARKS.includes(m)))] : null);
+const SHOW_KEYS = ['scores', 'graph', 'bestBuys', 'weights', 'recipes', 'allRewards', 'coach', 'leveling', 'guide', 'costs', 'craftDetail'];
+const ALERTS = ['answers', 'line', 'mark'];
+
+const TRADE_STATUS = [
+  { id: 'available', label: 'Instant Buyout and In Person' },
+  { id: 'securable', label: 'Instant Buyout' },
+  { id: 'online', label: 'In Person (Online)' },
+  { id: 'any', label: 'Any' },
+];
+
+const BUDGET_CURRENCIES = ['exalted', 'divine', 'chaos'];
+const MAX_POINTS = 60; // listings sent to the window for one slot
+const MAX_UNDO = 20; // weight changes that can be taken back
+const MAX_WEIGHT_SETS = 12; // builds whose hand-set weights are remembered
+const MAX_SEEN_STATS = 60; // stats noticed on listings and offered for weighting
+
+const STATS_CACHE_DAYS = 7;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The player's own vendor searches as they may be kept: text, within the box's length, no more than five. */
+function cleanVendorSaved(list, limit) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const text = item.replace(/[\r\n\t]+/g, ' ').trim();
+    if (text && text.length <= limit && !out.includes(text)) out.push(text);
+  }
+  return out.slice(0, MAX_VENDOR_SAVED);
+}
+
+function userError(message) {
+  const err = new Error(message);
+  err.userFacing = true;
+  return err;
+}
+
+const STYLE_WORDS = { attack: 'attacks', spell: 'spells', minion: 'minions' };
+
+/**
+ * @param {object|null} item
+ * @param {object} [weights]
+ * @param {string|null} [style] how the build deals damage (attack, spell or minion), to mark Modifiers that do nothing for it
+ */
+function summariseItem(item, weights, style) {
+  if (!item) return null;
+  const w = weights || {};
+  const wantedLine = (l) => w[l.key] > 0 || item.stats.some((s) => s.text === l.text && w[s.key] > 0);
+  return {
+    name: item.name,
+    baseType: item.baseType,
+    rarity: item.rarity,
+    itemClass: item.itemClass,
+    family: item.family,
+    itemLevel: item.itemLevel,
+    advanced: item.advanced,
+    source: item.source,
+    flags: item.flags,
+    affixes: item.affixes,
+    defences: item.defences,
+    dps: item.weapon ? Math.round(item.weapon.dps) : 0,
+    requirements: item.requirements,
+    // where to read about it in the database (the page opens in the player's browser)
+    lookups: lookupsFor(item),
+    mods: item.mods.map((g) => ({
+      kind: g.kind,
+      affix: g.affix,
+      tier: g.tier,
+      fractured: Boolean(g.fractured),
+      desecrated: Boolean(g.desecrated),
+      lines: g.lines.map((l) => l.text),
+      wanted: g.lines.some(wantedLine),
+      // each value rolled and the range it could have rolled in, when the copy carried them
+      rolls: g.lines.flatMap((l) => l.rolls || []),
+      // a Modifier that only helps another way of dealing damage: "attacks" on a spell build's item
+      idle: (() => {
+        if (!STYLE_WORDS[style] || g.lines.some(wantedLine)) return null;
+        const other = g.lines.map((l) => styleOf(l.text)).find((x) => x && x !== style);
+        return other ? { only: STYLE_WORDS[other], build: STYLE_WORDS[style] } : null;
+      })(),
+    })),
+  };
+}
+
+class Session {
+  /**
+   * @param {object} deps
+   * @param {object} deps.data { recipes, leveling, lines, presets, seed }
+   * @param {{load: () => object, save: (state: object) => void}} [deps.store]
+   * @param {{load: () => object, save: (cache: object) => void}} [deps.statsStore] the downloaded trade stat list, kept apart because it is large
+   * @param {Function} [deps.fetch] fetch implementation for the trade site
+   * @param {(event: object) => void} [deps.emit]
+   * @param {() => number} [deps.now]
+   * @param {() => number} [deps.random]
+   * @param {object} [deps.limiterOptions]
+   * @param {string} [deps.version]
+   */
+  constructor(deps) {
+    this.data = deps.data;
+    this.store = deps.store || { load: () => ({}), save: () => {} };
+    this.statsStore = deps.statsStore || { load: () => null, save: () => {} };
+    this.emit = deps.emit || (() => {});
+    this.now = deps.now || Date.now;
+    this.version = deps.version || '0.0.0';
+
+    const saved = this.store.load() || {};
+    const savedSettings = saved.settings || {};
+    this.settings = {
+      ...DEFAULT_SETTINGS,
+      ...savedSettings,
+      rates: { ...DEFAULT_SETTINGS.rates, ...(savedSettings.rates || {}) },
+      hotkeys: { ...DEFAULT_SETTINGS.hotkeys, ...(savedSettings.hotkeys || {}) },
+      perch: { ...DEFAULT_SETTINGS.perch, ...(savedSettings.perch || {}) },
+      budget: { ...DEFAULT_SETTINGS.budget, ...(savedSettings.budget || {}) },
+      planBudget: { ...DEFAULT_SETTINGS.planBudget, ...(savedSettings.planBudget || {}) },
+      show: { ...DEFAULT_SETTINGS.show, ...(savedSettings.show || {}) },
+    };
+    // An install from before 0.13.3 watched the clipboard, and goes on doing so until its owner chooses otherwise:
+    // nothing about how Rook is used changes under anyone's hands. A new install reads on a key press.
+    if (!CLIPBOARD_MODES.includes(savedSettings.clipboardMode)) this.settings.clipboardMode = Object.keys(savedSettings).length ? 'watch' : DEFAULT_SETTINGS.clipboardMode;
+    // Someone already using Rook before the Getting started guide existed is not sent through it again.
+    if (typeof savedSettings.setupDone !== 'boolean') this.settings.setupDone = Boolean(savedSettings.greeted);
+    this.settings.setupMarks = cleanSetupMarks(this.settings.setupMarks) || [];
+    // Music was removed in 0.27.0: anything a state file still says about it is dropped, not carried along.
+    for (const gone of ['music', 'spotify']) delete this.settings[gone];
+    // 0.24.0 moved the default places: the window beside the game's Inventory, Rook at the lower left, where neither
+    // covers the stash or the Inventory. An install that never moved them from the old defaults is moved once;
+    // one whose owner chose a place keeps it.
+    if (savedSettings.placement !== 2 && Object.keys(savedSettings).length) {
+      const oldPerch = savedSettings.perch && savedSettings.perch.x === 0.9 && savedSettings.perch.y === 0.78;
+      const untouched = (!savedSettings.dock || savedSettings.dock === 'auto') && (!savedSettings.perch || oldPerch);
+      if (untouched) {
+        this.settings.dock = DEFAULT_SETTINGS.dock;
+        this.settings.perch = { ...DEFAULT_SETTINGS.perch };
+      } else if (!savedSettings.dock) this.settings.dock = 'auto';
+    }
+    this.settings.placement = 2;
+    if (!cleanScale(this.settings.uiScale)) this.settings.uiScale = 'auto';
+    if (!FRAMES.includes(this.settings.frame)) this.settings.frame = 'full';
+    if (!SURFACES.includes(this.settings.surface)) this.settings.surface = 'solid';
+    if (!SKINS.includes(this.settings.skin)) this.settings.skin = 'exile';
+    if (!CONTRASTS.includes(this.settings.contrast)) this.settings.contrast = 'normal';
+    // A settings file edited by hand, or written by an older version, is put right as it is read.
+    if (!SIGNALS.includes(this.settings.signals)) this.settings.signals = DEFAULT_SETTINGS.signals;
+    this.settings.vendorSaved = cleanVendorSaved(this.settings.vendorSaved, this._vendorLimit());
+    this.settings.orbPrices = cleanOrbPrices(this.settings.orbPrices, this.data.orbPrices);
+    for (const key of Object.keys(this.settings.show)) {
+      if (!SHOW_KEYS.includes(key) || typeof this.settings.show[key] !== 'boolean') {
+        if (SHOW_KEYS.includes(key)) this.settings.show[key] = DEFAULT_SETTINGS.show[key];
+        else delete this.settings.show[key];
+      }
+    }
+    this.build = saved.build || null;
+    // Where the build came from: { kind: 'file', path, name, at } while a saved
+    // Path of Building file is being followed, { kind: 'code', at } for a pasted code.
+    this.buildSource = saved.buildSource || null;
+    this.weightsCustom = Boolean(saved.weightsCustom); // the player has changed a weight by hand
+    this.pendingBuild = null; // a build code seen on the clipboard, waiting for a yes
+    this.lastBuildKey = null;
+    this.weights = saved.weights || null;
+    this.style = saved.style || null;
+    this.weightNotes = saved.weightNotes || [];
+    this.unlinked = saved.unlinked || {}; // link group id -> true when its stats are set one by one
+    // Weights set by hand, remembered for each build, so switching builds and back loses nothing.
+    this.weightSets = saved.weightSets || {};
+    this.weightHistory = []; // earlier weights, newest last, for Undo
+    this.lastPrice = null; // the price on the last copied item, when its note carries one
+    this.overrides = saved.overrides || {}; // slot key -> item copied in game
+    this.categoryOverrides = saved.categoryOverrides || {}; // slot key -> trade category
+    this.rewardsDone = saved.rewardsDone || {}; // character name -> [reward ids]
+    this.statsCache = this.statsStore.load() || null; // { at, seed }
+
+    registerLabels(this.data.seed && this.data.seed.labels);
+    this.recipeProblems = validateRecipes(this.data.recipes.recipes);
+    // The orb prices file is one a player is invited to edit, so a mistake in it is reported, not fatal.
+    this.priceProblems = this.data.orbPricesError ? [String(this.data.orbPricesError)] : validateOrbPrices(this.data.orbPrices);
+    this.levelGuide = new LevelingGuide(this.data.leveling);
+    this.tracker = new LogTracker();
+    // Settings saved before presets existed start on the default preset.
+    if (!savedSettings.preset) this._presetSets('simple');
+    if (!ALERTS.includes(this.settings.alerts)) this.settings.alerts = DEFAULT_SETTINGS.alerts;
+    if (!this._looks().some((l) => l.id === this.settings.look)) this.settings.look = 'raven';
+    delete this.settings.game;
+    this.brain = new CrowBrain({ lines: this.data.lines, settings: this.settings, now: this.now, random: deps.random, dismissed: saved.dismissed });
+    this.weightsFromGuide = Boolean(saved.weightsFromGuide);
+    this.slotUse = saved.slotUse && typeof saved.slotUse === 'object' ? { ...saved.slotUse } : {}; // the player's say on a slot: true used, false not used
+    // Per character: the furthest part of the campaign Rook has seen it in. The Resistance penalty never comes back.
+    this.stageReached = saved.stageReached && typeof saved.stageReached === 'object' && !Array.isArray(saved.stageReached) ? { ...saved.stageReached } : {};
+    this.zonesSeen = saved.zonesSeen && typeof saved.zonesSeen === 'object' ? saved.zonesSeen : {}; // per character: areas with rewards that Rook saw entered
+    // A build guide to gear towards, and the slots whose item is to be kept (true) or may be replaced (false).
+    this.fetchText = deps.fetchText || null;
+    this.guide = null;
+    this.guideSource = null;
+    this.keep = saved.keep && typeof saved.keep === 'object' ? { ...saved.keep } : {};
+    // The guides, in the order they take over, and which one is the guide for now. A state file from
+    // before 0.16.0 holds one guide.
+    this.guideList = [];
+    this.guideAt = 0;
+    const plan = saved.guides && typeof saved.guides === 'object' ? saved.guides : null;
+    const savedGuides = plan && Array.isArray(plan.list) ? plan.list : !plan && saved.guide && saved.guide.build ? [{ build: saved.guide.build, source: saved.guide.source, from: 1 }] : [];
+    const wasAt = plan ? Number(plan.at) : 0;
+    // An entry that cannot be read is dropped; the guide for now stays the one it was, whatever was dropped before it.
+    let at = 0;
+    savedGuides.slice(0, MAX_GUIDES).forEach((entry, index) => {
+      const build = soundGuideBuild(entry && entry.build, this._stages());
+      if (!build) return;
+      if (index === wasAt) at = this.guideList.length;
+      const from = entry.from === null || entry.from === '' ? NaN : Number(entry.from);
+      const first = this.guideList.length === 0;
+      this.guideList.push({ build, source: entry.source || null, from: first ? 1 : Number.isFinite(from) ? Math.min(100, Math.max(2, Math.round(from))) : DEFAULT_SWITCH_LEVEL, at: Number.isFinite(entry.at) ? entry.at : null });
+    });
+    this.guideAt = at;
+    this.switchPrices = {}; // what Rook found a missing piece of the next build listed for, by slot; for the sitting only
+    this.switchSaid = saved.switchSaid === true; // he has said, and the player has been shown, that the next build's level is reached
+    this._switchQueued = false; // that notice is waiting for town; not saved, so a restart raises it again
+    this._activateGuide();
+    this.limiter = new RateLimiter({ now: this.now, ...(deps.limiterOptions || {}) });
+    this.trade = deps.fetch ? new TradeClient({ fetch: deps.fetch, limiter: this.limiter }) : null;
+    this.statsIndex = null;
+
+    this.log = { path: this.settings.logPath || '', found: false };
+    this.lastItem = null;
+    this.lastComparison = null;
+    this.lastSlot = null;
+    this.clip = { count: 0, at: null, name: null, problem: null, check: null };
+    this.coach = { active: false, recipeId: null, advice: null, item: null };
+    // The item being crafted on, as last copied, and the orbs counted on it so far. Kept for the sitting only.
+    this.craft = soundCraft(saved.craft);
+    this.tradeState = { leagues: [], busy: false, progress: null, results: {}, error: null, statsSource: null };
+    // signedIn: true, false, or null while nobody has checked.
+    // weighted: whether the site has accepted a weighted search this run.
+    this.auth = { signedIn: null, weighted: 'unknown' };
+    this.filterLimit = WEIGHTED_FILTERS;
+
+    if (!this.weights) this._resetWeights(null, false);
+    else this._fillWeightDefaults();
+  }
+
+  // ----------------------------------------------------------------- helpers
+
+  _save() {
+    this.store.save({
+      settings: this.settings,
+      build: this.build,
+      buildSource: this.buildSource,
+      weightsCustom: this.weightsCustom,
+      weights: this.weights,
+      style: this.style,
+      weightNotes: this.weightNotes,
+      unlinked: this.unlinked,
+      weightSets: this.weightSets,
+      overrides: this.overrides,
+      categoryOverrides: this.categoryOverrides,
+      rewardsDone: this.rewardsDone,
+      guide: this.guide ? { build: this.guide.build, source: this.guideSource } : null,
+      guides: { at: this.guideAt, list: this.guideList },
+      switchSaid: this.switchSaid,
+      keep: this.keep,
+      dismissed: [...this.brain.dismissed],
+      zonesSeen: this.zonesSeen,
+      stageReached: this.stageReached,
+      // the crafting count under way, so that closing Rook does not lose it
+      craft: this.craft && this.craft.orbs.length ? { item: this.craft.item, orbs: this.craft.orbs, atLeast: this.craft.atLeast, at: this.craft.at || this.now() } : null,
+      slotUse: this.slotUse,
+      weightsFromGuide: Boolean(this.weightsFromGuide),
+    });
+  }
+
+  _changed() {
+    this.emit({ type: 'state', state: this.getState() });
+  }
+
+  _crow(actions, cursor) {
+    if (!actions || !actions.length) return;
+    // The notice that the next build's level is reached counts as said only once it has been shown.
+    if (!this.switchSaid && actions.some((a) => a && a.category === 'switchDue')) {
+      this.switchSaid = true;
+      this._switchQueued = false;
+      this._save();
+    }
+    this.emit({ type: 'crow', actions, cursor: cursor || null });
+  }
+
+  /**
+   * The level the next build takes over at is reached: Rook says so once. Like his other notices it waits
+   * for town, so it is raised again after a restart, or once he may speak again, until it has been shown.
+   */
+  _raiseSwitchDue() {
+    const coming = this.guideList[this.guideAt + 1];
+    const level = this._level();
+    if (!coming || this.switchSaid || this._switchQueued || !Number.isFinite(level) || level < coming.from || !this._nextGuide()) return [];
+    const out = this.brain.handle({ type: 'switchDue', level, from: coming.from });
+    this._switchQueued = out.length > 0 || this.brain.queue.some((a) => a.category === 'switchDue');
+    return out;
+  }
+
+  /** A notice about a plan that has since changed is not left waiting. */
+  _dropSwitchNotice() {
+    this._switchQueued = false;
+    this.brain.queue = this.brain.queue.filter((a) => a.category !== 'switchDue');
+  }
+
+
+  // ------------------------------------------------------------- the guide
+
+  _stages() {
+    const stages = this.data.leveling && Array.isArray(this.data.leveling.stages) ? this.data.leveling.stages : [];
+    return stages.filter((s) => s && s.id && s.name && Number.isFinite(s.level));
+  }
+
+  /**
+   * Take a build as the guide to gear towards.
+   * @param {string} text a build code, or a link to a build shared on poe.ninja or pobb.in
+   */
+  async importGuide(text, opts = {}) {
+    const asNext = Boolean(opts && opts.as === 'next');
+    const noGuide = () => userError('Take a guide for now first: the next build is the one you switch to later.');
+    if (asNext && !this.guide) throw noGuide();
+    if (asNext && this.guideAt + 1 >= MAX_GUIDES) throw userError('Rook keeps three builds. Drop one, or forget them all, before adding another.');
+    const raw = String(text || '').trim();
+    if (!raw) throw userError(`The clipboard is empty. Copy a Path of Building code${this._contact() ? ' (or a pobb.in link)' : ''} first.`);
+    let code = raw;
+    let source = { kind: 'code', label: 'a copied build code' };
+    const link = guideLink(raw);
+    if (link && link.closed) throw userError(CLOSED_LINK[link.site] || 'Rook does not fetch builds from that site. Copy the build’s Path of Building code instead.');
+    if (link) {
+      if (!this.fetchText) throw userError('Rook cannot fetch build links here. Copy the build code itself instead.');
+      // The site asks every tool to say who it is and how to reach its author. Without that, Rook does not ask.
+      if (!this._contact()) throw userError(`Rook has no contact to show ${link.site}, which asks every tool for one, so he will not fetch from it. Copy the build’s Path of Building code instead.`);
+      try {
+        code = await this.fetchText(link.url);
+      } catch (err) {
+        throw userError(`Could not fetch that build from ${link.site}. Check the link, or copy the build code itself instead.`);
+      }
+      source = { kind: 'link', label: link.site, page: link.page };
+    } else if (/^https?:\/\//i.test(raw)) {
+      if (/^https?:\/\/(?:www\.)?poe2?\.ninja\//i.test(raw)) throw userError(CLOSED_LINK['poe.ninja']);
+      throw userError(this._contact() ? 'Rook reads build links from pobb.in. For a build from anywhere else, copy its Path of Building code instead.' : 'Rook does not read build links here. Copy the build’s Path of Building code instead.');
+    }
+    let build;
+    try {
+      build = importBuild(code);
+    } catch (err) {
+      throw userError(link ? `What ${link.site} sent back is not a build Rook can read.` : `That is not a build Rook can read: ${err.message}`);
+    }
+    if (!Object.keys(build.equipped).length) throw userError('That build has no gear in it, so there is nothing to aim for.');
+    const slim = { game: build.game, character: build.character, stats: build.stats, equipped: build.equipped, config: build.config };
+    if (asNext) {
+      // The guide may have been forgotten while a link was being fetched.
+      if (!this.guide || !this.guideList[this.guideAt]) throw noGuide();
+      // The build to switch to later. The guide for now, its kept pieces, its searches and the weights stay as they are.
+      const had = this.guideList[this.guideAt + 1];
+      this.guideList[this.guideAt + 1] = { build: slim, source, from: had ? had.from : DEFAULT_SWITCH_LEVEL, at: this.now() };
+      this.guideList = this.guideList.slice(0, MAX_GUIDES);
+      this._nextMade = null;
+      this.switchPrices = {};
+      this.switchSaid = false;
+      this._dropSwitchNotice();
+      const made = this._nextGuide();
+      if (!made) throw userError('That build could not be read as a guide.');
+      this._save();
+      this._changed();
+      return { pieces: made.pieces.length, keys: made.pieces.filter((p) => p.key).length, weighted: false, warnings: build.warnings, next: true };
+    }
+    if (!this.guideList.length) this.guideAt = 0;
+    const was = this.guideList[this.guideAt];
+    this.guideList[this.guideAt] = { build: slim, source, from: was ? was.from : 1, at: this.now() };
+    this._activateGuide();
+    this.keep = {}; // choices made about another guide's pieces do not carry over
+    this.tradeState.results = {};
+    // Value gear the way the guide's finished build does, unless the player has set weights of their own.
+    const weighted = !this.weightsCustom;
+    if (weighted) this._guideWeights(false);
+    this._save();
+    this._changed();
+    return { pieces: this.guide.pieces.length, keys: this.guide.pieces.filter((p) => p.key).length, weighted, warnings: build.warnings };
+  }
+
+  /** Set the stat weights from the guide's finished build. */
+  _guideWeights(remember) {
+    if (!this.guide) throw userError('There is no guide yet.');
+    if (remember) this._rememberWeights();
+    const suggestion = suggestWeights(this.data.presets, { equipped: this.guide.equipped, stats: this.guide.stats }, { capAware: this.settings.capResists !== false, others: true });
+    this.weights = suggestion.weights;
+    this.style = suggestion.style;
+    this.weightNotes = [`Weights taken from the guide’s finished build (${suggestion.style}).`, ...suggestion.notes];
+    this.weightsFromGuide = true;
+    this._fillWeightDefaults();
+    this.unlinked = {};
+    for (const group of this._links()) {
+      const values = group.keys.filter((k) => k in this.weights).map((k) => this.weights[k]);
+      if (values.some((v) => v !== values[0])) this.unlinked[group.id] = true;
+    }
+    this.tradeState.results = {};
+  }
+
+  useGuideWeights() {
+    this._guideWeights(true);
+    this.weightsCustom = false;
+    this._save();
+    this._changed();
+  }
+
+  /** Make the guide for now from its place in the list. */
+  _activateGuide() {
+    const entry = this.guideList[this.guideAt] || null;
+    this.guide = null;
+    this.guideSource = null;
+    this._nextMade = null;
+    if (!entry) return;
+    try {
+      this.guide = makeGuide(entry.build, this._stages());
+      this.guide.build = entry.build;
+      this.guideSource = entry.source || null;
+    } catch (_) {
+      this.guide = null;
+    }
+  }
+
+  /** The build that takes over next, made into a guide; null when there is none. */
+  _nextGuide() {
+    const entry = this.guideList[this.guideAt + 1] || null;
+    if (!entry || !this.guide) return null;
+    if (!this._nextMade || this._nextMade.entry !== entry) {
+      try {
+        this._nextMade = { entry, guide: makeGuide(entry.build, this._stages()) };
+      } catch (_) {
+        return null;
+      }
+    }
+    return this._nextMade.guide;
+  }
+
+  /** The level the next build takes over at. */
+  setGuideFrom(level) {
+    const entry = this.guideList[this.guideAt + 1];
+    if (!entry) throw userError('There is no next build to set a level for.');
+    const n = Number(level);
+    if (level === null || level === '' || !Number.isFinite(n)) throw userError('The level must be a number.');
+    entry.from = Math.min(100, Math.max(2, Math.round(n)));
+    this.switchSaid = false;
+    this._dropSwitchNotice();
+    this._save();
+    this._changed();
+  }
+
+  /** Take the next build off the plan. */
+  dropNextGuide() {
+    if (!this.guideList[this.guideAt + 1]) return;
+    this.guideList.splice(this.guideAt + 1, 1);
+    this._nextMade = null;
+    this.switchPrices = {};
+    this.switchSaid = false;
+    this._dropSwitchNotice();
+    this._save();
+    this._changed();
+  }
+
+  /**
+   * "Switch now": the next build becomes the guide (1), or the one before it does again (-1).
+   * Rook only ever suggests; this is the player's decision.
+   */
+  switchGuide(direction) {
+    if (direction !== 1 && direction !== -1) throw userError('The direction must be 1 or -1.');
+    const step = direction;
+    if (step === 1 && !this.guideList[this.guideAt + 1]) throw userError('There is no next build to switch to.');
+    if (step === -1 && this.guideAt === 0) throw userError('There is no earlier build to go back to.');
+    this.guideAt += step;
+    this._activateGuide();
+    this.keep = {}; // choices made about another guide's pieces do not carry over
+    this.tradeState.results = {};
+    this.switchPrices = {};
+    // Forward: whatever comes after has not been spoken of. Back: the build just left has, and is not announced again.
+    this.switchSaid = step === -1;
+    this._dropSwitchNotice();
+    if (this.guide && !this.weightsCustom) this._guideWeights(false);
+    this._save();
+    this._changed();
+  }
+
+  /**
+   * The switch: when the next build takes over, how far off that is, what to spend on meanwhile, and
+   * which of its pieces are in hand. Null when there is no next build.
+   */
+  _switchView() {
+    const entry = this.guideList[this.guideAt + 1];
+    const next = this._nextGuide();
+    if (!entry || !next) return null;
+    const level = this._level();
+    const progress = guideProgress(next, (slot) => this._equipped(slot), level, (item, slot) => this._wornScore(item, slot));
+    const wornIn = (slot) => this._equipped(slot);
+    const pieces = progress.pieces.map((p) => {
+      const found = this.switchPrices[p.slot];
+      // One rule for the checklist and for the label on the slot. A unique is had or not, on either finger or
+      // hand. A rare is "had" when what is worn there can serve the next build (carryOver's judgement); how it
+      // scores for the build being played says nothing about the next one.
+      const piece = next.pieces.find((x) => x.slot === p.slot);
+      const worn = wornIn(p.slot);
+      const paired = PAIRED[p.slot] ? wornIn(PAIRED[p.slot]) : null;
+      const carried = worn ? carryOver(next, p.slot, worn, wornIn) : null;
+      const have = p.key
+        ? sameUnique(worn, piece.item) || sameUnique(paired, piece.item)
+        : Boolean(carried && carried.label === 'carries');
+      return {
+        slot: p.slot,
+        label: p.label,
+        name: p.name,
+        rarity: p.rarity,
+        key: p.key,
+        wearAt: p.wearAt,
+        share: p.share,
+        status: have ? 'have' : p.status === 'later' ? 'later' : 'need',
+        price: found && found.name === p.name ? { cost: found.cost, text: found.text, at: found.at } : null,
+      };
+    });
+    const have = pieces.filter((p) => p.status === 'have').length;
+    const away = Number.isFinite(level) ? entry.from - level : null;
+    const due = away !== null && away <= 0;
+    const near = !due && away !== null && away <= SWITCH_NEAR;
+    const levels = (n) => `${n} level${n === 1 ? '' : 's'}`;
+    let advice = `Your next build takes over at level ${entry.from}.`;
+    if (due) {
+      const keysMissing = pieces.filter((p) => p.key && p.status !== 'have').length;
+      const ready = have === pieces.length
+        ? `All ${pieces.length} of its pieces are ready: switch when you like.`
+        : `${have} of its ${pieces.length} pieces ${have === 1 ? 'is' : 'are'} ready; ${keysMissing ? `get its ${keysMissing} key piece${keysMissing === 1 ? '' : 's'} first, then switch.` : 'what is missing can be replaced after you switch.'}`;
+      advice = `You are level ${level} and your next build is for level ${entry.from} on. ${ready}`;
+    }
+    else if (near) advice = `Your next build takes over at level ${entry.from}, ${levels(away)} away: buy only what it can also use.`;
+    else if (away !== null) advice = `Your next build takes over at level ${entry.from}, ${levels(away)} away: upgrade freely until then.`;
+    // What the missing pieces cost, as far as Rook has looked.
+    const missing = pieces.filter((p) => p.status !== 'have');
+    const priced = missing.filter((p) => p.price && Number.isFinite(p.price.cost));
+    const unpricedKeys = missing.filter((p) => p.key && !(p.price && Number.isFinite(p.price.cost))).length;
+    const sum = priced.reduce((n, p) => n + p.price.cost, 0);
+    const costLine = priced.length
+      ? `The ${priced.length} piece${priced.length === 1 ? '' : 's'} Rook has priced cost${priced.length === 1 ? 's' : ''} ${sayAmount(sum)}.${unpricedKeys ? ` ${unpricedKeys} more key piece${unpricedKeys === 1 ? ' is' : 's are'} not priced yet.` : ''}`
+      : null;
+    const c = next.character || {};
+    return {
+      title: [c.ascendancy || c.className || 'A build', c.level ? `level ${c.level}` : null].filter(Boolean).join(', '),
+      source: entry.source || null,
+      outdated: outdatedText(outdatedBy(this.data.gameVersion, entry.at, this.now()), 'build', 'taken'),
+      from: entry.from,
+      level,
+      away,
+      due,
+      near,
+      advice,
+      total: pieces.length,
+      have,
+      pieces,
+      costLine,
+    };
+  }
+
+  /**
+   * Look up what one missing piece of the next build is listed for. One search, started by the player,
+   * for one unique by name; it goes through the same request limits as every other search.
+   */
+  async priceSwitchPiece(slotKey) {
+    const next = this._nextGuide();
+    const piece = next ? next.pieces.find((p) => p.slot === slotKey) : null;
+    if (!piece) throw userError('The next build has nothing in that slot.');
+    if (!piece.key) throw userError('Only a Unique can be looked up by name. A Rare cannot be bought again as the same item.');
+    if (!this.trade) throw userError('Rook cannot reach the trade site here, so he cannot price this.');
+    if (this.tradeState.busy) throw userError('A search is already running.');
+    const name = piece.item.name || piece.item.baseType;
+    this.tradeState.busy = true;
+    this.cancelScout = false;
+    this.tradeState.progress = { slot: slotKey, label: piece.label, step: `Looking for ${name}`, pass: 1, passes: 1, found: 0 };
+    this.tradeState.error = null;
+    this._changed();
+    try {
+      const listings = [];
+      const found = await this.trade.scout({
+        league: this.settings.league,
+        body: buildUniqueBody({ name, baseType: piece.item.baseType, status: this.settings.tradeStatus, price: null }),
+        category: categoryForSlot(slotKey, piece.item),
+        take: 10,
+        onListings: (batch) => {
+          listings.push(...batch);
+          return !this.cancelScout;
+        },
+      });
+      const asked = listings.filter((l) => l && l.price && Number.isFinite(Number(l.price.amount)));
+      const priced = asked
+        .map((l) => ({ listing: l, cost: priceInBase(l.price, this.settings.rates) }))
+        .filter((x) => Number.isFinite(x.cost))
+        .sort((a, b) => a.cost - b.cost);
+      const cheapest = priced[0] || null;
+      // Listings in a currency with no rate set cannot be compared: said, since one of them may be the cheapest.
+      const unrated = asked.length - priced.length;
+      const others = unrated === 1 ? 'another is' : `${unrated} others are`;
+      let text = 'none listed';
+      if (cheapest) text = `listed from ${formatPrice(cheapest.listing.price)}${unrated ? `; ${others} priced in a currency you have set no rate for, and may be cheaper` : ''}`;
+      else if (unrated) text = 'listed, but only in a currency you have set no rate for';
+      else if (listings.length) text = 'listed, but with no price on it';
+      this.switchPrices[slotKey] = {
+        name,
+        at: this.now(),
+        cost: cheapest ? Math.max(0.01, Math.round(cheapest.cost * 100) / 100) : null,
+        text,
+        total: (found && found.total) || listings.length,
+      };
+      return this.switchPrices[slotKey];
+    } catch (err) {
+      const message = err && (err.userFacing || err.name === 'TradeError') ? err.message : 'The search failed unexpectedly.';
+      this.tradeState.error = message;
+      throw err && err.userFacing ? err : userError(message);
+    } finally {
+      this.tradeState.busy = false;
+      this.tradeState.progress = null;
+      this._changed();
+    }
+  }
+
+  forgetGuide() {
+    this.guide = null;
+    this.guideSource = null;
+    this.guideList = [];
+    this.guideAt = 0;
+    this._nextMade = null;
+    this.switchPrices = {};
+    this.keep = {};
+    this.tradeState.results = {};
+    this._save();
+    this._changed();
+  }
+
+  /**
+   * Whether a slot's item is to be kept, and why. A slot is kept when the
+   * guide wears a unique there, when the player wears a unique there, or when
+   * the player says so. The player's word (keep, or let go) wins.
+   * @returns {{name: string, baseType: string|null, source: 'guide'|'worn'|'kept', held: boolean, unique: boolean, mods: string[]}|null}
+   */
+  _lock(slotKey) {
+    const choice = this.keep[slotKey];
+    if (choice === false) return null;
+    const mine = this._equipped(slotKey);
+    // The guide's unique claims the slot once it is worn, or once the character is high enough to wear it.
+    // Until then the slot is open to ordinary upgrades: there is a campaign to get through first.
+    const level = this._level();
+    const found = this.guide ? this.guide.pieces.find((p) => p.slot === slotKey && p.key) : null;
+    const piece = found && (sameUnique(mine, found.item) || !found.wearAt || !Number.isFinite(level) || level >= found.wearAt) ? found : null;
+    if (piece) return { name: piece.item.name, baseType: piece.item.baseType || null, source: 'guide', held: sameUnique(mine, piece.item), unique: true, mods: modTexts(piece.item, 4) };
+    if (isUnique(mine)) return { name: mine.name, baseType: mine.baseType || null, source: 'worn', held: true, unique: true, mods: modTexts(mine, 4) };
+    if (choice === true && mine) return { name: mine.name || mine.baseType, baseType: mine.baseType || null, source: 'kept', held: true, unique: false, mods: modTexts(mine, 4) };
+    return null;
+  }
+
+  /** The player's say on a slot: true to keep its item, false to let it be replaced, null to leave it to Rook. */
+  setKeep(slotKey, choice) {
+    if (!SLOT_BY_KEY[slotKey]) throw userError('Unknown slot.');
+    if (choice === null || choice === undefined) delete this.keep[slotKey];
+    else this.keep[slotKey] = Boolean(choice);
+    delete this.tradeState.results[slotKey];
+    this.lastComparison = null;
+    this._save();
+    this._changed();
+  }
+
+  _guideView() {
+    if (!this.guide) return null;
+    const progress = guideProgress(this.guide, (slot) => this._equipped(slot), this._level(), (item, slot) => this._wornScore(item, slot));
+    const c = this.guide.character || {};
+    // Slot by slot: what is worn against the guide's piece, with the stats that part them, heaviest first.
+    const context = this._buildContext();
+    for (const p of progress.pieces) {
+      const theirs = this.guide.pieces.find((x) => x.slot === p.slot).item;
+      const mine = this._equipped(p.slot);
+      p.mine = mine ? { name: mine.name || mine.baseType, rarity: mine.rarity || 'Rare' } : null;
+      p.scoreMine = this._wornScore(mine);
+      p.scoreGuide = this._wornScore(theirs, p.slot);
+      let gaps = [];
+      if (p.status !== 'worn' || !p.key) {
+        try {
+          gaps = compareItems(theirs, mine, this.weights, context).headline || [];
+        } catch (_) {
+          gaps = [];
+        }
+      }
+      const weight = (g) => Math.abs(g.diff) * (this.weights[g.key] || 0.01);
+      p.gaps = gaps.slice().sort((a, b) => weight(b) - weight(a)).slice(0, 5).map((g) => ({ label: g.label, unit: g.unit || '', mine: g.from, guide: g.to, diff: g.diff }));
+      p.behind = p.scoreGuide !== null ? Math.round((p.scoreGuide - (p.scoreMine || 0)) * 10) / 10 : null;
+    }
+    const order = progress.pieces.slice().sort((a, b) => (b.behind || 0) - (a.behind || 0));
+    return {
+      mine: this.build ? [this.build.character.ascendancy || this.build.character.className || 'Your build', this._level() ? `level ${this._level()}` : null].filter(Boolean).join(', ') : null,
+      // Both sides under the penalty the character has met: a guide saved for the endgame is not marked down for it.
+      totals: this.build ? compareTotals(this._buildStats(), this._asShown(this.guide.stats, this.guide.config)) : [],
+      // The guide's Resistances were moved to the penalty the character has met: the table says so.
+      resistsRebased: Boolean(this.build && this._penalty() && !this._penalty().unknown && this._penaltyOf(this.guide.config) !== null && this._penaltyOf(this.guide.config) !== this._penalty().game),
+      // One side's penalty setting was never kept (a build or guide taken by an older Rook): the two columns may not be on the same footing.
+      resistsUnknown: Boolean(this.build && this._penalty() && (this._penalty().unknown || this._penaltyOf(this.guide.config) === null)),
+      bySlot: order,
+      title: [c.ascendancy || c.className || 'A build', c.level ? `level ${c.level}` : null].filter(Boolean).join(', '),
+      // The plan: the build that takes over next, and whether there is one to go back to.
+      switch: this._switchView(),
+      earlier: this.guideAt > 0,
+      // taken before a release that leaves saved builds out of date (data/game-version.json)
+      outdated: outdatedText(outdatedBy(this.data.gameVersion, (this.guideList[this.guideAt] || {}).at, this.now()), 'guide', 'taken'),
+      canAddNext: this.guideAt + 1 < MAX_GUIDES,
+      source: this.guideSource,
+      level: this._level(),
+      total: progress.pieces.length,
+      done: progress.done,
+      next: progress.next,
+      stages: progress.stages,
+      keys: progress.pieces.filter((p) => p.key),
+    };
+  }
+
+  /** The voluntary donation link, if the person sharing Rook has set one. */
+  _support() {
+    const s = this.data.support || {};
+    const url = typeof s.donateUrl === 'string' && /^https:\/\/[^\s]+$/.test(s.donateUrl.trim()) && s.donateUrl.length <= 300 ? s.donateUrl.trim() : null;
+    return { donateUrl: url, donateLabel: typeof s.donateLabel === 'string' && s.donateLabel.trim() ? s.donateLabel.trim().slice(0, 40) : 'Support Rook', hasContact: Boolean(this._contact()) };
+  }
+
+
+  _characterKey() {
+    const c = this.tracker.character;
+    return c && c.name ? c.name : '_';
+  }
+
+  _done() {
+    return this.rewardsDone[this._characterKey()] || [];
+  }
+
+  _level() {
+    const c = this.tracker.character;
+    if (c && Number.isFinite(c.level)) return c.level;
+    return this.build && this.build.character ? this.build.character.level : null;
+  }
+
+  _equipped(slotKey) {
+    return this.overrides[slotKey] || (this.build && this.build.equipped ? this.build.equipped[slotKey] : null) || null;
+  }
+
+  _equippedMap() {
+    const map = {};
+    for (const slot of GEAR_SLOTS) map[slot.key] = this._equipped(slot.key);
+    return map;
+  }
+
+  _hasGear() {
+    return GEAR_SLOTS.some((s) => this._equipped(s.key));
+  }
+
+  _buildContext() {
+    // A bow like Widowhail makes the worn quiver stronger: comparisons in either hand need both.
+    const offHand = this._equipped('weapon2');
+    return {
+      stats: this._buildStats(),
+      level: this._level(),
+      capResists: this.settings.capResists !== false,
+      needs: this._needs(),
+      // What an upgrade brings beyond its score, and where uniques stand beside one that brings something.
+      fit: { data: this.data.fit || null, signature: this._signature(), weights: this.weights },
+      uniquesAfterFit: this.settings.uniquesAfterFit !== false,
+      quiver: offHand && offHand.itemClass === 'Quivers' ? offHand : null,
+      bowBoost: quiverBoost(this._equipped('weapon1')),
+    };
+  }
+
+  /** The build's main skill as Path of Building names it, with its tags from the gem list; null when it names none Rook knows. */
+  _mainSkill() {
+    return this.build ? mainSkillOf(this.build.mainSkill, this.data.gems) : null;
+  }
+
+  /** The build's own damage stats: the ones its way of dealing damage gives weight to, that the player has not put to nothing. */
+  _signature() {
+    const style = this.style && this.data.presets.styles[this.style];
+    return style ? Object.keys(style.weights).filter((key) => !key.startsWith('@') && this.weights[key] > 0) : [];
+  }
+
+  /**
+   * What the character has a target for, and how far under it stands: the checklist's Resistance and
+   * Life for where it is, attributes its gear and gems require, movement speed on boots. Null when the
+   * player has switched this off or there is no build to read totals from.
+   */
+  _needs(weights) {
+    if (this.settings.needsFirst === false || !this.build) return null;
+    const stage = this.data.checklist ? this._stage().id : null;
+    let targets = stage && this.data.checklist.targets ? this.data.checklist.targets[stage] || null : null;
+    // A build whose Resistance penalty cannot be told (imported by an older Rook) has totals Rook does not
+    // vouch for: no Resistance gap is claimed from them.
+    const penalty = this._penalty();
+    if (targets && penalty && penalty.unknown) targets = { ...targets, resist: null };
+    // Chaos Resistance is asked for only from the part of the campaign the check-up names.
+    const chaos = this.data.checklist && this.data.checklist.checkup && this.data.checklist.checkup.chaos;
+    if (targets && chaos && stage in chaos) targets = { ...targets, chaos: chaos[stage] };
+    const boots = this._equipped('boots');
+    // Boots kept as a key piece of the build are not called slow (the checklist does the same).
+    const lock = this._lock('boots');
+    const list = needsFor({
+      stats: this._buildStats(),
+      targets,
+      weights: weights || this.weights,
+      config: this.data.needs,
+      // Boots Rook has not been shown (typed numbers) are not counted as having no speed.
+      bootsSpeed: (lock && lock.held) || (!boots && this.build && this.build.typed) ? null : boots ? sumStat(boots, MOVE_KEY) : 0,
+    });
+    return list.length ? list : null;
+  }
+
+  /** The Resistances counted as needs just now, for the weights: one that scoring counts extra is not weighted up too. */
+  _shortResists() {
+    return (this._needs(this.data.presets.base) || []).filter((n) => n.short > 0 && n.unit === '%' && /resistance$/.test(n.key)).map((n) => n.key);
+  }
+
+  /** The gaps as a slot sees them: how far under each target the character would be with the slot empty. */
+  _gaps(equipped, itemClass) {
+    const room = needRoom(this._needs(), equipped, itemClass);
+    return room ? Object.entries(room).filter(([, n]) => n.short > 0).map(([key, n]) => ({ key, short: n.short, extra: n.extra })) : [];
+  }
+
+  /** How much of each Resistance still counts in a slot, or null when that is switched off or not known. */
+  _room(equipped) {
+    return this.settings.capResists !== false ? resistRoom(this._buildStats(), equipped) : null;
+  }
+
+  /**
+   * The weights to search the trade site with. A Resistance that is at its
+   * maximum even without the worn item is left out: the site cannot know
+   * about the maximum, and would rank listings by a stat that buys nothing.
+   */
+  _searchWeights(equipped, itemClass) {
+    const room = this._room(equipped);
+    const gaps = this._gaps(equipped, itemClass);
+    if (!room && !gaps.length) return this.weights;
+    const out = { ...this.weights };
+    for (const [key, left] of Object.entries(room || {})) if (left <= 0 && out[key] > 0) out[key] = 0;
+    // A stat the character is short of is asked for at what a point of it is worth while the gap is open.
+    // (The site cannot know where the gap ends; Rook scores what comes back with that in mind.)
+    for (const gap of gaps) if (out[gap.key] > 0) out[gap.key] = round(out[gap.key] + gap.extra, 2);
+    return out;
+  }
+
+  _budget() {
+    const b = this.settings.budget || {};
+    const amount = Number(b.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    return { amount, currency: BUDGET_CURRENCIES.includes(b.currency) ? b.currency : 'exalted' };
+  }
+
+  _links() {
+    return Array.isArray(this.data.presets.links) ? this.data.presets.links : [];
+  }
+
+  /** Weights saved by an older version may lack stats added since. */
+  _fillWeightDefaults() {
+    for (const key of ['@openPrefix', '@openSuffix']) {
+      if (!(key in this.weights)) this.weights[key] = 0;
+    }
+  }
+
+  _resetWeights(style, save = true) {
+    const equipped = this._equippedMap();
+    const pseudoBuild = { equipped: Object.fromEntries(Object.entries(equipped).filter(([, v]) => v)), stats: this._buildStats(), mainSkill: this._mainSkill() };
+    const suggestion = suggestWeights(this.data.presets, pseudoBuild, { ...(style ? { style } : {}), capAware: this.settings.capResists !== false, short: this._shortResists() });
+    this.weights = suggestion.weights;
+    this.style = suggestion.style;
+    this.weightNotes = suggestion.notes;
+    this.weightsFromGuide = false;
+    this._fillWeightDefaults();
+    // A group stays linked only while its stats share one weight. The
+    // suggestions weight a Resistance up on its own when the build is short
+    // of it, and that must not be flattened by the link.
+    this.unlinked = {};
+    for (const group of this._links()) {
+      const values = group.keys.filter((k) => k in this.weights).map((k) => this.weights[k]);
+      if (values.some((v) => v !== values[0])) this.unlinked[group.id] = true;
+    }
+    if (save) this._save();
+  }
+
+  /**
+   * An item's score as the gear checker counts it, with what it is made of. A worn item is scored where it
+   * sits; one that is not worn (a guide's piece) is scored as the slot named sees it, like a listing: how
+   * much of a maximum is left, and how far under a target the character is, are the slot's with its own item off.
+   */
+  _wornParts(item, slotKey) {
+    if (!item) return null;
+    const ctx = this._buildContext();
+    const weapon = item.local === 'weapon';
+    const inSlot = slotKey ? this._equipped(slotKey) : item;
+    return scoreItem(item, this.weights, {
+      useDefences: hasDefences(item),
+      useDps: hasDps(item),
+      room: this._room(inSlot),
+      needs: needRoom(this._needs(), inSlot, item.itemClass),
+      quiver: weapon ? ctx.quiver : null,
+      bowBoost: item.itemClass === 'Quivers' ? ctx.bowBoost : 0,
+    });
+  }
+
+  /** The item's score as the gear checker counts it, or null for an empty slot. */
+  _wornScore(item, slotKey) {
+    const scored = this._wornParts(item, slotKey);
+    return scored ? scored.total : null;
+  }
+
+  // ---------------------------------------------------- weights: undo, sets
+
+  _weightSnapshot() {
+    return { weights: { ...this.weights }, unlinked: { ...this.unlinked }, style: this.style, weightNotes: this.weightNotes, custom: this.weightsCustom };
+  }
+
+  /** Remember the weights as they are, so the change about to be made can be undone. */
+  _rememberWeights() {
+    this.weightHistory.push(this._weightSnapshot());
+    if (this.weightHistory.length > MAX_UNDO) this.weightHistory.shift();
+  }
+
+  /** Take back the last change to the weights. */
+  undoWeights() {
+    const last = this.weightHistory.pop();
+    if (!last) throw userError('Nothing to undo.');
+    this.weights = last.weights;
+    this.unlinked = last.unlinked;
+    this.style = last.style;
+    this.weightNotes = last.weightNotes;
+    this.weightsCustom = last.custom;
+    this._rerankDeals();
+    this._save();
+    this._changed();
+  }
+
+  /** What a build's weights are filed under: its saved file, or else what kind of character it is. */
+  _weightSetKey(build, source) {
+    if (source && source.kind === 'file' && source.path) return `file:${source.path}`;
+    const c = build && build.character;
+    if (source && source.kind === 'sample') return null;
+    return c && c.className ? `code:${c.className}/${c.ascendancy || ''}` : null;
+  }
+
+  /** File the current weights under the current build, if the player set any by hand. */
+  _stashWeights() {
+    const key = this._weightSetKey(this.build, this.buildSource);
+    if (!key || !this.weightsCustom) return;
+    this.weightSets[key] = { weights: { ...this.weights }, unlinked: { ...this.unlinked }, style: this.style, at: this.now() };
+    const keys = Object.keys(this.weightSets);
+    if (keys.length > MAX_WEIGHT_SETS) {
+      keys.sort((a, b) => this.weightSets[a].at - this.weightSets[b].at);
+      for (const old of keys.slice(0, keys.length - MAX_WEIGHT_SETS)) delete this.weightSets[old];
+    }
+  }
+
+  /** The weights as text, to keep somewhere safe or hand to a friend. */
+  exportWeights() {
+    const weights = {};
+    for (const [key, w] of Object.entries(this.weights)) if (w !== 0) weights[key] = w;
+    return JSON.stringify({ rook: 'weights', version: 1, style: this.style, weights, unlinked: Object.keys(this.unlinked) });
+  }
+
+  /** Take weights from text made by exportWeights(). */
+  importWeights(text) {
+    let data = null;
+    try {
+      data = JSON.parse(String(text || '').trim());
+    } catch (_) {
+      /* reported below */
+    }
+    if (!data || data.rook !== 'weights' || !data.weights || typeof data.weights !== 'object') {
+      throw userError('The clipboard does not hold weights copied from Rook. Press “Copy these weights” first, on this PC or another.');
+    }
+    const entries = Object.entries(data.weights).filter(([key, w]) => typeof key === 'string' && key.length <= 120 && Number.isFinite(Number(w)));
+    if (!entries.length || entries.length > 300) throw userError('Those weights could not be read.');
+    this._rememberWeights();
+    const next = {};
+    for (const key of Object.keys(this.weights)) next[key] = 0; // stats on your gear stay listed, at nothing
+    for (const [key, w] of entries) next[key] = Math.max(-1000, Math.min(1000, Math.round(Number(w) * 100) / 100));
+    this.weights = next;
+    this._fillWeightDefaults();
+    if (typeof data.style === 'string' && this.data.presets.styles[data.style]) this.style = data.style;
+    this.unlinked = {};
+    for (const group of this._links()) {
+      const values = group.keys.filter((k) => k in this.weights).map((k) => this.weights[k]);
+      if (values.some((v) => v !== values[0]) || (Array.isArray(data.unlinked) && data.unlinked.includes(group.id))) this.unlinked[group.id] = true;
+    }
+    this.weightNotes = ['These weights were pasted in.'];
+    this.weightsCustom = true;
+    this._rerankDeals();
+    this._save();
+    this._changed();
+    return { stats: entries.length };
+  }
+
+  // -------------------------------------------------------- where to start
+
+  /** Where a build stands on Resistances, from Path of Building's totals. */
+  _health() {
+    const resists = resistSummary(this._buildStats());
+    return resists.length ? { cap: RESIST_CAP, resists } : null;
+  }
+
+  /**
+   * One suggestion for where to look first: an empty slot, else the biggest
+   * upgrade a search has found, else the lowest-value piece of armour or
+   * jewellery (weapons are scored on a different scale, so they are left out).
+   */
+  _start(wornOnly = false) {
+    // An empty slot the character could fill comes before any upgrade: anything in it is a gain.
+    // Once it has been searched, what was found for it stands with the other finds.
+    const gap = wornOnly ? null : this._emptySlots().find((e) => e.searchable && !this.tradeState.results[e.key]);
+    if (gap) return { kind: 'empty', slot: gap.key, label: gap.label };
+    let best = null;
+    for (const [slot, r] of Object.entries(this.tradeState.results)) {
+      if (wornOnly && !this._equipped(slot)) continue;
+      const deals = r.deals || [];
+      const top = deals.find((d) => r.tags && r.tags[d.id] === 'Best value') || deals.find((d) => d.upgrade && d.cost !== null && !d.after);
+      if (top && (!best || top.gain > best.deal.gain)) best = { slot, deal: top };
+    }
+    if (best) {
+      const d = best.deal;
+      return { kind: 'found', slot: best.slot, label: SLOT_BY_KEY[best.slot].label, gain: d.gain, gainPct: d.gainPct, priceText: d.priceText };
+    }
+    let lowest = null;
+    let count = 0;
+    for (const slot of GEAR_SLOTS) {
+      const item = this._equipped(slot.key);
+      if (!item || slot.families.includes('weapon') || slot.families.includes('offhand')) continue;
+      count += 1;
+      const score = this._wornScore(item);
+      if (!lowest || score < lowest.score) lowest = { slot: slot.key, label: slot.label, score };
+    }
+    return lowest && count >= 3 ? { kind: 'lowest', ...lowest } : null;
+  }
+
+  // ------------------------------------------------------ rates and budgets
+
+  /** The dated reading of exchange rates that ships with the app, and how far to trust it today. */
+  _snapshot() {
+    const snap = this.data.rates;
+    if (!snap || !snap.rates) return null;
+    const at = Date.parse(snap.asOf);
+    const days = Number.isFinite(at) ? Math.max(0, Math.floor((this.now() - at) / DAY)) : null;
+    return {
+      asOf: snap.asOf,
+      league: snap.league || null,
+      rates: { divine: Number(snap.rates.divine) || null, chaos: Number(snap.rates.chaos) || null },
+      days,
+      // Rates start again with every league and drift every day.
+      otherLeague: Boolean(snap.league && this.settings.league && snap.league !== this.settings.league),
+      old: days !== null && days > 21,
+    };
+  }
+
+  /** Take the shipped snapshot as the exchange rates. The player asked for it; they can change the numbers after. */
+  useRateSnapshot() {
+    const snap = this._snapshot();
+    if (!snap) throw userError('This copy of Rook has no rate snapshot.');
+    return this.setSettings({ rates: snap.rates });
+  }
+
+  _planBudget() {
+    const b = this.settings.planBudget || {};
+    const amount = Number(b.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    return { amount, currency: BUDGET_CURRENCIES.includes(b.currency) ? b.currency : 'exalted' };
+  }
+
+  /** The best set of purchases, one for each slot at most, for what there is to spend in all. */
+  _plan(dealsBySlot) {
+    const budget = this._planBudget();
+    if (!budget || !Object.keys(dealsBySlot).length) return null;
+    // Worked out once for each state of the listings, not on every redraw.
+    const key = JSON.stringify([
+      budget,
+      this.settings.rates,
+      this.settings.capResists !== false,
+      this._needs(),
+      this.settings.uniquesAfterFit !== false,
+      Object.entries(this.tradeState.results).map(([slot, r]) => [slot, r.at, r.rev || 0, (r.deals || []).length]),
+    ]);
+    if (this._planMemo && this._planMemo.key === key) return this._planMemo.plan;
+    const plan = this._planFor(budget, dealsBySlot);
+    this._planMemo = { key, plan };
+    return plan;
+  }
+
+  _planFor(budget, dealsBySlot) {
+    const inBase = priceInBase(budget, this.settings.rates);
+    if (inBase === null) return { budget, needsRate: budget.currency, picks: [], spent: 0, gain: 0, notes: [] };
+    // The pieces are valued together: a Resistance has one maximum and a gap closes once, however many
+    // pieces bring it. Each stat with a maximum or a target is counted against the character's own total.
+    const stats = this._buildStats();
+    const pools = {};
+    if (this.settings.capResists !== false) {
+      for (const el of CAPPED) {
+        if (!Number.isFinite(stats[el.stat]) || !(this.weights[el.key] > 0)) continue;
+        const over = Number.isFinite(stats[`${el.stat}OverCap`]) ? stats[`${el.stat}OverCap`] : 0;
+        pools[el.key] = { label: `${el.label} Resistance`, unit: '%', total: stats[el.stat] + over, cap: RESIST_CAP, target: null, weight: this.weights[el.key], extra: 0 };
+      }
+    }
+    const only = {}; // a need judged on one class of item is a shared total for that class alone
+    for (const n of this._needs() || []) {
+      pools[n.key] = { ...(pools[n.key] || { label: n.label, unit: n.unit, total: n.total, cap: Infinity, weight: this.weights[n.key] }), target: n.target, extra: n.extra };
+      if (n.only) only[n.key] = n.only;
+    }
+    const context = this._buildContext();
+    // A unique listed after the upgrades that fit the build is not bought over them by the plan either.
+    const choosable = {};
+    for (const [slot, deals] of Object.entries(dealsBySlot)) choosable[slot] = deals.filter((d) => !d.after);
+    const plan = planJoint(choosable, inBase, {
+      pools,
+      split: (slot, deal) => splitGain(deal.listing.item, this._equipped(slot), this.weights, context, Object.keys(pools).filter((key) => !only[key] || only[key] === deal.listing.item.itemClass)),
+    });
+    // Listed in the order the slots sit in the Inventory, like a shopping list.
+    const order = (slot) => GEAR_SLOTS.findIndex((s) => s.key === slot);
+    const picks = plan.picks.slice().sort((a, b) => order(a.slot) - order(b.slot)).map(({ slot, deal }) => ({
+      slot,
+      label: SLOT_BY_KEY[slot] ? SLOT_BY_KEY[slot].label : slot,
+      id: deal.id,
+      name: describeItem(deal.listing.item).replace(/ \([^)]*\)$/, ''),
+      rarity: deal.listing.item.rarity,
+      gain: deal.gain,
+      gainPct: deal.gainPct,
+      cost: deal.cost,
+      priceText: deal.priceText,
+    }));
+    // Where the set leaves each stat the character has a target for, said in a sentence apiece.
+    const notes = [];
+    // A Resistance adds up exactly. Life and attributes are the build file's total with the pieces' own numbers
+    // put on or taken off, which leaves out what the passive tree does with them: "about".
+    const say = (n, unit) => `${unit === '%' ? '' : 'about '}${Math.round(n)}${unit}`;
+    const want = (t) => `${Math.round(t.target)}${t.unit}`;
+    for (const t of plan.totals) {
+      if (t.target === null || t.from === t.to) continue;
+      const reached = Math.round(t.to) === Math.round(t.target) ? `: the ${want(t)} you want here.` : `, past the ${want(t)} you want here.`;
+      if (t.from < t.target && t.to >= t.target) notes.push(`Together these take your ${t.label} from ${say(t.from, t.unit)} to ${say(t.to, t.unit)}${reached}`);
+      else if (t.to < t.target && t.to > t.from) notes.push(`Together these take your ${t.label} from ${say(t.from, t.unit)} to ${say(t.to, t.unit)}. You want ${want(t)} here.`);
+      else if (t.to < t.target && t.to < t.from) notes.push(`These leave your ${t.label} at ${say(t.to, t.unit)}, down from ${say(t.from, t.unit)}. You want ${want(t)} here.`);
+    }
+    return { budget, inBase: round(inBase, 2), spent: plan.spent, left: round(inBase - plan.spent, 2), gain: plan.gain, picks, notes, totals: plan.totals };
+  }
+
+  // ------------------------------------------------------------------- state
+
+  getState() {
+    const area = this.tracker.area;
+    const character = this.tracker.character;
+    const done = new Set(this._done());
+    const zone = area ? this.levelGuide.zone(area.code, area.name) : null;
+    const level = this._level();
+    const tiers = defaultTiers(this.settings.rates);
+    const results = this._publicResults();
+    const dealsBySlot = {};
+    for (const [slot, r] of Object.entries(this.tradeState.results)) if (r.deals) dealsBySlot[slot] = r.deals;
+    const suggestion = this.coach.active ? null : suggestRecipe(this.data.recipes.recipes, this.lastItem);
+
+    const first = coachVerdict(this.lastItem, { recipes: this.data.recipes.recipes, weights: this.weights, comparison: this.lastComparison, slotLabel: this.lastSlot ? SLOT_BY_KEY[this.lastSlot].label : null, level });
+    const craftCost = this._craftCost(first);
+    const plan = this._craftPlan();
+    // Craft or buy weighs the whole plan against the cheapest better item for sale.
+    const planCost = plan && plan.total && plan.steps.length
+      ? { next: { name: plan.steps[0].orb, each: plan.steps[0].each }, finish: { total: plan.total.sum, unpriced: plan.total.unpriced, orbs: plan.steps.map((st) => ({ name: st.orb, count: st.count })) } }
+      : null;
+    return {
+      version: this.version,
+      settings: this.settings,
+      // 'town' (a town or hideout), 'field' (anywhere else), or 'unknown' while the log has not said
+      where: area ? (area.town ? 'town' : 'field') : 'unknown',
+      looks: this._looks(),
+      presets: this._presets().map((x) => ({ id: x.id, name: x.name, for: x.for || '', blurb: x.blurb || '' })),
+      guide: this._guideView(),
+      support: this._support(),
+      log: { ...this.log, area, character, deaths: this.tracker.deaths },
+      clip: { ...this.clip },
+      build: this.build
+        ? {
+            game: this.build.game,
+            character: this.build.character,
+            stats: this._buildStats(), // Resistances as the game shows them now
+            // The skill the damage weights are fitted to; `named` is what the file says even when Rook does not know the gem.
+            mainSkill: (() => { const s = this._mainSkill(); const named = this.build.mainSkill && this.build.mainSkill.name ? this.build.mainSkill.name : null; return named ? { name: named, known: Boolean(s), type: s ? s.type : null } : null; })(),
+            penalty: this._penalty(),
+            warnings: this.build.warnings,
+            importedAt: this.build.importedAt || null,
+            typed: this.build.typed || null, // typed in from the character sheet: when
+            source: this.buildSource,
+            health: this._health(),
+          }
+        : null,
+      start: this._start(),
+      level: this._level(),
+      levelling: Number.isFinite(this._level()) && this._level() <= LEVELLING_UNTIL,
+      checklist: this._checklist(),
+      // What counts extra just now because the character is short of it (needs before wants).
+      needs: (this._needs() || []).filter((n) => n.short > 0).map((n) => ({ key: n.key, label: n.label, unit: n.unit, have: Math.round(n.have), target: Math.round(n.target) })),
+      vendor: this._vendor(),
+      pendingBuild: this.pendingBuild ? { at: this.pendingBuild.at, who: this.pendingBuild.who } : null,
+      slots: GEAR_SLOTS.map((s) => {
+        const item = this._equipped(s.key);
+        const result = results[s.key];
+        const nextGuide = this._nextGuide();
+        const best = result ? result.points.find((p) => result.tags[p.id] === 'Best value') || result.points.find((p) => p.upgrade) || null : null;
+        const scored = this._wornParts(item);
+        return {
+          key: s.key,
+          label: s.label,
+          families: s.families,
+          item: summariseItem(item, this.weights, this.style),
+          score: scored ? scored.total : null,
+          // where that value comes from, biggest share first
+          parts: scored ? scored.parts.slice(0, 8).map((p) => ({ label: p.label, value: p.value, of: p.of === undefined ? null : p.of, weight: p.weight, points: p.points })) : [],
+          source: this.overrides[s.key] ? 'copied in game' : item ? 'Path of Building' : null,
+          // kept: its item is not offered up for an upgrade (see _lock); choice is the player's own say, if any
+          kept: (() => { const lock = this._lock(s.key); return lock ? { name: lock.name, source: lock.source, held: lock.held, unique: lock.unique } : null; })(),
+          choice: s.key in this.keep ? this.keep[s.key] : null,
+          // what this item is worth once the next build takes over, when there is a next build
+          carry: carryText(carryOver(nextGuide, s.key, item, (slot) => this._equipped(slot))),
+          category: this._categoryFor(s.key),
+          // a slot the character cannot use (both hands on the weapon), or one the player said they do not use
+          unused: (() => { const use = this._slotUse(s.key); return use.unused ? { reason: use.reason, said: use.said } : null; })(),
+          useSaid: s.key in this.slotUse ? this.slotUse[s.key] : null,
+          searched: Boolean(result && !result.error),
+          best: best ? { gainPct: best.gainPct, gain: best.gain, priceText: best.priceText } : null,
+        };
+      }),
+      categories: allCategories(),
+      weights: this.weights,
+      weightRows: this._weightRows(),
+      links: this._links().map((g) => ({ id: g.id, label: g.label, keys: g.keys.filter((k) => k in this.weights), linked: !this.unlinked[g.id] })).filter((g) => g.keys.length > 1),
+      style: this.style,
+      styles: Object.entries(this.data.presets.styles).map(([id, s]) => ({ id, label: s.label, short: s.short || s.label })),
+      weightNotes: this.weightNotes,
+      weightsCustom: this.weightsCustom,
+      canUndoWeights: this.weightHistory.length > 0,
+      lastPrice: this.lastPrice,
+      lastItem: summariseItem(this.lastItem, this.weights, this.style),
+      lastComparison: this.lastComparison,
+      lastSlot: this.lastSlot,
+      coach: {
+        active: this.coach.active,
+        recipeId: this.coach.recipeId,
+        advice: this.coach.advice,
+        item: summariseItem(this.coach.item, this.weights),
+        suggested: suggestion,
+        // The coach's own reading of the item last copied, before any recipe is picked.
+        first,
+        // What the craft has cost and would cost, and whether buying is cheaper.
+        cost: craftCost,
+        // The plan for the item last copied, and what to craft next (0.19.0).
+        plan,
+        next: this._nextCraft(),
+        // Spent so far on the item, when Rook has followed it from one copy to the next.
+        spent: craftCost && craftCost.spent ? craftCost.spent : null,
+        prices: this._priceList(),
+        // A recipe started by hand keeps its own sums; otherwise the plan's, when the coach would go on at all.
+        // No plan for the item (a plain copy, say) means no sum to weigh either: the older reading counts lines.
+        market: this._craftOrBuy(!this.coach.active && plan && plan.kind === 'cannot' ? null : this.coach.active || !craftCost || !(craftCost.next || craftCost.finish) ? craftCost : planCost || craftCost),
+        priceProblems: this.priceProblems,
+      },
+      recipes: this.data.recipes.recipes.map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, needs: r.needs, steps: r.steps })),
+      recipeProblems: this.recipeProblems,
+      leveling: {
+        asOf: this.data.leveling.asOf,
+        zone: zone ? { code: zone.code, name: zone.name, rewards: (zone.rewards || []).map((r) => ({ ...r, done: done.has(r.id) })) } : null,
+        rewards: this.levelGuide.allRewards().map((r) => ({ id: r.id, what: r.what, reward: r.reward, zone: r.zone, done: done.has(r.id) })),
+        passed: this._passed(),
+        flask: Number.isFinite(level) ? this.levelGuide.flaskAdvice(level) : null,
+        gap: area && !area.town ? LevelingGuide.levelGap(character ? character.level : null, area.level) : { state: 'unknown', diff: 0 },
+        level,
+      },
+      trade: {
+        leagues: this.tradeState.leagues,
+        busy: this.tradeState.busy,
+        progress: this.tradeState.progress,
+        error: this.tradeState.error,
+        statsSource: this.tradeState.statsSource,
+        statsAt: this.statsCache && this.statsCache.at ? this.statsCache.at : null,
+        // false once the trade site's own list no longer has the chosen league (a league has ended)
+        leagueKnown: !this.tradeState.leagues.length || this.tradeState.leagues.some((l) => l.id === this.settings.league),
+        results,
+        available: Boolean(this.trade),
+        auth: { signedIn: this.auth.signedIn, mode: this._searchMode() },
+        statusOptions: TRADE_STATUS,
+        currencies: BUDGET_CURRENCIES.map((id) => ({ id, one: currencyName(id, 1), many: currencyName(id, 2) })),
+        budget: this._budget(),
+        planBudget: this._planBudget(),
+        plan: this._plan(dealsBySlot),
+        snapshot: this._snapshot(),
+        tiers,
+        matrix: Object.keys(dealsBySlot).length ? buildMatrix(dealsBySlot, tiers) : null,
+      },
+    };
+  }
+
+  /** Every weighted stat with the name the game gives it, heaviest first. */
+  _weightRows() {
+    const groupOf = new Map();
+    for (const g of this._links()) for (const k of g.keys) groupOf.set(k, g.id);
+    return Object.entries(this.weights)
+      .map(([key, weight]) => ({ key, label: labelForKey(key), weight, link: groupOf.get(key) || null, total: key.startsWith('@') }))
+      .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight) || a.label.localeCompare(b.label));
+  }
+
+  /** Search results trimmed to what the windows draw (full listings stay here). */
+  _publicResults() {
+    const out = {};
+    for (const [slot, r] of Object.entries(this.tradeState.results)) {
+      const deals = r.deals || [];
+      out[slot] = {
+        at: r.at,
+        mode: r.mode || 'weighted',
+        partial: Boolean(r.partial),
+        url: r.url || null,
+        total: r.total || 0,
+        fetched: (r.listings || []).length,
+        error: r.error || null,
+        note: r.note || null,
+        unresolved: (r.unresolved || []).map((key) => labelForKey(key)),
+        dropped: r.dropped || 0,
+        current: r.current === undefined ? null : r.current,
+        tags: r.tags || {},
+        unpriced: deals.filter((d) => d.cost === null).length,
+        upgrades: deals.filter((d) => d.upgrade).length,
+        points: deals.slice(0, MAX_POINTS).map((d) => ({
+          id: d.id,
+          score: r.current === null || r.current === undefined ? d.score : round(r.current + d.gain, 1),
+          gain: d.gain,
+          gainPct: d.gainPct,
+          cost: d.cost,
+          value: d.value,
+          upgrade: d.upgrade,
+          frontier: d.frontier,
+          priceText: d.priceText,
+          warnings: d.warnings,
+          notes: d.notes || [],
+          headline: d.headline,
+          seller: d.listing.seller,
+          online: d.listing.online,
+          instantBuyout: d.listing.instantBuyout,
+          whisper: Boolean(d.listing.whisper),
+          unique: d.listing.item.rarity === 'Unique',
+          fits: d.fits || [],
+          after: Boolean(d.after),
+          indexed: d.listing.indexed,
+          item: summariseItem(d.listing.item, this.weights, this.style),
+        })),
+      };
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- settings
+
+  setSettings(patch) {
+    const p = patch || {};
+    const next = { ...this.settings, ...p };
+    if (p.rates) next.rates = { ...this.settings.rates, ...cleanRates(p.rates) };
+    if (p.hotkeys) next.hotkeys = { ...this.settings.hotkeys, ...p.hotkeys };
+    if (p.perch) next.perch = { ...this.settings.perch, ...p.perch };
+    if (p.budget) next.budget = cleanBudget({ ...this.settings.budget, ...p.budget });
+    if (p.planBudget) next.planBudget = cleanBudget({ ...this.settings.planBudget, ...p.planBudget });
+    if (p.show) {
+      next.show = { ...this.settings.show };
+      for (const key of SHOW_KEYS) if (typeof p.show[key] === 'boolean') next.show[key] = p.show[key];
+    }
+    if ('look' in p && !this._looks().some((l) => l.id === p.look)) next.look = this.settings.look;
+    if ('alerts' in p && !ALERTS.includes(p.alerts)) next.alerts = this.settings.alerts;
+    if ('signals' in p && !SIGNALS.includes(p.signals)) next.signals = this.settings.signals;
+    if ('clipboardMode' in p && !CLIPBOARD_MODES.includes(p.clipboardMode)) next.clipboardMode = this.settings.clipboardMode;
+    if ('vendorSaved' in p) next.vendorSaved = cleanVendorSaved(p.vendorSaved, this._vendorLimit());
+    // A price set to nothing goes back to the shipped one.
+    if ('setupMarks' in p) next.setupMarks = cleanSetupMarks(p.setupMarks) || this.settings.setupMarks;
+    if ('setupDone' in p) next.setupDone = p.setupDone === true;
+    // Anything else is refused and the setting stands.
+    if ('uiScale' in p) next.uiScale = cleanScale(p.uiScale) || this.settings.uiScale;
+    if ('frame' in p && !FRAMES.includes(p.frame)) next.frame = this.settings.frame;
+    if ('surface' in p && !SURFACES.includes(p.surface)) next.surface = this.settings.surface;
+    if ('skin' in p && !SKINS.includes(p.skin)) next.skin = this.settings.skin;
+    if ('contrast' in p && !CONTRASTS.includes(p.contrast)) next.contrast = this.settings.contrast;
+    if ('orbPrices' in p) next.orbPrices = cleanOrbPrices({ ...this.settings.orbPrices, ...(p.orbPrices && typeof p.orbPrices === 'object' && !Array.isArray(p.orbPrices) ? p.orbPrices : {}) }, this.data.orbPrices);
+    // A setting a preset governs, changed by hand: the player is on their own set-up now.
+    next.preset = this.settings.preset;
+    if (!p._preset && ('alerts' in p || 'tidy' in p || p.show)) {
+      const governed = this._governed(next);
+      const match = this._presets().find((x) => JSON.stringify(this._governed({ ...next, ...x.sets, show: { ...next.show, ...(x.sets.show || {}) } })) === JSON.stringify(governed));
+      next.preset = match ? match.id : 'custom';
+    }
+    delete next._preset;
+    if ('uniquesAfterFit' in p && typeof p.uniquesAfterFit !== 'boolean') next.uniquesAfterFit = this.settings.uniquesAfterFit !== false;
+    const uniquesMoved = next.uniquesAfterFit !== (this.settings.uniquesAfterFit !== false);
+    // Only a true or a false moves the switch for what the character is short of.
+    if ('needsFirst' in p && typeof p.needsFirst !== 'boolean') next.needsFirst = this.settings.needsFirst !== false;
+    const capChanged = ('capResists' in p && Boolean(p.capResists) !== (this.settings.capResists !== false)) || next.needsFirst !== (this.settings.needsFirst !== false);
+    this.settings = next;
+    this.brain.setSettings(this.settings);
+    if (capChanged) {
+      // The suggestions lean on this too; weights set by hand are left alone.
+      if (!this.weightsCustom) {
+        if (this.guide && this.weightsFromGuide) this._guideWeights(false);
+        else this._resetWeights(this.style, false);
+      }
+      this._rerankDeals();
+    }
+    if (p.rates || (uniquesMoved && !capChanged)) this._rerankDeals();
+    this._save();
+    this._changed();
+    return this.settings;
+  }
+
+  // ----------------------------------------------------- presets and looks
+
+  _presets() {
+    const list = this.data.overlayPresets && Array.isArray(this.data.overlayPresets.presets) ? this.data.overlayPresets.presets : [];
+    return list.filter((x) => x && x.id && x.name && x.sets && typeof x.sets === 'object');
+  }
+
+  _looks() {
+    const list = this.data.looks && Array.isArray(this.data.looks.looks) ? this.data.looks.looks : [];
+    const looks = list.filter((l) => l && typeof l.id === 'string' && typeof l.name === 'string').map((l) => ({ id: l.id, name: l.name, colours: l.colours && typeof l.colours === 'object' ? l.colours : {} }));
+    return looks.length ? looks : [{ id: 'raven', name: 'Raven black', colours: {} }];
+  }
+
+  /** The settings a preset has a say over, in one comparable shape. */
+  _governed(settings) {
+    const show = {};
+    for (const x of this._presets()) for (const key of Object.keys(x.sets.show || {})) show[key] = Boolean(settings.show && settings.show[key]);
+    return { alerts: settings.alerts, tidy: settings.tidy !== false, show };
+  }
+
+  _presetSets(id) {
+    const preset = this._presets().find((x) => x.id === id);
+    if (!preset) return false;
+    const sets = preset.sets;
+    const show = { ...this.settings.show };
+    for (const key of SHOW_KEYS) if (sets.show && typeof sets.show[key] === 'boolean') show[key] = sets.show[key];
+    this.settings = {
+      ...this.settings,
+      ...(ALERTS.includes(sets.alerts) ? { alerts: sets.alerts } : {}),
+      ...(typeof sets.tidy === 'boolean' ? { tidy: sets.tidy } : {}),
+      show,
+      preset: preset.id,
+    };
+    return true;
+  }
+
+  /** Put a preset in force. Everything it does not govern (hotkeys, the league, Rook's look) is left alone. */
+  applyPreset(id) {
+    if (!this._presetSets(String(id || ''))) throw userError('That preset does not exist.');
+    this.brain.setSettings(this.settings);
+    this._save();
+    this._changed();
+    return this.settings;
+  }
+
+  /** The player waved one of Rook's questions away. */
+  dismissNotice(subject) {
+    this.brain.dismiss(subject);
+    this._save();
+  }
+
+  /**
+   * Whether a slot is one the character can use. The Off Hand is not when the
+   * Main Hand weapon takes both hands (a bow leaves it to a quiver). Rook
+   * cannot see the passive tree, so the player's own say on a slot wins:
+   * a passive that frees or blocks a slot is told to him with one click.
+   * @returns {{unused: boolean, reason: string|null, said: boolean}}
+   */
+  _slotUse(slotKey) {
+    if (slotKey in this.slotUse) {
+      // "I do not use it" said of a slot that now holds an item no longer stands: the item is the answer.
+      const unused = this.slotUse[slotKey] === false && !this._equipped(slotKey);
+      return { unused, reason: unused ? 'You told Rook you do not use this slot.' : null, said: true };
+    }
+    if (slotKey === 'weapon2') {
+      const main = this._equipped('weapon1');
+      const info = this._mainHandInfo();
+      if (info && info.twoHanded && info.category !== 'weapon.bow' && !this._equipped('weapon2')) {
+        return { unused: true, reason: `Your ${(main && (main.baseType || main.name)) || 'weapon'} takes both hands.`, said: false };
+      }
+    }
+    return { unused: false, reason: null, said: false };
+  }
+
+  /**
+   * The kind of weapon in the Main Hand: from the item itself, or from the
+   * type the player picked for the slot (Path of Building gives no item
+   * class, so a base type Rook does not know by name has only that). Null
+   * when neither says.
+   */
+  _mainHandInfo() {
+    const category = this.categoryOverrides.weapon1 || categoryForSlot('weapon1', this._equipped('weapon1'));
+    return category ? classInfo(CLASS_BY_CATEGORY[category]) || null : null;
+  }
+
+  /** The player's say on a slot: true it is used, false it is not, null to leave it to Rook. */
+  setSlotUse(slotKey, use) {
+    if (!SLOT_BY_KEY[slotKey]) throw userError('Unknown slot.');
+    // Kept only where it differs from Rook's own reading, so "I use it" on a slot Rook already counts leaves nothing behind.
+    delete this.slotUse[slotKey];
+    if (use === true || use === false) {
+      if (this._slotUse(slotKey).unused !== (use === false)) this.slotUse[slotKey] = use;
+    }
+    delete this.tradeState.results[slotKey];
+    this._save();
+    this._changed();
+  }
+
+  /**
+   * The kind of item a slot takes: what the player picked, else what is worn
+   * there, else (for an empty slot) what fits: a quiver beside a bow, a focus
+   * beside a wand, a shield beside any other one-handed weapon, and for an
+   * empty Main Hand the kind of weapon the guide uses.
+   */
+  _categoryFor(slotKey) {
+    const equipped = this._equipped(slotKey);
+    const known = this.categoryOverrides[slotKey] || categoryForSlot(slotKey, equipped);
+    if (known || equipped) return known;
+    if (slotKey === 'weapon2') {
+      const info = this._mainHandInfo();
+      if (!info) return null;
+      if (info.category === 'weapon.bow') return 'armour.quiver';
+      if (info.twoHanded) return null;
+      return info.category === 'weapon.wand' ? 'armour.focus' : 'armour.shield';
+    }
+    if (slotKey === 'weapon1' && this.guide) {
+      const piece = this.guide.pieces.find((x) => x.slot === 'weapon1');
+      const info = classInfo(piece && piece.item.itemClass);
+      return info ? info.category : null;
+    }
+    return null;
+  }
+
+  /**
+   * How many of the build's stats a signed-out search may ask a listing to
+   * carry. Gear for the first acts has one or two Modifiers; asking for three
+   * finds nothing. Null where the usual number stands.
+   */
+  _statsToAsk() {
+    const level = this._level();
+    if (!Number.isFinite(level)) return null;
+    return level <= 15 ? 1 : level <= 35 ? 2 : null;
+  }
+
+  /** Slots with nothing in them that the character could fill. */
+  _emptySlots() {
+    if (!this._hasGear() || (this.build && this.build.typed)) return [];
+    // Beside a Main Hand weapon of a kind Rook cannot tell, the Off Hand may or may not be free:
+    // it is not called empty until the weapon's type is known.
+    const unsure = Boolean(this._equipped('weapon1')) && !this._mainHandInfo();
+    const empty = GEAR_SLOTS.filter((s) => !this._equipped(s.key) && !this._slotUse(s.key).unused && !(s.key === 'weapon2' && unsure))
+      .map((s) => ({ key: s.key, label: s.label, searchable: Boolean(this._categoryFor(s.key)) }));
+    // Those Rook can search straight away come first: the first is where "Find a fix" goes.
+    return [...empty.filter((e) => e.searchable), ...empty.filter((e) => !e.searchable)];
+  }
+
+  /**
+   * The vendor search string for the build as it stands, with what it lights
+   * up and why; null without a build. See src/core/vendor-search.js.
+   */
+  _vendorSearch() {
+    if (!this.build || !this.data.vendorSearch) return null;
+    return vendorSearch({
+      data: this.data.vendorSearch,
+      empty: this._emptySlots().map((e) => ({ key: e.key, label: e.label, category: this._categoryFor(e.key) })),
+      weapon: this._categoryFor('weapon1'),
+      checklist: this._checklist(),
+      weights: this._weightRows(),
+    });
+  }
+
+  /** The most characters the game's search box takes. */
+  _vendorLimit() {
+    const limit = this.data.vendorSearch && this.data.vendorSearch.limit;
+    return Number.isFinite(limit) && limit > 10 ? Math.floor(limit) : 250;
+  }
+
+  /** What the overlay shows of it: Rook's string, and the player's own. */
+  _vendor() {
+    const made = this._vendorSearch();
+    const limit = this._vendorLimit();
+    const saved = Array.isArray(this.settings.vendorSaved) ? this.settings.vendorSaved : [];
+    // Without a build there is no string of Rook's, but the player's own can still be kept and copied.
+    return {
+      text: made ? made.text : null,
+      length: made ? made.length : 0,
+      limit,
+      terms: made ? made.terms : [],
+      left: made ? made.left : [],
+      saved,
+      maxSaved: MAX_VENDOR_SAVED,
+    };
+  }
+
+  /** The text to put on the clipboard: Rook's own string, or one of the player's by its place in the list. */
+  vendorText(which) {
+    if (Number.isInteger(which)) {
+      const saved = (this.settings.vendorSaved || [])[which];
+      if (!saved) throw userError('That search is no longer in your list.');
+      return saved;
+    }
+    const made = this._vendorSearch();
+    if (!made) throw userError(this.build ? 'Your build gives Rook nothing to search a vendor for yet.' : 'Rook needs your build before he can write a vendor search.');
+    return made.text;
+  }
+
+  /** Keep a string of the player's own, newest first; the same text twice is kept once. With `which`, change that one. */
+  saveVendorSearch(text, which) {
+    const limit = this._vendorLimit();
+    const clean = String(text || '').replace(/[\r\n\t]+/g, ' ').trim();
+    if (!clean) throw userError('There is nothing to keep.');
+    if (clean.length > limit) throw userError(`The game's search box takes ${limit} characters; that is ${clean.length}.`);
+    const saved = (this.settings.vendorSaved || []).slice();
+    // Changing one already kept leaves it where it is in the list.
+    if (Number.isInteger(which) && which >= 0 && which < saved.length) {
+      saved[which] = clean;
+      this.setSettings({ vendorSaved: saved.filter((x, i) => x !== clean || i === which) });
+      return true;
+    }
+    this.setSettings({ vendorSaved: [clean, ...saved.filter((x) => x !== clean)].slice(0, MAX_VENDOR_SAVED) });
+    return true;
+  }
+
+  forgetVendorSearch(which) {
+    const list = (this.settings.vendorSaved || []).slice();
+    if (!Number.isInteger(which) || which < 0 || which >= list.length) throw userError('That search is no longer in your list.');
+    list.splice(which, 1);
+    this.setSettings({ vendorSaved: list });
+    return true;
+  }
+
+  /** The parts of the campaign the checklist has targets for, in order. */
+  _stageOrder() {
+    const targets = (this.data.checklist && this.data.checklist.targets) || {};
+    return this._stages().slice().sort((a, b) => a.level - b.level).filter((s) => targets[s.id]);
+  }
+
+  /** The part of the campaign an area belongs to, or null (a hideout, an area with no row). */
+  _stageOfArea(area) {
+    if (!area || !area.act || !this.data.checklist) return null;
+    const known = stageFor(area.act, null, this.data.checklist.targets, this._stages());
+    if (known) return known;
+    // An act the data has no row for yet (Acts 5 and 6 arrive with 1.0) is judged by the character's level.
+    const level = this._level();
+    return /^act\d+$/.test(area.act) && Number.isFinite(level) ? stageFor(null, level, this.data.checklist.targets, this._stages()) : null;
+  }
+
+  /**
+   * The furthest part of the campaign Rook has seen this character in, if that is still believable.
+   * It is kept by character name; before the game's log has named the character it is kept under one
+   * shared key, so a level far too low for it means a new character has been started.
+   */
+  _stageReached() {
+    const saved = this.stageReached[this._characterKey()];
+    const order = this._stageOrder();
+    const rank = order.findIndex((s) => s.id === saved);
+    if (rank < 0) return null;
+    const level = this._level();
+    // Believed only at a level that part of the campaign is played at: within ten levels of the end of the
+    // part before it. Anything lower is another character's record (the shared key, or a name heard earlier).
+    if (rank >= 1 && Number.isFinite(level) && level <= order[rank - 1].level - STAGE_LEVEL_SLACK) return null;
+    return saved;
+  }
+
+  /**
+   * The game's log has named the character. What was recorded before it had a name is carried to the name,
+   * and not left under the shared key for the next unnamed character to inherit.
+   */
+  _nameLearned() {
+    const key = this._characterKey();
+    if (key === '_' || !('_' in this.stageReached)) return;
+    const unnamed = this.stageReached._;
+    delete this.stageReached._;
+    const order = this._stageOrder().map((s) => s.id);
+    if (order.indexOf(unnamed) > order.indexOf(this.stageReached[key])) this.stageReached[key] = unnamed;
+    // Kept only if this character could have got that far: _stageReached() judges it by level from here on.
+    this._save();
+  }
+
+  /** Remember the area the character is in, if it is further on than any seen before. */
+  _noteStage() {
+    const here = this._stageOfArea(this.tracker.area);
+    if (!here) return;
+    const order = this._stageOrder().map((s) => s.id);
+    if (order.indexOf(here) > order.indexOf(this._stageReached())) {
+      this.stageReached[this._characterKey()] = here;
+      this._save();
+    }
+  }
+
+  /**
+   * The part of the campaign the character has reached (act1 ... endgame), and whether that is known
+   * from the game's log or read off the character's level.
+   *
+   * It is the furthest of: the area it stands in, the furthest area seen before, and, when the character
+   * is far above the level of that (an endgame character walking through Act 1), its level. A character
+   * that goes back to an earlier act has not got its Resistance back, so this never goes down.
+   */
+  _stage() {
+    if (!this.data.checklist) return { id: null, guessed: false };
+    const order = this._stageOrder();
+    const rank = (id) => order.findIndex((s) => s.id === id);
+    const level = this._level();
+    const byLevel = Number.isFinite(level) ? stageFor(null, level, this.data.checklist.targets, this._stages()) : null;
+    let best = null;
+    for (const id of [this._stageOfArea(this.tracker.area), this._stageReached()]) if (id && rank(id) > rank(best)) best = id;
+    if (best === null) return { id: byLevel, guessed: Boolean(byLevel) };
+    if (byLevel && rank(byLevel) > rank(best) && level > order[rank(best)].level + REVISIT_MARGIN) return { id: byLevel, guessed: true };
+    return { id: best, guessed: false };
+  }
+
+  _stageId() {
+    return this._stage().id;
+  }
+
+  /**
+   * The Resistance penalty the build file was worked out with, the one the
+   * character has really met, and the next step. See src/core/resists.js.
+   *
+   * `unknown`: a build saved by a version of Rook that did not keep the file's setting. Its totals
+   * are then shown as they are; guessing the setting would correct some builds twice.
+   */
+  _penalty() {
+    if (!this.build || !this.data.checklist) return null;
+    const stage = this._stage();
+    const game = penaltyFor(this.data.checklist, stage.id, this._level());
+    if (game === null) return null;
+    const config = this.build.config;
+    let pob = config && Number.isFinite(config.resistancePenalty) ? config.resistancePenalty : null;
+    if (this.build.typed && pob === null) {
+      // Typed numbers are the game's own, so they already carry the penalty of the act they were typed in.
+      // Which act that was is fixed the first time the log says it; while it is only a guess from the level,
+      // the numbers are shown as typed and nothing is added or taken.
+      if (!stage.guessed) this.build.config = { ...(config || {}), resistancePenalty: game };
+      pob = game;
+    }
+    return { pob, game, unknown: pob === null, typed: Boolean(this.build.typed), guessed: stage.guessed, next: nextStep(this.data.checklist, stage.id, this._level(), this._stages()) };
+  }
+
+  /**
+   * The build's totals with Resistances as the game shows them now. Everything that judges the
+   * character (the checklist, Resistance past the maximum, the bars under the gear) reads these.
+   */
+  _buildStats() {
+    const stats = (this.build && this.build.stats) || {};
+    const penalty = this._penalty();
+    return penalty ? inGameResists(stats, penalty.pob, penalty.game) : stats;
+  }
+
+  /** The penalty another build's totals (the guide's) were worked out with; null when its file did not say. */
+  _penaltyOf(config) {
+    return config && Number.isFinite(config.resistancePenalty) ? config.resistancePenalty : null;
+  }
+
+  /** Another build's totals (the guide's) as they would show at the point the character has reached. */
+  _asShown(stats, config) {
+    const penalty = this._penalty();
+    if (!penalty) return stats || {};
+    return inGameResists(stats || {}, this._penaltyOf(config), penalty.game);
+  }
+
+  /** The penalty changed (a new act, a level past a step): everything worked out from the Resistances is redone. */
+  _penaltyMoved() {
+    if (!this.build) return;
+    // Weights the player set by hand are theirs; suggested ones follow the character.
+    // A guide's weights come from the guide's own totals, which the character's penalty does not touch.
+    if (!this.weightsCustom && !(this.guide && this.weightsFromGuide)) this._resetWeights(this.style, false);
+    this._rerankDeals();
+    this._save();
+  }
+
+  /** The floor checklist for where the character is now; null without a build to read totals from. */
+  _checklist() {
+    if (!this.build || !this.data.checklist) return null;
+    // Life and Resistances are looked for in a slot that has something to beat; an empty slot has a line of its own.
+    const start = this._start(true);
+    const result = checklist({
+      stats: this._buildStats(),
+      penalty: this._penalty(),
+      style: this.style || detectStyle(this.build),
+      worn: (slot) => this._equipped(slot),
+      level: this._level(),
+      // The furthest part of the campaign reached: in town that is the act just entered, the one to be ready for.
+      act: this._stageId(),
+      data: this.data.checklist,
+      stages: this._stages(),
+      kept: GEAR_SLOTS.filter((s) => { const lock = this._lock(s.key); return lock && lock.held; }).map((s) => s.key),
+      startSlot: start && start.slot ? start.slot : null,
+      // From typed numbers Rook has seen only the gear copied to him: a slot he has not seen is not called empty.
+      empty: this.build.typed ? null : this._emptySlots(),
+      unseen: Boolean(this.build.typed),
+      buildLevel: this.build.character ? this.build.character.level : null,
+    });
+    // A build saved before a release that rebuilt the game's builds: its totals are not to be trusted.
+    const savedAt = this.buildSource && Number.isFinite(this.buildSource.savedAt) ? this.buildSource.savedAt : this.build.importedAt;
+    if (result) result.outdated = this.build.typed ? null : outdatedText(outdatedBy(this.data.gameVersion, savedAt, this.now()), 'build', 'saved');
+    // The full check-up: everything else the build file's totals say is still needed.
+    if (result) {
+      result.checkup = checkup({
+        stats: this._buildStats(),
+        style: this.style || detectStyle(this.build),
+        level: this._level(),
+        stageId: result.stage.id,
+        data: this.data.checklist.checkup,
+        worn: (slot) => this._equipped(slot),
+        slots: GEAR_SLOTS.map((s) => ({ key: s.key, label: s.label })),
+        startSlot: start && start.slot ? start.slot : null,
+        elementalShifted: (() => { const p = this._penalty(); return Boolean(p && (p.unknown || p.pob !== p.game)); })(),
+      });
+    }
+    return result;
+  }
+
+  /** A link to a shared build was copied: Rook asks whether to fetch it as the guide. */
+  offerGuideLink(link) {
+    const known = guideLink(link);
+    if (!known) return false;
+    // A site that keeps its builds to itself: Rook says so and asks for the code. Nothing to fetch, nothing to press.
+    if (known.closed) this._crow(this.brain.handle({ type: 'guideClosed', site: known.site }));
+    // A site that asks tools to say who they are, and Rook has nothing to say yet: he does not offer what he would not do.
+    else if (!this._contact()) this._crow(this.brain.handle({ type: 'guideClosed', site: known.site, why: 'contact' }));
+    else this._crow(this.brain.handle({ type: 'guideLink', link: String(link).trim() }));
+    return true;
+  }
+
+  /** How to reach Rook's author, as the sites he fetches from ask to be told. Empty until it is set in data/support.json. */
+  _contact() {
+    const c = this.data.support && this.data.support.contact;
+    return typeof c === 'string' && c.trim().length >= 5 && c.length <= 200 && !/[\r\n]/.test(c) ? c.trim() : '';
+  }
+
+  hush() {
+    const actions = this.brain.handle({ type: 'hush' });
+    this.settings = { ...this.settings, chattiness: 'quiet' };
+    this._save();
+    this._changed();
+    this._crow(actions);
+  }
+
+  start() {
+    const actions = this.brain.handle({ type: 'startup', greeted: this.settings.greeted });
+    if (!this.settings.greeted) {
+      this.settings = { ...this.settings, greeted: true };
+      this._save();
+    }
+    this._changed();
+    this._crow(actions);
+  }
+
+  /** The player stroked the crow. He may say so, rarely. */
+  petted() {
+    const said = this.brain.level >= 2 && this.brain._cooled('petted', 5 * 60 * 1000) ? [this.brain._say('petted', {}, { mood: 'pleased' })].filter(Boolean) : [];
+    this._crow(said);
+  }
+
+  // ------------------------------------------------------------------- items
+
+  /**
+   * Text arrived on the clipboard. Returns true if it was a game item.
+   * Every item gets an answer the player can see: a speech from Rook when it
+   * matters (an upgrade, a coaching step), a short note beside him otherwise.
+   */
+  onClipboardText(text, cursor) {
+    let item = null;
+    try {
+      item = parseItemText(text);
+    } catch (err) {
+      this.clip = { ...this.clip, problem: 'Rook saw an item on the clipboard but could not read it.', at: this.now() };
+      this._changed();
+      this.emit({ type: 'item', ack: { title: 'Unreadable item', sub: '', text: 'Rook could not read that item. Copy it again; if it happens again, the details are in rook.log (tray icon, Open the data folder).', tone: 'warn' }, cursor: cursor || null });
+      throw err;
+    }
+    if (!item) return false;
+    this.lastItem = item;
+    this._trackCraft(item);
+    this.clip = { ...this.clip, count: this.clip.count + 1, at: this.now(), name: describeItem(item), problem: null };
+
+    const slots = candidateSlots(item.itemClass);
+    let comparison = null;
+    let slot = null;
+    // From typed numbers Rook knows only the gear shown to him. An item for a slot he has not seen is not
+    // compared with nothing (that would call anything an upgrade): he asks whether it is what is worn.
+    const typed = Boolean(this.build && this.build.typed);
+    let unseen = false;
+    const pick = slots.length && !item.flags.unidentified && (this._hasGear() || typed) ? pickComparison(item, this._equippedMap(), slots, this.weights) : null;
+    if (pick && typed && !pick.equipped && !this._slotUse(pick.slot).unused) {
+      slot = pick.slot;
+      unseen = true;
+    } else if (pick && this._hasGear()) {
+      slot = pick.slot;
+      comparison = compareItems(item, pick.equipped, this.weights, this._buildContext());
+      // A slot whose item is kept: higher numbers are not an upgrade if they cost the build its unique.
+      const lock = this._lock(slot);
+      if (lock && lock.held && !(lock.unique && isUnique(item) && String(item.name).toLowerCase() === String(lock.name).toLowerCase())) {
+        const why = lock.source === 'guide' ? 'the guide’s build runs on it' : lock.source === 'worn' ? 'it is a unique, and its own modifiers may be what your build runs on' : 'you asked Rook to keep it';
+        const loses = lock.mods.length ? ` Swapping it out would lose: ${lock.mods.join('; ')}.` : '';
+        comparison.warnings.unshift(`You keep ${lock.name} in this slot: ${why}.${loses}`);
+        if (comparison.verdict === 'upgrade') {
+          comparison.verdict = 'sidegrade';
+        }
+        comparison.kept = { name: lock.name, source: lock.source };
+      }
+      // Where each Resistance would stand with this item on, against the maximum.
+      const stats = this._buildStats();
+      comparison.totals = ELEMENTS.concat([{ key: '#% to chaos resistance', stat: 'ChaosResist', label: 'Chaos' }]).map((el) => {
+        const d = (comparison.headline || []).find((x) => x.key === el.key);
+        const now = Number(stats[el.stat]);
+        if (!d || !d.diff || !Number.isFinite(now)) return null;
+        const whole = now + (Number(stats[`${el.stat}OverCap`]) || 0);
+        return { label: `${el.label} Resistance`, now: Math.round(Math.min(whole, RESIST_CAP)), after: Math.round(Math.min(whole + d.diff, RESIST_CAP)), cap: RESIST_CAP };
+      }).filter(Boolean);
+    }
+    this.lastComparison = comparison;
+    this.lastSlot = slot;
+    const slotLabel = slot ? SLOT_BY_KEY[slot].label : '';
+    // An item priced in a Merchant's Tab or a stash carries its price in a note.
+    const price = parsePriceNote(item.note);
+    this.lastPrice = price ? { amount: price.amount, currency: price.currency, text: formatPrice(price), cost: priceInBase(price, this.settings.rates) } : null;
+    const forPrice = this.lastPrice ? `, for ${this.lastPrice.text}` : '';
+
+    let actions = [];
+    let note = 'Rook only judges equipment.';
+    let tone = 'info';
+    if (this.coach.active) {
+      const recipe = this._recipe(this.coach.recipeId);
+      if (recipe) {
+        this.coach.item = item;
+        this.coach.advice = advise(recipe, item, this.weights);
+        actions = this.brain.handle({ type: 'craft', advice: this.coach.advice });
+        note = this.coach.advice.say;
+      }
+    } else if (item.flags.unidentified) {
+      note = 'Unidentified. Identify it, then copy it again.';
+    } else if (slots.length) {
+      if (comparison) {
+        const pct = comparison.deltaPct !== null ? `${Math.abs(comparison.deltaPct)}%` : `${Math.abs(comparison.delta)} points`;
+        actions = this.brain.handle({
+          type: 'item',
+          verdict: comparison.verdict,
+          gainText: pct,
+          slotLabel,
+          warning: comparison.warnings[0] || null,
+        });
+        if (comparison.verdict === 'upgrade') {
+          note = `${pct} better than your ${slotLabel}${forPrice}.`;
+          tone = 'up';
+        } else if (comparison.verdict === 'downgrade') {
+          note = `${pct} worse than your ${slotLabel}.`;
+          tone = 'down';
+        } else {
+          note = `About the same as your ${slotLabel}.`;
+          tone = 'same';
+        }
+      } else if (unseen) {
+        actions = this.brain.handle({ type: 'item', verdict: 'unseen', slotLabel });
+        note = `Rook has not seen your ${slotLabel}. If this is what you wear, say so on the Compare tab.`;
+      } else {
+        actions = this.brain.handle({ type: 'item', verdict: 'nobuild' });
+        note = 'Tell Rook about your character in the Gear checker and he can compare it.';
+      }
+    }
+
+    this._changed();
+    this._crow(actions, cursor);
+    // When Rook says nothing aloud, a short note still shows the copy landed.
+    this.emit({
+      type: 'item',
+      spoken: actions.length > 0,
+      ack: { title: item.name || item.baseType || 'Item', sub: [item.rarity, item.itemClass].filter(Boolean).join(' '), text: note, tone },
+      cursor: cursor || null,
+    });
+    return true;
+  }
+
+  /** What a manual "read the clipboard now" found, for the troubleshooting panel. */
+  noteClipboardCheck(kind) {
+    this.clip = { ...this.clip, check: { at: this.now(), kind: ['item', 'item-foreign', 'build-code', 'build-link', 'other', 'empty'].includes(kind) ? kind : 'other' } };
+    this._changed();
+    return this.clip.check;
+  }
+
+  /** Remember the last copied item as what is worn in a slot. */
+  setEquippedFromLastItem(slotKey) {
+    if (!this.lastItem) throw userError(`Copy an item in game first: hover it and press ${this.brain._copyKeys()}.`);
+    const slot = SLOT_BY_KEY[slotKey];
+    const info = classInfo(this.lastItem.itemClass);
+    if (!slot) throw userError('Unknown slot.');
+    if (!info || !slot.families.includes(info.family)) {
+      throw userError(`${describeItem(this.lastItem)} does not go in the ${slot.label} slot.`);
+    }
+    this.overrides[slotKey] = this.lastItem;
+    delete this.categoryOverrides[slotKey];
+    delete this.tradeState.results[slotKey];
+    if (!this.build) this._resetWeights(this.style);
+    this.lastComparison = null;
+    this._save();
+    this._changed();
+  }
+
+  clearEquipped(slotKey) {
+    delete this.overrides[slotKey];
+    delete this.tradeState.results[slotKey];
+    this._save();
+    this._changed();
+  }
+
+  setCategory(slotKey, category) {
+    if (!SLOT_BY_KEY[slotKey]) throw userError('Unknown slot.');
+    if (category && !allCategories().some((c) => c.id === category)) throw userError('Unknown item type.');
+    if (category) this.categoryOverrides[slotKey] = category;
+    else delete this.categoryOverrides[slotKey];
+    delete this.tradeState.results[slotKey];
+    this._save();
+    this._changed();
+  }
+
+  // ------------------------------------------------------------------- build
+
+  /** What is worn in each slot according to a build, as one comparable string. */
+  _gearSignature(build) {
+    if (!build || !build.equipped) return '';
+    return GEAR_SLOTS.map((s) => {
+      const item = build.equipped[s.key];
+      return item ? [item.name, item.baseType, item.stats.map((x) => `${x.key}=${x.value}`).join(',')].join('|') : '';
+    }).join('~');
+  }
+
+  /**
+   * Take a parsed build as the player's build.
+   *
+   * A fresh build starts everything over. An update to the build already
+   * loaded (the followed file was saved again, or a new code for the same
+   * character) is gentler: weights the player set by hand are kept, and so
+   * are items they told Rook they are wearing.
+   */
+  _applyBuild(build, source) {
+    const old = this.build;
+    const sameFile = Boolean(source && this.buildSource && source.kind === 'file' && this.buildSource.kind === 'file' && source.path === this.buildSource.path);
+    const sameCharacter = Boolean(
+      old && old.character && build.character &&
+      old.character.className === build.character.className &&
+      old.character.ascendancy === build.character.ascendancy,
+    );
+    const update = sameFile || (sameCharacter && this.buildSource && source && this.buildSource.kind === source.kind);
+    const gearChanged = this._gearSignature(old) !== this._gearSignature(build);
+    // What was worn, to tell afterwards whether the change put an upgrade on.
+    // Leaving one build for another: file its hand-set weights so they are there on the way back.
+    if (!update) this._stashWeights();
+    this.weightHistory = [];
+
+    build.importedAt = this.now();
+    this.build = build;
+    this.buildSource = { kind: 'code', ...(source || {}), at: this.now() };
+    this.pendingBuild = null;
+    // The game's log names a character only when it levels. A build for another character (another class,
+    // or simply not an update of the one held) means the name and level last heard belong to someone else.
+    // A build file often lags the character by a few levels; one more than twenty levels behind the level
+    // last heard is taken for another character of the same class.
+    const heard = this.tracker.character;
+    const theirs = build.character || {};
+    const otherClass = Boolean(heard && heard.className && theirs.className && heard.className !== theirs.className);
+    const farBelow = Boolean(heard && Number.isFinite(heard.level) && Number.isFinite(theirs.level) && heard.level - theirs.level > OTHER_CHARACTER_GAP);
+    if (heard && (!update || otherClass || farBelow)) this.tracker.character = null;
+    if (!update) {
+      this.overrides = {};
+      this.categoryOverrides = {};
+      // What was said about another character's slots and items does not carry over.
+      this.slotUse = {};
+      this.keep = {};
+    }
+    if (!update || gearChanged) this.tradeState.results = {};
+    let restored = false;
+
+    if (update && this.weightsCustom) {
+      // Keep the player's numbers; just make room for stats on new gear.
+      const custom = this.weights;
+      const unlinked = this.unlinked;
+      this._resetWeights(this.style, false);
+      // A weight Rook put to nothing because the build's main skill gets nothing from it (levels for skills it
+      // does not use) stays at nothing, unless the player gave that stat a number of their own: one still at the
+      // figure Rook first suggested was never theirs.
+      const suggested = (this.style && this.data.presets.styles[this.style] && this.data.presets.styles[this.style].weights) || {};
+      const unfit = Object.keys(this.weights).filter((key) => this.weights[key] === 0 && suggested[key] > 0 && custom[key] === suggested[key]);
+      this.weights = { ...this.weights, ...custom };
+      for (const key of unfit) this.weights[key] = 0;
+      this.unlinked = unlinked;
+      for (const group of this._links()) {
+        const values = group.keys.filter((k) => k in this.weights).map((k) => this.weights[k]);
+        if (values.some((v) => v !== values[0])) this.unlinked[group.id] = true;
+      }
+    } else {
+      this._resetWeights(null, false);
+      this.weightsCustom = false;
+      // A build Rook has seen before gets back the weights set for it then.
+      const kept = update ? null : this.weightSets[this._weightSetKey(build, this.buildSource)];
+      if (kept && kept.weights) {
+        this.weights = { ...this.weights, ...kept.weights };
+        if (kept.style && this.data.presets.styles[kept.style]) this.style = kept.style;
+        this.unlinked = { ...(kept.unlinked || {}) };
+        for (const group of this._links()) {
+          const values = group.keys.filter((k) => k in this.weights).map((k) => this.weights[k]);
+          if (values.some((v) => v !== values[0])) this.unlinked[group.id] = true;
+        }
+        this.weightNotes = ['These are the weights you set for this build before.'];
+        this.weightsCustom = true;
+        restored = true;
+      }
+    }
+    this.lastComparison = null;
+
+    this._save();
+    this._changed();
+    return { slots: Object.keys(build.equipped).length, warnings: build.warnings, update, gearChanged, ...(restored ? { weightsRestored: true } : {}) };
+  }
+
+  /** Import a Path of Building code. */
+  importBuild(code) {
+    let build;
+    try {
+      build = importBuild(code);
+    } catch (err) {
+      throw userError(err.message);
+    }
+    this.lastBuildKey = buildKey(code);
+    return this._applyBuild(build, { kind: 'code' });
+  }
+
+  /**
+   * A build from a few numbers the player reads off the character sheet in game: enough for the checklist
+   * within a minute, with no other program. What Rook has not been shown (the gear) he does not guess at.
+   * @param {{level: number, life: number, fire: number, cold: number, lightning: number, style?: string}} p
+   */
+  typeBuild(p) {
+    const n = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
+    const level = Math.round(n(p && p.level));
+    const life = Math.round(n(p && p.life));
+    const res = ['fire', 'cold', 'lightning'].map((k) => Math.round(n(p && p[k])));
+    if (!(level >= 1 && level <= 100)) throw userError('Your level is a number from 1 to 100.');
+    if (!(life >= 1 && life <= 100000)) throw userError('Life is the red number on your character sheet: type it as it shows.');
+    if (res.some((r) => !Number.isFinite(r) || r < -200 || r > 400)) throw userError('Each Resistance is a number like 32 or -10, as your character sheet shows it.');
+    // A Resistance at its maximum shows the full figure in brackets beside it: typed in, what is past the maximum
+    // is kept, so the next act's penalty comes off that and not off the maximum.
+    const stats = { Life: life };
+    ['FireResist', 'ColdResist', 'LightningResist'].forEach((key, i) => {
+      stats[key] = Math.min(res[i], RESIST_CAP);
+      if (res[i] > RESIST_CAP) stats[`${key}OverCap`] = res[i] - RESIST_CAP;
+    });
+    const old = this.build && this.build.typed ? this.build : null;
+    // The numbers are as the game shows them now, so they carry the penalty of the part of the campaign reached:
+    // further on, the game takes more, and so does Rook.
+    const build = {
+      game: 'poe2',
+      character: { level, className: null, ascendancy: null },
+      stats,
+      equipped: {},
+      // The penalty the numbers carry is settled in _penalty(), once the game's log says which act this is.
+      config: {},
+      warnings: [],
+      typed: { at: this.now() },
+    };
+    const style = p && typeof p.style === 'string' && this.data.presets.styles[p.style] ? p.style : old ? this.style : null;
+    const state = this._applyBuild(build, { kind: 'typed' });
+    if (style && style !== this.style) this._resetWeights(style, false);
+    this._penalty(); // anchors the numbers to the act, when it is known
+    this._save();
+    return state;
+  }
+
+  /**
+   * Import the XML of a saved Path of Building file, which Rook then follows:
+   * the shell calls this again each time Path of Building saves the file.
+   * @param {string} xml
+   * @param {{path: string, name: string}} file
+   * @param {{announce?: boolean}} [opts] announce: say so beside Rook (used when the file changed on its own)
+   */
+  importBuildFile(xml, file, opts = {}) {
+    let build;
+    try {
+      build = importBuildXml(xml);
+    } catch (err) {
+      throw userError(err.message);
+    }
+    // savedAt: when the file itself was last written, where the shell could tell.
+    const result = this._applyBuild(build, { kind: 'file', path: file.path, name: file.name, ...(Number.isFinite(file.savedAt) ? { savedAt: file.savedAt } : {}) });
+    if (opts.announce) {
+      this.emit({
+        type: 'item',
+        spoken: false,
+        ack: {
+          title: 'Build updated',
+          sub: file.name,
+          text: result.gearChanged ? 'Your gear changed in Path of Building, so old search results were cleared.' : 'Read again from Path of Building. Your gear is the same.',
+          tone: 'info',
+        },
+        cursor: null,
+      });
+    }
+    return result;
+  }
+
+  /** The followed build file could not be read; keep the build already loaded and say so. */
+  setBuildProblem(message) {
+    if (!this.buildSource || this.buildSource.kind !== 'file') return;
+    const problem = message ? String(message) : null;
+    if ((this.buildSource.problem || null) === problem) return;
+    this.buildSource = { ...this.buildSource, problem };
+    this._changed();
+  }
+
+  /** Stop following a build file (the build itself stays loaded). */
+  unfollowBuild() {
+    if (this.buildSource && this.buildSource.kind === 'file') {
+      this.buildSource = { kind: 'code', at: this.buildSource.at };
+      this._save();
+      this._changed();
+    }
+  }
+
+  /**
+   * A Path of Building code has turned up on the clipboard. Rook offers to
+   * import it; nothing is imported until the player says yes.
+   * @returns {boolean} true if it really was a build and an offer was made
+   */
+  offerBuild(code, opts = {}) {
+    const key = buildKey(code);
+    if (key === this.lastBuildKey && !opts.again) return false; // this exact code was already offered or imported
+    let build;
+    try {
+      build = importBuild(code);
+    } catch (_) {
+      return false; // looked like a code, was not one
+    }
+    this.lastBuildKey = key;
+    const c = build.character || {};
+    const who = [c.ascendancy || c.className, c.level ? `level ${c.level}` : null].filter(Boolean).join(', ') || 'a build';
+    this.pendingBuild = { code, at: this.now(), who };
+    this._changed();
+    this._crow(this.brain.handle({ type: 'build', who, key, have: Boolean(this.build), again: Boolean(opts.again) }));
+    return true;
+  }
+
+  /** The build code waiting on the clipboard, taken as the guide to gear towards and not as the player's own build. */
+  async importPendingGuide() {
+    if (!this.pendingBuild) throw userError('There is no build waiting. Copy the code again.');
+    const result = await this.importGuide(this.pendingBuild.code);
+    this.pendingBuild = null;
+    this._changed();
+    return result;
+  }
+
+  importPendingBuild() {
+    if (!this.pendingBuild) throw userError('There is no build waiting. Copy the code in Path of Building again.');
+    return this.importBuild(this.pendingBuild.code);
+  }
+
+  dismissPendingBuild() {
+    this.pendingBuild = null;
+    this._changed();
+  }
+
+  /** A made-up character and gear, to look around with before bringing a real build. */
+  importSample() {
+    if (!this.data.sampleBuild) throw userError('This copy of Rook has no sample build.');
+    let build;
+    try {
+      build = importBuildXml(this.data.sampleBuild);
+    } catch (err) {
+      throw userError(err.message);
+    }
+    return this._applyBuild(build, { kind: 'sample' });
+  }
+
+  forgetBuild() {
+    this._stashWeights();
+    this.weightHistory = [];
+    this.build = null;
+    this.buildSource = null;
+    this.pendingBuild = null;
+    this.overrides = {};
+    this.categoryOverrides = {};
+    this.slotUse = {};
+    this.keep = {};
+    this.tradeState.results = {};
+    this._resetWeights(null, false);
+    this.weightsCustom = false;
+    this._save();
+    this._changed();
+  }
+
+  /** Set one stat's weight. Stats in a linked group move together. */
+  setWeight(key, value) {
+    const n = Number(value);
+    if (!key || !Number.isFinite(n)) throw userError('Weights must be numbers.');
+    // A stat Rook has never met is taken on only while there is room: the list is saved with everything else.
+    if (!(key in this.weights) && (key.length > 200 || Object.keys(this.weights).length >= MAX_WEIGHTS)) throw userError('That is not a stat Rook can weigh.');
+    const weight = Math.max(-1000, Math.min(1000, Math.round(n * 100) / 100));
+    this._rememberWeights();
+    const group = this._links().find((g) => g.keys.includes(key) && !this.unlinked[g.id]);
+    const next = { ...this.weights };
+    for (const k of group ? group.keys.filter((x) => x in this.weights || x === key) : [key]) next[k] = weight;
+    this.weights = next;
+    this.weightsCustom = true;
+    this._rerankDeals();
+    this._save();
+    this._changed();
+  }
+
+  /** Link or unlink a group of stats. Linking gives them all the heaviest weight among them. */
+  setLink(groupId, linked) {
+    const group = this._links().find((g) => g.id === groupId);
+    if (!group) throw userError('Unknown group of stats.');
+    this._rememberWeights();
+    if (linked) {
+      const keys = group.keys.filter((k) => k in this.weights);
+      const top = keys.reduce((m, k) => Math.max(m, this.weights[k]), 0);
+      const next = { ...this.weights };
+      for (const k of keys) next[k] = top;
+      this.weights = next;
+      delete this.unlinked[groupId];
+      this._rerankDeals();
+    } else {
+      this.unlinked[groupId] = true;
+    }
+    this.weightsCustom = true;
+    this._save();
+    this._changed();
+  }
+
+  resetWeights(style) {
+    this._rememberWeights();
+    this.weightsCustom = false;
+    this._resetWeights(style || null);
+    this._rerankDeals();
+    this._changed();
+  }
+
+  // ------------------------------------------------------------------- coach
+
+  /** Whether the recipe that is running turns a Magic item Rare with an Essence. */
+  _essenceRunning() {
+    const recipe = this.coach.active ? this._recipe(this.coach.recipeId) : null;
+    return Boolean(recipe && (recipe.rules || []).some((rule) => rule.use === 'Essence'));
+  }
+
+  /**
+   * Count what was used on the item since it was last copied. Rook only ever sees the item as the
+   * player copies it, so this is worked out from the difference: see src/core/craft-cost.js.
+   */
+  _trackCraft(item) {
+    // A count is kept across a restart, but not for ever: after a week it is let go.
+    if (this.craft && Number.isFinite(this.craft.at) && this.now() - this.craft.at > CRAFT_KEPT_MS) this.craft = null;
+    const before = this.craft ? JSON.stringify([this.craft.orbs, this.craft.atLeast]) : '';
+    this._countCraft(item);
+    if (this.craft && this.craft.orbs.length) this.craft.at = this.now();
+    if ((this.craft ? JSON.stringify([this.craft.orbs, this.craft.atLeast]) : '') !== before) this._save();
+  }
+
+  _countCraft(item) {
+    if (!stateOf(item)) {
+      // A plain Ctrl+C copy of the same item says too little to count from; the count so far stands. If it
+      // shows more than was counted, something was done since that Rook cannot name: "at least".
+      if (this.craft && sameCopy(this.craft.item, item)) {
+        if (this.craft.orbs.length && copyShowsMore(this.craft.item, item)) this.craft.atLeast = true;
+        return;
+      }
+      this.craft = { item, orbs: [], atLeast: false };
+      return;
+    }
+    // From a white item a step is only counted while a recipe is running: then the player is crafting on it,
+    // and it is not just another drop of the same base being looked at.
+    const step = this.craft ? stepsBetween(this.craft.item, item, { essence: this._essenceRunning(), fromNormal: this.coach.active }) : null;
+    if (!step) {
+      this.craft = { item, orbs: [], atLeast: false };
+      return;
+    }
+    for (const used of step.orbs) {
+      const had = this.craft.orbs.find((o) => o.name === used.name);
+      if (had) had.count += used.count;
+      else this.craft.orbs.push({ ...used });
+    }
+    this.craft.atLeast = this.craft.atLeast || step.atLeast;
+    this.craft.item = item;
+  }
+
+  /** Start the count again for the item last copied: for when Rook took two like items for one. */
+  craftReset() {
+    this.craft = this.lastItem ? { item: this.lastItem, orbs: [], atLeast: false } : null;
+    this._save();
+    this._changed();
+  }
+
+  /**
+   * What the item last copied has cost so far, what the next orb costs, and what filling
+   * every empty Modifier would cost. Null when there is nothing worth saying: an item
+   * the coach would not craft on, with nothing spent on it.
+   *
+   * @param {object|null} first the coach's reading of the item (coachVerdict)
+   */
+  _craftCost(first) {
+    const item = this.lastItem;
+    if (!item || !Object.keys(pricesOf(this.data.orbPrices)).length) return null;
+    const advice = this.coach.active && this.coach.item === item ? this.coach.advice : null;
+    // Going on means the coach names an orb to use. "Stop here" with no orb named has no cost of going on.
+    const use = advice ? (['act', 'decide'].includes(advice.status) ? advice.use : null) : first && first.verdict === 'craft' ? first.use : null;
+    const going = Boolean(use);
+    // A plain copy of the item being counted adds nothing to the count, and takes nothing from it.
+    const tracked = this.craft && (this.craft.item === item || (!stateOf(item) && sameCopy(this.craft.item, item)));
+    const counted = tracked && this.craft.orbs.length ? this.craft : null;
+    if (!going && !counted) return null;
+
+    const book = priceBook(this.data.orbPrices, this.settings, this.now());
+    let spent = null;
+    if (counted) {
+      const c = costOf(counted.orbs, book);
+      spent = { ...c, atLeast: counted.atLeast, say: `Spent so far: ${counted.atLeast ? 'at least ' : ''}${sayAmount(c.total)} (${sayOrbs(c.orbs)}).` };
+    }
+    let next = null;
+    let finish = null;
+    let needAdvanced = false;
+    if (going) {
+      const each = book.each[use] || null;
+      next = { name: use, each, say: each ? `The next orb costs ${sayAmount(each)}.` : `Rook has no price for ${use}.` };
+      const left = toFinish(item, { essence: this._essenceRunning() && item.rarity !== 'Rare' });
+      if (left && left.length) {
+        const c = costOf(left, book);
+        const gap = c.unpriced.length ? `, not counting ${c.unpriced.join(' or ')}, which Rook has no price for` : '';
+        finish = { ...c, say: `Filling every empty Modifier costs ${sayAmount(c.total)}${spent ? ' more' : ''}${gap}.` };
+      }
+      // A plain copy cannot be counted from; an item with no room left simply has nothing to fill.
+      needAdvanced = !stateOf(item);
+    }
+    const list = Object.keys(book.shipped).map((name) => ({ name, each: book.each[name], shipped: book.shipped[name], yours: book.yours.includes(name), ...(RATE_FOR[name] ? { rate: RATE_FOR[name] } : {}) }));
+    return {
+      spent,
+      next,
+      finish,
+      needAdvanced,
+      prices: {
+        asOf: book.asOf,
+        league: book.league,
+        old: book.old,
+        otherLeague: book.otherLeague,
+        stale: book.stale,
+        yours: list.filter((orb) => orb.yours).length,
+        allYours: book.allYours,
+        list,
+      },
+    };
+  }
+
+  /**
+   * Craft or buy: the cost of going on with this item against the cheapest listing Rook has
+   * found that beats what is worn in its slot. What is already spent is left out on purpose:
+   * it is gone whichever way the player goes.
+   */
+  _craftOrBuy(cost) {
+    if (!cost || !(cost.next || cost.finish) || !this.lastSlot) return null;
+    const slot = SLOT_BY_KEY[this.lastSlot];
+    if (!slot) return null;
+    // Going on costs the fill; or, when the next orb is not part of filling it (a Chaos Orb), that orb.
+    const fill = cost.finish && !cost.finish.unpriced.length && cost.finish.total > 0 ? cost.finish : null;
+    const nextInFill = Boolean(fill && cost.next && fill.orbs.some((o) => o.name === cost.next.name));
+    const ahead = fill && (nextInFill || !cost.next || !cost.next.each)
+      ? { total: fill.total, kind: 'fill' }
+      : cost.next && cost.next.each
+        ? { total: cost.next.each, kind: 'next' }
+        : null;
+    if (!ahead) return null;
+
+    // "Ring 2" is Rook's name for a slot, not the player's for a ring.
+    const label = slot.label.toLowerCase().replace(/\s+\d+$/, '');
+    const base = { slot: slot.key, label, price: null, priceText: null, at: null, verdict: null, ahead: ahead.total, headline: 'Craft or buy?' };
+    const result = this.tradeState.results[slot.key];
+    if (!result || !Array.isArray(result.deals) || (!result.at && !result.error)) {
+      return { ...base, state: 'none', say: `Rook has not searched the market for your ${label} yet, so he cannot say whether buying is cheaper.` };
+    }
+    const better = result.deals.filter((d) => d.upgrade);
+    // A search that failed, or stopped part way without finding anything better, has not shown there is nothing.
+    if (result.error || ((result.partial || result.stopped) && !better.length)) {
+      return { ...base, state: 'none', say: `Rook’s last search for your ${label} did not finish, so he cannot say whether buying is cheaper.` };
+    }
+    if (!better.length) {
+      return { ...base, at: result.at, state: 'nothing', verdict: 'craft', headline: 'Rook found nothing better for sale.', say: `Rook’s last search found nothing better than your ${label}, so crafting is the way to try.` };
+    }
+    const priced = better.filter((d) => Number.isFinite(d.cost)).sort((a, b) => a.cost - b.cost);
+    if (!priced.length) {
+      return { ...base, at: result.at, state: 'unpriced', say: `Upgrades for your ${label} are listed, but priced in a currency you have set no rate for. Set it under Exchange rates in the Gear checker.` };
+    }
+    const cheapest = priced[0];
+    // The same price either way goes to buying: what is bought is certain, what is crafted is not.
+    const buy = cheapest.cost <= ahead.total;
+    // The answer first, then the two figures it rests on. Either way the player is told the craft is a gamble.
+    const say = buy
+      ? `An upgrade for your ${label} is listed from ${cheapest.priceText}. ${ahead.kind === 'fill' ? `Filling this one costs ${sayAmount(ahead.total)}, and what it rolls is chance.` : `The next orb alone costs ${sayAmount(ahead.total)}.`}`
+      : `The cheapest upgrade for your ${label} Rook found costs ${cheapest.priceText}. ${ahead.kind === 'fill' ? 'Filling this one' : 'The next orb'} costs ${sayAmount(ahead.total)}, though what it rolls is chance.`;
+    return { ...base, at: result.at, state: 'found', price: cheapest.cost, priceText: cheapest.priceText, verdict: buy ? 'buy' : 'craft', headline: buy ? 'Buying is cheaper.' : 'Crafting is cheaper.', say };
+  }
+
+  /**
+   * The Crafting coach's plan for the item last copied (src/core/craft-plan.js), with what is
+   * already spent on it. Worked out once for each item, build and set of prices.
+   */
+  /** The orb prices in use, for the page where they can be changed. */
+  _priceList() {
+    if (!Object.keys(pricesOf(this.data.orbPrices)).length) return null;
+    const book = priceBook(this.data.orbPrices, this.settings, this.now());
+    const list = Object.keys(book.shipped).map((name) => ({ name, each: book.each[name], shipped: book.shipped[name], yours: book.yours.includes(name), ...(RATE_FOR[name] ? { rate: RATE_FOR[name] } : {}) }));
+    return { asOf: book.asOf, league: book.league, old: book.old, otherLeague: book.otherLeague, stale: book.stale, yours: list.filter((orb) => orb.yours).length, allYours: book.allYours, list };
+  }
+
+  _craftPlan() {
+    const item = this.lastItem;
+    if (!item) return null;
+    if (!this.data.crafting) return { kind: 'cannot', headline: 'Rook has no plan for this one.', why: 'His crafting data did not load. Reinstalling Rook puts it back.', steps: [], total: null, stop: null, detail: null };
+    const copyKeys = this.brain._copyKeys();
+    const key = JSON.stringify([this.settings.orbPrices || {}, this.settings.rates || {}, this._level(), copyKeys]);
+    const memo = this._craftMemo;
+    if (memo && memo.item === item && memo.weights === this.weights && memo.key === key) return memo.plan;
+    const book = priceBook(this.data.orbPrices, this.settings, this.now());
+    const plan = planFor(item, { data: this.data.crafting, weights: this.build ? this.weights : null, book, level: this._level(), copyKeys });
+    this._craftMemo = { item, weights: this.weights, key, plan };
+    return plan;
+  }
+
+  /**
+   * What to craft next: the weakest piece worn (armour and jewellery: weapons are scored apart),
+   * the best base of its kind the character can wear, and the plan for building one from scratch.
+   */
+  _nextCraft() {
+    if (!this.data.crafting || !this.build) return null;
+    const start = this._start(true);
+    if (!start || !start.slot) return null;
+    const slot = SLOT_BY_KEY[start.slot];
+    const worn = this._equipped(start.slot);
+    const level = this._level();
+    const base = baseForSlot(start.slot, worn, level, this.data.crafting);
+    if (!slot || !base) return null;
+    const book = priceBook(this.data.orbPrices, this.settings, this.now());
+    const blank = { rarity: 'Normal', itemClass: null, name: base.name, baseType: base.name, itemLevel: Number.isFinite(level) ? level : null, mods: [], flags: {} };
+    const plan = planFor(blank, { data: this.data.crafting, weights: this.weights, book, level });
+    const label = slot.label.replace(/\s+\d+$/, '');
+    return {
+      slot: start.slot,
+      label,
+      why: start.kind === 'found'
+        ? `The biggest upgrade Rook has found is for your ${label.toLowerCase()}.`
+        : `Your ${label.toLowerCase()} gives your build the least of anything you wear.`,
+      wearing: worn ? worn.name || worn.baseType : null,
+      base: base.name,
+      baseLevel: base.level,
+      itemLevel: Number.isFinite(level) ? level : null,
+      plan: { headline: plan.headline, why: plan.why, steps: plan.steps, total: plan.total },
+    };
+  }
+
+  _recipe(id) {
+    return this.data.recipes.recipes.find((r) => r.id === id) || null;
+  }
+
+  coachStart(recipeId) {
+    const recipe = this._recipe(recipeId);
+    if (!recipe) throw userError('That recipe does not exist.');
+    this.coach = { active: true, recipeId, advice: null, item: null };
+    let actions = [];
+    if (this.lastItem) {
+      this.coach.item = this.lastItem;
+      this.coach.advice = advise(recipe, this.lastItem, this.weights);
+      actions = this.brain.handle({ type: 'craft', advice: this.coach.advice });
+    }
+    this._changed();
+    this._crow(actions);
+  }
+
+  coachStop() {
+    this.coach = { active: false, recipeId: null, advice: null, item: null };
+    this._changed();
+  }
+
+  // --------------------------------------------------------------------- log
+
+  setLogStatus(path, found) {
+    this.log = { path: path || '', found: Boolean(found) };
+    this._changed();
+  }
+
+  /**
+   * New lines from Client.txt.
+   * @param {string[]} lines
+   * @param {{silent?: boolean}} [opts] silent: catching up on old lines at start-up
+   */
+  onLogLines(lines, opts = {}) {
+    let changed = false;
+    const actions = [];
+    const penaltyBefore = this._penalty();
+    const needsBefore = JSON.stringify(this._needs());
+    for (const line of lines) {
+      const parsed = parseLine(line);
+      if (!parsed) continue;
+      const previousLevel = this.tracker.character ? this.tracker.character.level : null;
+      for (const ev of this.tracker.feed(parsed)) {
+        changed = true;
+        if (ev.type === 'levelup') this._nameLearned();
+        if (ev.type === 'zone' || ev.type === 'levelup') this._noteStage();
+        if (opts.silent) {
+          if (ev.type === 'zone') this.brain.inTown = Boolean(ev.area.town);
+          continue;
+        }
+        actions.push(...this._onLogEvent(ev, previousLevel));
+        if (ev.type === 'levelup' || ev.type === 'death' || ev.type === 'reward') this.emit({ type: 'mood', mood: ev.type });
+      }
+    }
+    if (changed && !opts.silent) actions.push(...this._raiseSwitchDue());
+    if (changed) {
+      const penaltyNow = this._penalty();
+      if ((penaltyBefore ? penaltyBefore.game : null) !== (penaltyNow ? penaltyNow.game : null)) this._penaltyMoved();
+      // The targets move with the campaign even where the penalty does not: what was found is scored afresh.
+      else if (JSON.stringify(this._needs()) !== needsBefore) this._rerankDeals();
+      this._changed();
+    }
+    this._crow(actions);
+  }
+
+  _onLogEvent(ev, previousLevel) {
+    switch (ev.type) {
+      case 'zone': {
+        const character = this.tracker.character;
+        // Walking out of town: Rook's window is put away so the view is clear.
+        if (this.settings.tidy !== false && !ev.area.town && (!ev.previous || ev.previous.town)) this.emit({ type: 'tidy' });
+        // The brain hears about the zone first: whether this is town decides if the game's news waits.
+        // Areas with rewards that Rook saw the character enter: only those can later be called passed.
+        const here = this.levelGuide.zone(ev.area.code, ev.area.name);
+        if (here && (here.rewards || []).length) {
+          const key = this._characterKey();
+          const seen = this.zonesSeen[key] || (this.zonesSeen[key] = []);
+          if (!seen.includes(here.code)) {
+            seen.push(here.code);
+            this._save();
+          }
+        }
+        const said = this.brain.handle({
+          type: 'zone',
+          area: ev.area,
+          previous: ev.previous || null,
+          firstVisit: ev.firstVisit,
+          pending: this.levelGuide.pendingRewards(ev.area.code, ev.area.name, this._done()),
+          gap: ev.area.town ? { state: 'unknown', diff: 0 } : LevelingGuide.levelGap(character ? character.level : null, ev.area.level),
+        });
+        if (ev.area.town) {
+          // The first thing on the checklist that fails, once for each part of the campaign.
+          const list = this._checklist();
+          if (list && list.next) {
+            said.push(...this.brain.handle({ type: 'check', id: list.next.id, stage: list.stage.id, label: list.next.label, text: list.next.text }));
+          }
+          const passed = this._passed();
+          if (passed.length) {
+            const acts = [...new Set(passed.map((r) => r.act))];
+            said.push(...this.brain.handle({ type: 'passed', count: passed.length, act: acts.length === 1 ? acts[0] : 'earlier acts', names: passed.map((r) => `${r.zone}: ${r.reward}`) }));
+          }
+        }
+        return said;
+      }
+      case 'levelup': {
+        const from = Number.isFinite(previousLevel) ? previousLevel : ev.level - 1;
+        const said = this.brain.handle({ type: 'levelup', level: ev.level, unlocks: this.levelGuide.flaskUnlocks(from, ev.level) });
+        // A piece of the build guide that this level makes wearable, if it is not worn already.
+        const fits = newlyWearable(this.guide, from, ev.level).filter((p) => {
+          const piece = this.guide.pieces.find((x) => x.slot === p.slot);
+          return !(piece.key && sameUnique(this._equipped(p.slot), piece.item));
+        });
+        if (fits.length) said.push(...this.brain.handle({ type: 'guide', level: ev.level, pieces: fits }));
+        return said;
+      }
+      case 'death': {
+        const said = this.brain.handle({ type: 'death', deaths: ev.deaths });
+        return said;
+      }
+      case 'reward': {
+        const reward = this.levelGuide.matchReward(ev.text, ev.area ? ev.area.code : null, this._done());
+        if (!reward) return [];
+        this._markReward(reward.id, true);
+        const said = this.brain.handle({ type: 'reward', reward });
+        return said;
+      }
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * Rewards left behind: in an area Rook saw the character enter, not taken,
+   * and in a part of the campaign the character has since moved on from.
+   */
+  _passed() {
+    const area = this.tracker.area;
+    const order = Object.keys(this.data.leveling.acts || {});
+    const now = area ? order.indexOf(area.act) : -1;
+    if (now < 0) return [];
+    const seen = new Set(this.zonesSeen[this._characterKey()] || []);
+    const done = new Set(this._done());
+    return this.levelGuide.allRewards()
+      .filter((r) => seen.has(r.code) && !done.has(r.id))
+      .map((r) => ({ id: r.id, what: r.what, reward: r.reward, zone: r.zone, actId: actOfCode(r.code) }))
+      .filter((r) => order.indexOf(r.actId) >= 0 && order.indexOf(r.actId) < now)
+      .map((r) => ({ ...r, act: this.data.leveling.acts[r.actId] }));
+  }
+
+  _markReward(id, done) {
+    const key = this._characterKey();
+    const set = new Set(this.rewardsDone[key] || []);
+    if (done) set.add(id);
+    else set.delete(id);
+    this.rewardsDone[key] = [...set];
+    this._save();
+  }
+
+  toggleReward(id) {
+    const done = this._done().includes(id);
+    this._markReward(id, !done);
+    this._changed();
+  }
+
+  // ------------------------------------------------------------------- trade
+
+  _requireTrade() {
+    if (!this.trade) throw userError('Trade searches are not available in this copy of Rook.');
+  }
+
+  /**
+   * Whether the player is signed in on the trade site, as far as the app can
+   * tell. The site only runs weighted searches for a signed-in account.
+   * @param {{signedIn: boolean|null}} info
+   */
+  setAuth(info) {
+    const signedIn = info && (info.signedIn === true || info.signedIn === false) ? info.signedIn : null;
+    if (signedIn !== this.auth.signedIn) {
+      this.auth = { signedIn, weighted: 'unknown' };
+      this.filterLimit = WEIGHTED_FILTERS;
+    }
+    this._changed();
+    return this.auth;
+  }
+
+  /** weighted: the site ranks by the player's weights. plain: Rook scores what comes back. */
+  _searchMode() {
+    return this.auth.signedIn === true && this.auth.weighted !== 'refused' ? 'weighted' : 'plain';
+  }
+
+  async loadLeagues() {
+    this._requireTrade();
+    try {
+      this.tradeState.leagues = await this.trade.leagues();
+      this.tradeState.error = null;
+    } catch (err) {
+      this.tradeState.error = err.message;
+    }
+    this._changed();
+    return this.tradeState.leagues;
+  }
+
+  async _stats() {
+    if (this.statsIndex) return this.statsIndex;
+    // Start from the built-in list, then lay the trade site's own list over it.
+    const index = StatsIndex.fromSeed(this.data.seed);
+    const cache = this.statsCache;
+    if (cache && cache.seed && this.now() - cache.at < STATS_CACHE_DAYS * DAY) {
+      index.absorb(StatsIndex.fromSeed(cache.seed));
+      index.source = 'trade site (saved)';
+    } else {
+      try {
+        const live = StatsIndex.fromApi(await this.trade.stats());
+        if (!live.size) throw new Error('the stat list came back empty');
+        index.absorb(live);
+        index.source = 'trade site';
+        this.statsCache = { at: this.now(), seed: live.toSeed() };
+        this.statsStore.save(this.statsCache);
+      } catch (_) {
+        // Keep the built-in list; the live one is tried again next session.
+      }
+    }
+    registerLabels(index.labels);
+    this.statsIndex = index;
+    this.tradeState.statsSource = this.statsIndex.source;
+    return this.statsIndex;
+  }
+
+  /**
+   * Fetch the trade site's stat list afresh. It is kept for a week between
+   * fetches; after a patch (and above all at the 1.0 release) stat ids can
+   * change, and a stale list would search by ids the site no longer has.
+   */
+  async refreshStats() {
+    this._requireTrade();
+    this.statsIndex = null;
+    this.statsCache = null;
+    const index = await this._stats();
+    this._changed();
+    if (index.source !== 'trade site') throw userError('The trade site did not send its stat list, so Rook is using the built-in one for now. Try again in a minute.');
+    return { source: index.source, stats: index.size };
+  }
+
+  _rerankDeals() {
+    for (const [slot, r] of Object.entries(this.tradeState.results)) {
+      if (!r.listings) continue;
+      const equipped = this._equipped(slot);
+      r.deals = rankListings(r.listings, equipped, this.weights, this.settings.rates, this._buildContext());
+      r.tags = highlightDeals(r.deals);
+      r.current = this._wornScore(equipped);
+      r.rev = (r.rev || 0) + 1;
+    }
+  }
+
+  _slotQuery(slotKey) {
+    const slot = SLOT_BY_KEY[slotKey];
+    if (!slot) throw userError('Unknown slot.');
+    const equipped = this._equipped(slotKey);
+    if (this._slotUse(slotKey).unused) throw userError(`The ${slot.label} slot is not in use.`);
+    const category = this._categoryFor(slotKey);
+    if (!category) throw userError(`Pick an item type for the ${slot.label} slot first.`);
+    const info = classInfo(CLASS_BY_CATEGORY[category]);
+    return { slot, equipped, category, local: Boolean(info && info.local) };
+  }
+
+  _filterOptions({ local, limit, category, equipped }) {
+    return {
+      local,
+      limit,
+      category,
+      typical: this.data.presets.typical || {},
+      worn: equipped ? equipped.stats.map((stat) => stat.key) : [],
+    };
+  }
+
+  /** Store what has been found so far for a slot and tell the windows. */
+  _publish(slotKey, work, equipped, partial) {
+    const all = [...work.listings.values()];
+    // Stats these listings carry that have no weight yet are added at nothing,
+    // so they turn up on the Stat weights tab ready to be switched on.
+    let room = MAX_SEEN_STATS - (this.seenStats || 0);
+    for (const listing of all) {
+      for (const stat of listing.item.stats || []) {
+        if (room <= 0 || stat.key in this.weights) continue;
+        this.weights[stat.key] = 0;
+        this.seenStats = (this.seenStats || 0) + 1;
+        room -= 1;
+      }
+    }
+    const deals = rankListings(all, equipped, this.weights, this.settings.rates, this._buildContext());
+    this.tradeState.results[slotKey] = {
+      at: this.now(),
+      mode: work.mode,
+      partial,
+      stopped: Boolean(work.stopped), // the player stopped it early: what was read is not the whole market
+      url: work.url,
+      total: work.total,
+      listings: all,
+      deals,
+      tags: highlightDeals(deals),
+      current: this._wornScore(equipped),
+      unresolved: work.unresolved,
+      dropped: work.dropped,
+      note: work.note,
+      error: null,
+    };
+    if (this.tradeState.progress) this.tradeState.progress = { ...this.tradeState.progress, found: all.length };
+    this._changed();
+    return this.tradeState.results[slotKey];
+  }
+
+  /**
+   * The most Strength, Dexterity and Intelligence an item may ask for, from
+   * Path of Building's totals for the player's build. Null when they are not
+   * known, the player has switched the limit off, or the site refused it.
+   */
+  _wearable() {
+    if (this.settings.wearableOnly === false || this.attributeFilter === 'refused') return null;
+    const stats = (this.build && this.build.stats) || {};
+    const out = {};
+    for (const [key, stat] of [['str', 'Str'], ['dex', 'Dex'], ['int', 'Int']]) {
+      const n = Number(stats[stat]);
+      if (Number.isFinite(n) && n > 0) out[key] = Math.floor(n);
+    }
+    return Object.keys(out).length === 3 ? out : null;
+  }
+
+  /** One search for one unique by name, cheapest first. */
+  async _runUnique(slotKey, { wanted, category, work, equipped }) {
+    this.tradeState.progress = { ...this.tradeState.progress, step: `Looking for ${wanted.name}`, pass: 1, passes: 1, found: 0 };
+    this._changed();
+    const budget = this._budget();
+    const body = buildUniqueBody({ name: wanted.name, baseType: wanted.baseType, status: this.settings.tradeStatus, price: budget ? { max: budget.amount, currency: budget.currency } : null });
+    const found = await this.trade.scout({
+      league: this.settings.league,
+      body,
+      category,
+      take: 20,
+      onListings: (batch) => {
+        for (const l of batch) work.listings.set(l.id, l);
+        this._publish(slotKey, work, equipped, true);
+        return !this.cancelScout;
+      },
+    });
+    work.url = found.url;
+    work.total = found.total;
+    work.mode = 'plain';
+    work.note = wanted.held
+      ? `You keep ${wanted.name} in this slot, so Rook looked only for better copies of it.`
+      : `The guide’s build runs on ${wanted.name}, so Rook looked for that item and nothing else.`;
+  }
+
+  async _runPasses(slotKey, { passes, filters, category, work, equipped }) {
+    for (let i = 0; i < passes.length; i++) {
+      if (this.cancelScout) break;
+      const pass = passes[i];
+      this.tradeState.progress = { ...this.tradeState.progress, step: `Looking for ${pass.label}`, pass: i + 1, passes: passes.length, found: work.listings.size };
+      this._changed();
+      // The search for a gap asks only for the stats that are short, each with its floor.
+      const mine = pass.needKeys ? filters.filter((f) => f.weight > 0 && pass.needKeys.includes(f.key)).map((f) => ({ ...f, min: pass.mins[f.key] })) : filters;
+      if (!mine.length) continue;
+      const body = buildSearchBody({
+        category,
+        filters: mine,
+        mode: work.mode,
+        minScore: pass.minScore,
+        minCount: pass.minCount,
+        price: pass.price || null,
+        maxLevel: this._level(),
+        maxAttributes: work.attributes || null,
+        uniques: this.settings.includeUniques !== false,
+        status: this.settings.tradeStatus,
+        sort: pass.sort,
+      });
+      let found;
+      try {
+        found = await this.trade.scout({
+          league: this.settings.league,
+          body,
+          category,
+          take: pass.take,
+          onListings: (batch) => {
+            for (const l of batch) work.listings.set(l.id, l);
+            this._publish(slotKey, work, equipped, true);
+            return !this.cancelScout;
+          },
+        });
+      } catch (err) {
+        // The search for a gap is an extra: if the site will not run it, the ordinary searches still do.
+        // (A pause asked for by the site stops everything, as it always has.)
+        if (pass.needKeys && err && err.name === 'TradeError' && err.status !== 429) continue;
+        throw err;
+      }
+      // The slot's link and "the site found" count are the ordinary search's, not the narrow one for a gap.
+      if (!work.url && !pass.needKeys) {
+        work.url = found.url;
+        work.total = found.total;
+      }
+    }
+  }
+
+  /**
+   * Search the trade site for upgrades to one slot.
+   *
+   * Signed in, the site ranks listings by the player's weights. Signed out it
+   * refuses that kind of search outright, so a simpler one is sent and the
+   * listings are scored here. If the site calls a weighted search too complex
+   * anyway, it is tried once more with fewer stats, and after that the simpler
+   * search is used for the rest of the session rather than being refused again.
+   *
+   * @param {string} slotKey
+   * @param {{quick?: boolean}} [opts] quick: one small search (used when checking every slot)
+   */
+  async scout(slotKey, opts = {}) {
+    this._requireTrade();
+    const { slot, equipped, category, local } = this._slotQuery(slotKey);
+    if (this.tradeState.busy && !opts._partOfBatch) throw userError('A search is already running.');
+
+    if (!opts._partOfBatch) {
+      this.tradeState.busy = true;
+      this.cancelScout = false;
+    }
+    this.tradeState.progress = { slot: slotKey, label: slot.label, step: 'Getting ready', found: 0 };
+    this.tradeState.error = null;
+
+    const work = { listings: new Map(), url: null, total: 0, mode: this._searchMode(), note: null, unresolved: [], dropped: 0, attributes: this._wearable() };
+    let withoutAttributes = false; // asked again without the attribute limit after the site said no
+    try {
+      this._changed();
+      // A slot kept for a unique is searched for that unique and nothing else:
+      // to get it, or to find a better-rolled copy of it.
+      const lock = this._lock(slotKey);
+      const wanted = lock && lock.unique ? lock : null;
+      if (wanted) await this._runUnique(slotKey, { wanted, category, work, equipped });
+      const index = wanted ? null : await this._stats();
+      let limit = this.filterLimit;
+      for (let attempt = 0; !wanted; attempt++) {
+        const { filters, unresolved, dropped } = resolveFilters(this._searchWeights(equipped, CLASS_BY_CATEGORY[category]), index, this._filterOptions({ local, limit, category, equipped }));
+        work.unresolved = unresolved;
+        work.dropped = dropped;
+        const current = tradeComparableScore(equipped, filters);
+        // The gaps this slot can help close, among the stats the search can ask for.
+        const asked = new Set(filters.filter((f) => f.weight > 0).map((f) => f.key));
+        const gaps = this._gaps(equipped, CLASS_BY_CATEGORY[category]).filter((g) => asked.has(g.key));
+        // Low-level gear rolls small numbers: the floor a listing must reach is scaled to the character's level.
+        const level = this._level();
+        const share = Number.isFinite(level) ? Math.min(1, Math.max(0.15, level / 45)) : 1;
+        const passes = planPasses({ mode: work.mode, current, budget: this._budget(), quick: Boolean(opts.quick), empty: !equipped, maxCount: this._statsToAsk(), needs: gaps, typical: this.data.presets.typical || {}, floor: needsConfig(this.data.needs).searchFloor * share });
+        try {
+          await this._runPasses(slotKey, { passes, filters, category, work, equipped });
+          if (work.mode === 'weighted' && !this.cancelScout) {
+            this.auth.weighted = 'ok';
+            this.filterLimit = limit;
+          }
+          // The search went through once the attribute limit was left out: that limit was what the site refused.
+          if (withoutAttributes && !this.cancelScout) {
+            this.attributeFilter = 'refused';
+            work.note = 'The trade site would not take a limit on Strength, Dexterity and Intelligence, so listings are limited by level only.';
+          }
+          break;
+        } catch (err) {
+          const tooComplex = err && err.code === 'complex' && work.mode === 'weighted';
+          // The site turned the search down with attribute limits in it: ask once more without them, and stop sending them.
+          // If that fails too, the refusal was about something else and the limit stays in use.
+          if (!tooComplex && work.attributes && err && err.name === 'TradeError' && err.status === 400 && !work.listings.size) {
+            work.attributes = null;
+            withoutAttributes = true;
+            attempt -= 1;
+            continue;
+          }
+          if (!tooComplex || attempt >= 2) throw err;
+          if (attempt === 0 && filters.length > MIN_WEIGHTED_FILTERS) {
+            limit = Math.max(MIN_WEIGHTED_FILTERS, Math.floor(filters.length / 2));
+            work.note = `The trade site called the search too complex, so Rook asked again with your ${limit} heaviest stats.`;
+          } else {
+            this.auth.weighted = 'refused';
+            work.mode = 'plain';
+            work.note = 'The trade site would not run a weighted search for this account, so Rook used a simpler search and scored the listings himself.';
+          }
+        }
+      }
+
+      // While levelling, cheap uniques the character can wear are looked for as well: they are what
+      // players most often sell for low levels, and their worth is in Modifiers a stat search cannot see.
+      const level = this._level();
+      if (!wanted && !opts.quick && !this.cancelScout && this.settings.includeUniques !== false && Number.isFinite(level) && level <= LEVELLING_UNTIL) {
+        try {
+          this.tradeState.progress = { ...this.tradeState.progress, step: 'Looking for uniques you can wear', found: work.listings.size };
+          this._changed();
+          const budget = this._budget();
+          await this.trade.scout({
+            league: this.settings.league,
+            body: buildWearableUniquesBody({ category, maxLevel: level, maxAttributes: work.attributes || null, status: this.settings.tradeStatus, price: budget ? { max: budget.amount, currency: budget.currency } : null }),
+            category,
+            take: 10,
+            onListings: (batch) => {
+              for (const l of batch) work.listings.set(l.id, l);
+              this._publish(slotKey, work, equipped, true);
+              return !this.cancelScout;
+            },
+          });
+        } catch (err) {
+          // The main search stands on its own; this one is an extra.
+          if (err && err.name === 'TradeError' && err.status === 429) throw err;
+        }
+      }
+      // Stopped by the player: what was read so far is kept and said to be part of a search, an earlier
+      // result is left alone if nothing was read, and Rook does not call it "nothing found".
+      if (this.cancelScout) {
+        if (!work.listings.size) return this.tradeState.results[slotKey] || null;
+        work.stopped = true;
+        work.note = 'You stopped this search early: these are the listings read before then.';
+        return this._publish(slotKey, work, equipped, false);
+      }
+      const result = this._publish(slotKey, work, equipped, false);
+      if (!opts._partOfBatch) {
+        const best = result.deals.find((d) => result.tags[d.id] === 'Best value') || result.deals.find((d) => d.upgrade) || null;
+        const said = this.brain.handle({
+          type: 'deal',
+          deal: best,
+          empty: !equipped,
+          slotLabel: slot.label,
+          gainText: best ? (best.gainPct !== null ? `${best.gainPct}%` : `${best.gain} points`) : '',
+          priceText: best ? best.priceText : '',
+        });
+        this._crow(said);
+      }
+      return result;
+    } catch (err) {
+      const message = err && (err.userFacing || err.name === 'TradeError') ? err.message : 'The search failed unexpectedly.';
+      const kept = work.listings.size ? this._publish(slotKey, work, equipped, false) : { at: this.now(), deals: [], listings: [], mode: work.mode };
+      this.tradeState.results[slotKey] = { ...kept, error: message };
+      this.tradeState.error = message;
+      if (err && err.name === 'TradeError' && err.status === 429) throw err; // stop a batch on a rate limit
+      if (!err || !(err.userFacing || err.name === 'TradeError')) throw err;
+      return this.tradeState.results[slotKey];
+    } finally {
+      if (!opts._partOfBatch) {
+        this.tradeState.busy = false;
+        this.tradeState.progress = null;
+      }
+      this._changed();
+    }
+  }
+
+  /**
+   * A link that makes the trade site itself run the search for a slot, with
+   * the budget and weights as they are now. Rook sends nothing for this: the
+   * link carries the search. It is the weighted search when Rook is signed
+   * in, and the simpler one (which the site runs for anyone) when he is not.
+   */
+  async browseUrl(slotKey) {
+    this._requireTrade();
+    const { equipped, category, local } = this._slotQuery(slotKey);
+    const index = await this._stats();
+    const { filters } = resolveFilters(this._searchWeights(equipped, CLASS_BY_CATEGORY[category]), index, this._filterOptions({ local, limit: this.filterLimit, category, equipped }));
+    const current = tradeComparableScore(equipped, filters);
+    const budget = this._budget();
+    const mode = this._searchMode();
+    // The same question the app asks in its first pass, so the page shows what Rook would.
+    const first = planPasses({ mode, current, budget: null, quick: true, empty: !equipped, maxCount: this._statsToAsk() })[0];
+    const body = buildSearchBody({
+      category,
+      filters,
+      mode,
+      minScore: current * 1.02 + 1,
+      minCount: first && Number.isFinite(first.minCount) ? first.minCount : 2,
+      price: budget ? { max: budget.amount, currency: budget.currency } : null,
+      maxLevel: this._level(),
+      maxAttributes: this._wearable(),
+      uniques: this.settings.includeUniques !== false,
+      status: this.settings.tradeStatus,
+      sort: 'price',
+    });
+    return this.trade.queryUrl(this.settings.league, body);
+  }
+
+  // ---------------------------------------------------------------- listings
+
+  _listing(slotKey, id) {
+    const result = this.tradeState.results[slotKey];
+    const listing = result && (result.listings || []).find((l) => l.id === id);
+    if (!listing) throw userError('That listing is no longer in the results. Search again.');
+    return listing;
+  }
+
+  /** A few of an item's own stats, as trade filters, to tell it from the seller's other listings. */
+  _pinsFor(item, index, local) {
+    const totals = new Map();
+    for (const stat of item.stats || []) {
+      if ((stat.key.match(/#/g) || []).length !== 1 || !(stat.value > 0)) continue; // skip "Adds # to #" and the like
+      const entry = totals.get(stat.key) || { all: 0, explicit: 0 };
+      entry.all += stat.value;
+      if (stat.kind === 'explicit') entry.explicit += stat.value;
+      totals.set(stat.key, entry);
+    }
+    const pins = [];
+    for (const [key, total] of totals) {
+      const hit = index.resolve(key, { local });
+      if (!hit || hit.inverted || !hit.ids.length) continue;
+      const value = hit.pseudo ? total.all : total.explicit;
+      if (!(value > 0)) continue;
+      pins.push({ id: hit.ids[0], min: Math.floor(value), worth: Math.abs(this.weights[key] || 0) * value });
+    }
+    return pins.sort((a, b) => b.worth - a.worth).slice(0, 3).map(({ id, min }) => ({ id, min }));
+  }
+
+  /**
+   * The trade site page that shows this one listing, where the site's own
+   * buttons (Travel to Hideout, whisper) are. Made here, not asked for: the
+   * link itself carries the search.
+   */
+  async listingUrl(slotKey, id) {
+    this._requireTrade();
+    const listing = this._listing(slotKey, id);
+    const { category, local } = this._slotQuery(slotKey);
+    const index = await this._stats();
+    const query = exactQuery(listing, category, this._pinsFor(listing.item, index, local));
+    if (query) return this.trade.queryUrl(this.settings.league, query);
+    const result = this.tradeState.results[slotKey];
+    if (result && result.url) return result.url;
+    throw userError('This listing does not say who is selling it, so it cannot be opened on its own.');
+  }
+
+  /**
+   * Travel to the seller of an Instant Buyout listing, as the trade site's own
+   * button does: one request to the site for each press, and the game moves
+   * the character. Needs the game running and the account signed in.
+   */
+  async travel(slotKey, id) {
+    this._requireTrade();
+    const listing = this._listing(slotKey, id);
+    if (listing.whisper && !listing.instantBuyout) throw userError('This seller trades In Person: copy the whisper instead.');
+    if (this.auth.signedIn !== true) throw userError('Sign in to the trade site first: it only takes a signed-in account to a hideout. (Gear checker, Trade site, Change.)');
+    try {
+      await this.trade.travel(listing);
+    } catch (err) {
+      if (err && err.name === 'TradeError') throw userError(err.message);
+      throw err;
+    }
+    return true;
+  }
+
+  /** The message to paste into the game's chat to buy an In Person listing. */
+  listingWhisper(slotKey, id) {
+    const listing = this._listing(slotKey, id);
+    if (!listing.whisper) throw userError('This listing has no whisper. It is an Instant Buyout: use Travel to Hideout.');
+    return listing.whisper;
+  }
+
+  /** A listing as item text that Path of Building reads with Ctrl+V on its Items tab. */
+  listingItemText(slotKey, id) {
+    return itemTextForPob(this._listing(slotKey, id).item);
+  }
+
+  /** Check every slot that has something equipped, one after another, one small search each. */
+  async scoutAll() {
+    this._requireTrade();
+    if (this.tradeState.busy) throw userError('A search is already running.');
+    this.tradeState.busy = true;
+    this.cancelScout = false;
+    try {
+      for (const slot of GEAR_SLOTS) {
+        if (this.cancelScout) break;
+        const equipped = this._equipped(slot.key);
+        // An empty slot is searched too: anything in it is a gain. A slot not in use is left out.
+        if (this._slotUse(slot.key).unused || !this._categoryFor(slot.key)) continue;
+        try {
+          await this.scout(slot.key, { quick: true, _partOfBatch: true });
+        } catch (err) {
+          // Rate limited: stop and keep what we have. Anything else is that slot's trouble, and the rest go on.
+          if (err && err.name === 'TradeError' && err.status === 429) break;
+        }
+      }
+    } finally {
+      this.tradeState.busy = false;
+      this.tradeState.progress = null;
+      this._changed();
+    }
+  }
+
+  stopScout() {
+    this.cancelScout = true;
+  }
+}
+
+/** Enough of a build code to tell it from another without keeping it. */
+function buildKey(code) {
+  const text = String(code || '').replace(/\s+/g, '');
+  return `${text.length}:${text.slice(0, 32)}:${text.slice(-32)}`;
+}
+
+/** The player's own orb prices: only for orbs the shipped file prices, never the unit, never one that has an exchange rate. */
+function cleanOrbPrices(own, file) {
+  const out = {};
+  if (!own || typeof own !== 'object' || Array.isArray(own)) return out;
+  // With no sound prices file to check names against (a slip in a hand-edited file), what the player
+  // set before is kept as it is: one bad start must not cost them their prices.
+  const known = pricesOf(file);
+  const check = Object.keys(known).length > 0;
+  for (const [name, value] of Object.entries(own).slice(0, 60)) {
+    const n = Number(value);
+    if (typeof name !== 'string' || name.length > 60 || name === ORB_UNIT || RATE_FOR[name] || value === null || typeof value === 'boolean' || !Number.isFinite(n) || n <= 0) continue;
+    if (check && !Object.prototype.hasOwnProperty.call(known, name)) continue;
+    out[name] = Math.min(MAX_PRICE, Math.max(0.01, Math.round(n * 100) / 100));
+  }
+  return out;
+}
+
+/**
+ * A guide's build as read from a state file, put right where it can be, or null when it cannot be used.
+ * A state file can be edited by hand or cut short; a damaged item must not stop Rook starting.
+ */
+function soundGuideBuild(build, stages) {
+  if (!build || typeof build !== 'object' || !build.equipped || typeof build.equipped !== 'object' || Array.isArray(build.equipped)) return null;
+  const equipped = {};
+  for (const [slot, item] of Object.entries(build.equipped)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    equipped[slot] = { ...item, stats: Array.isArray(item.stats) ? item.stats.filter((st) => st && typeof st === 'object' && typeof st.key === 'string') : [], mods: Array.isArray(item.mods) ? item.mods : [] };
+  }
+  if (!Object.keys(equipped).length) return null;
+  const sound = { ...build, equipped, stats: build.stats && typeof build.stats === 'object' ? build.stats : {}, character: build.character && typeof build.character === 'object' ? build.character : {} };
+  try {
+    const made = makeGuide(sound, stages);
+    guideProgress(made, () => null, 1, () => 0);
+    return sound;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** A crafting count as read from a state file, or null when it cannot be used. */
+function soundCraft(craft) {
+  if (!craft || typeof craft !== 'object' || !craft.item || typeof craft.item !== 'object' || !Array.isArray(craft.orbs)) return null;
+  const item = craft.item;
+  if (typeof item.rarity !== 'string' || typeof item.baseType !== 'string' || !Array.isArray(item.mods)) return null;
+  const orbs = craft.orbs
+    .filter((o) => o && typeof o.name === 'string' && o.name.length <= 60 && Number.isInteger(o.count) && o.count > 0 && o.count <= 10000)
+    .slice(0, 20)
+    .map((o) => ({ name: o.name, count: o.count }));
+  if (!orbs.length) return null;
+  return { item, orbs, atLeast: craft.atLeast === true, at: Number.isFinite(craft.at) ? craft.at : 0 };
+}
+
+/** A carry-over label in words. */
+function carryText(carry) {
+  if (!carry) return null;
+  const text = carry.label === 'key'
+    ? 'A key piece of your next build.'
+    : carry.label === 'carries'
+      ? 'Your next build can use this too.'
+      : carry.wants
+        ? `For this build only: your next build wears ${carry.wants} here.`
+        : carry.empty
+          ? 'For this build only: your next build leaves this slot empty.'
+          : 'For this build only: your next build wants something else here.';
+  return { label: carry.label, text };
+}
+
+function cleanRates(rates) {
+  const out = {};
+  for (const [currency, value] of Object.entries(rates || {})) {
+    const n = Number(value);
+    out[currency] = Number.isFinite(n) && n > 0 ? n : null;
+  }
+  return out;
+}
+
+function cleanBudget(budget) {
+  const amount = Number(budget && budget.amount);
+  return {
+    amount: budget && budget.amount !== null && Number.isFinite(amount) && amount > 0 ? Math.min(100000, Math.round(amount * 100) / 100) : null,
+    currency: budget && BUDGET_CURRENCIES.includes(budget.currency) ? budget.currency : 'exalted',
+  };
+}
+
+module.exports = { Session, DEFAULT_SETTINGS, TRADE_STATUS, BUDGET_CURRENCIES, summariseItem };
