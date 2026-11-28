@@ -141,6 +141,8 @@
   UI.openPanel = function openPanel(id, local) {
     if (current && current.id === id) {
       if (local) Object.assign(current.local, local);
+      // A window asked for with a slot named has had its slot picked (the Gear checker's Simple page waits for that).
+      if (local && typeof local.slot === 'string') current.local.slotPicked = true;
       render(current);
       place(current);
       return current;
@@ -163,7 +165,7 @@
       ),
     );
     const el = h('section', { class: `panel panel-${id}${replacing ? ' no-enter' : ''}`, 'aria-label': def.title, data: { hit: '1' } }, head, body);
-    const panel = { id, el, head, body, title, move, def, stale: false, local: Object.assign(kept.get(id) || {}, local || {}), side: 'left', switchEl: null };
+    const panel = { id, el, head, body, title, move, def, stale: false, local: Object.assign(kept.get(id) || {}, local || {}, local && typeof local.slot === 'string' ? { slotPicked: true } : {}), side: 'left', switchEl: null };
     current = panel;
     last = null;
     stage().appendChild(el);
@@ -378,6 +380,8 @@
 
   UI.handleAction = function handleAction(action) {
     if (action === 'open-gear') UI.openPanel('gear');
+    // To where the question is asked: the checklist, unfolded, on the Upgrades tab.
+    if (action === 'open-killer') UI.openPanel('gear', { tab: 'find', view: 'slot', checkFold: false, dollOpen: null, askKiller: true });
     else if (action === 'open-compare') UI.openPanel('gear', { tab: 'compare' });
     else if (action === 'open-leveling') UI.openPanel('leveling');
     else if (action === 'open-coach') UI.openPanel('coach');

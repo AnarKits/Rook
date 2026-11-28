@@ -4093,10 +4093,33 @@ test('0.29.0 what keeps killing you: with no number Rook still says what to do, 
   session.start();
   session.typeBuild({ level: 22, life: 600, fire: 10, cold: -5, lightning: 30, style: 'attack' });
   session.setKiller('chaos');
-  assert.match(session.getState().killer.picked.say, /does not know your Chaos Resistance/);
+  let k = session.getState().killer.picked;
+  assert.match(k.say, /does not know your Chaos Resistance/);
+  assert.equal(k.counted, false, 'nothing is said to count for more when Rook has no figure to count from');
+  // Typed at 55% in a part of the campaign that asks for less: Fire is still wanted to its maximum, and said to count.
+  session.typeBuild({ level: 22, life: 900, fire: 55, cold: 55, lightning: 55, style: 'attack' });
+  session.setKiller('fire');
+  k = session.getState().killer.picked;
+  assert.equal(k.counted, true);
+  assert.ok(session.getState().weightNotes.every((n) => !/Fire Resistance is 55%, under what this part of the campaign asks for/.test(n)), 'no false reason for it');
+  // Just under the maximum is not called the maximum; at it, the fix is said to be elsewhere and nothing is counted.
+  session.typeBuild({ level: 22, life: 900, fire: 75, cold: 55, lightning: 55, style: 'attack' });
+  k = session.getState().killer.picked;
+  assert.equal(k.capped, true);
+  assert.equal(k.counted, false);
+  assert.match(k.say, /already at its maximum/);
+  // "Not sure" leans on nothing, and says nothing of counting.
+  session.setKiller('unsure');
+  assert.equal(session.getState().killer.picked.counted, false);
   session.setKiller(null);
+  session.areaDeaths = { code: null, n: 0, asked: false };
 
   session.onLogLines(area('G2_3', 'Mawdun Quarry', 20));
+  // Before the log has named the character, a death in it may be a stranger's: none count towards the question.
+  events.length = 0;
+  session.onLogLines([died, died, died, died]);
+  assert.ok(!crowSays(events).includes('killerAsk'), 'nobody is asked about deaths that may not be theirs');
+  session.onLogLines(['2026/11/12 13:11:00 1 aa [INFO Client 1] : Wrenna (Ranger) is now level 22']);
   events.length = 0;
   session.onLogLines([died]);
   session.onLogLines([died]);

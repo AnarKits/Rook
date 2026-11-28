@@ -83,7 +83,9 @@ function suggestWeights(presets, build, opts = {}) {
     const over = Number.isFinite(stats[`${el.stat}OverCap`]) ? stats[`${el.stat}OverCap`] : 0;
     if (capped < RESIST_CAP && Array.isArray(opts.short) && opts.short.includes(el.key)) {
       // Scoring already counts each point towards the target extra (src/core/needs.js): once is enough.
-      notes.push(`${el.label} Resistance is ${capped}%, under what this part of the campaign asks for, so each point that closes the gap counts extra.`);
+      notes.push(opts.focus === el.stat
+        ? `${el.label} Resistance is ${capped}%, and you say ${el.label} damage keeps killing you, so each point up to the maximum counts extra.`
+        : `${el.label} Resistance is ${capped}%, under what this part of the campaign asks for, so each point that closes the gap counts extra.`);
     } else if (capped < RESIST_CAP) {
       weights[el.key] = round2(weights[el.key] * 1.75);
       notes.push(`${el.label} Resistance is ${capped}% (maximum ${RESIST_CAP}%), so it is weighted up.`);

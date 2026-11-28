@@ -1,26 +1,59 @@
 {
-  "about": "What keeps killing you? The player picks a kind of damage and Rook says what to fix, counts that fix extra in his searches, and asks about it after a few deaths in one place. Each kind: the button's label, the stat Rook leans on (\"focus\": a Resistance, or Life), and what he says. {have} is the player's own figure, {takes} what share of a hit of that kind gets through at that figure. \"lifeBoost\": while big hits are the trouble, the Life asked for is the act's figure times this (a rule of thumb, and said as one). \"askAfter\": deaths in one area before Rook asks.",
+  "about": "What keeps killing you? The player picks a kind of damage and Rook says what to fix, counts that fix extra in his searches, and asks about it after a few deaths in one place. Each kind: the button's label, the stat Rook leans on (\"focus\": a Resistance, or Life), and what he says. {have} is the player's own figure, {takes} what share of a hit of that kind gets through at that figure. \"lifeBoost\": while big hits are the trouble, the Life asked for is the act's figure times this (a rule of thumb, and said as one). \"askAfter\": deaths in one area before Rook asks. \"extra\" is added to \"say\" only when Rook really is counting that fix for more (it is a need just now); \"shield\" replaces \"say\" for a build with more Energy Shield than Life.",
   "askAfter": 3,
   "lifeBoost": 1.25,
   "cap": 75,
   "kinds": [
-    { "id": "fire", "label": "Fire", "focus": "FireResist", "name": "Fire Resistance",
+    {
+      "id": "fire",
+      "label": "Fire",
+      "focus": "FireResist",
+      "name": "Fire Resistance",
       "say": "Your Fire Resistance is {have}%, so {takes}% of every Fire hit gets through. At 75% only a quarter would.",
-      "unknown": "Rook does not know your Fire Resistance. The fix for Fire damage is Fire Resistance, up to 75%." },
-    { "id": "cold", "label": "Cold", "focus": "ColdResist", "name": "Cold Resistance",
+      "unknown": "Rook does not know your Fire Resistance. The fix for Fire damage is Fire Resistance, up to 75%."
+    },
+    {
+      "id": "cold",
+      "label": "Cold",
+      "focus": "ColdResist",
+      "name": "Cold Resistance",
       "say": "Your Cold Resistance is {have}%, so {takes}% of every Cold hit gets through. At 75% only a quarter would.",
-      "unknown": "Rook does not know your Cold Resistance. The fix for Cold damage is Cold Resistance, up to 75%." },
-    { "id": "lightning", "label": "Lightning", "focus": "LightningResist", "name": "Lightning Resistance",
+      "unknown": "Rook does not know your Cold Resistance. The fix for Cold damage is Cold Resistance, up to 75%."
+    },
+    {
+      "id": "lightning",
+      "label": "Lightning",
+      "focus": "LightningResist",
+      "name": "Lightning Resistance",
       "say": "Your Lightning Resistance is {have}%, so {takes}% of every Lightning hit gets through. At 75% only a quarter would.",
-      "unknown": "Rook does not know your Lightning Resistance. The fix for Lightning damage is Lightning Resistance, up to 75%." },
-    { "id": "chaos", "label": "Chaos", "focus": "ChaosResist", "name": "Chaos Resistance",
+      "unknown": "Rook does not know your Lightning Resistance. The fix for Lightning damage is Lightning Resistance, up to 75%."
+    },
+    {
+      "id": "chaos",
+      "label": "Chaos",
+      "focus": "ChaosResist",
+      "name": "Chaos Resistance",
       "say": "Your Chaos Resistance is {have}%, so {takes}% of every Chaos hit gets through. At 75% only a quarter would.",
-      "unknown": "Rook does not know your Chaos Resistance (typed numbers leave it out). The fix for Chaos damage is Chaos Resistance, up to 75%." },
-    { "id": "physical", "label": "Big hits", "focus": "Life", "name": "Life",
-      "say": "Resistances do not stop Physical hits. More Life is the sure answer: you have {have}. This is a judgement, not a sum: Rook asks for a quarter more Life than usual while this is on.",
-      "unknown": "Resistances do not stop Physical hits. More Life is the sure answer." },
-    { "id": "unsure", "label": "Not sure", "focus": "Life", "name": "Life",
+      "unknown": "Rook does not know your Chaos Resistance. The fix for Chaos damage is Chaos Resistance, up to 75%."
+    },
+    {
+      "id": "physical",
+      "label": "Big hits",
+      "focus": "Life",
+      "name": "Life",
+      "say": "Resistances do not stop Physical hits. More Life is the sure answer: you have {have}.",
+      "unknown": "Resistances do not stop Physical hits. More Life is the sure answer.",
+      "extra": "This is a judgement, not a sum: Rook asks for a quarter more Life than usual while this is on.",
+      "shield": "Resistances do not stop Physical hits. A bigger pool of Life and Energy Shield together is the sure answer."
+    },
+    {
+      "id": "unsure",
+      "label": "Not sure",
+      "focus": "Life",
+      "name": "Life",
       "say": "When you cannot tell, Life comes first: it helps against everything. You have {have}. If the game shows a summary when you die, look there for the biggest kind of damage and tell Rook.",
-      "unknown": "When you cannot tell, Life comes first: it helps against everything." }
+      "unknown": "When you cannot tell, Life comes first: it helps against everything.",
+      "shield": "When you cannot tell, a bigger pool of Life and Energy Shield together comes first: it helps against everything. If the game shows a summary when you die, look there for the biggest kind of damage and tell Rook."
+    }
   ]
 }

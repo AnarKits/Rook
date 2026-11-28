@@ -74,7 +74,8 @@ function needsFor(o) {
       const have = num(stats[el.stat]);
       const over = num(stats[`${el.stat}OverCap`]) || 0;
       // The kind of damage the player says keeps killing them is wanted up to its maximum, not just the act's figure.
-      const wanted = o.focus && o.focus.stat === el.stat && Number.isFinite(o.focus.target) ? Math.max(want || 0, o.focus.target) : want;
+      // (Not where the act's own figure is unknown: then Rook does not vouch for these totals at all.)
+      const wanted = want !== null && o.focus && o.focus.stat === el.stat && Number.isFinite(o.focus.target) ? Math.max(want, o.focus.target) : want;
       add(el.key, el.label, '%', have, have === null ? null : have + over, wanted);
     }
     // Life, for a build that lives on it. One that has more Energy Shield than Life is judged on both

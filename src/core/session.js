@@ -940,6 +940,7 @@ class Session {
     if (kind && targets) {
       if (kind.focus === 'ChaosResist') targets = { ...targets, chaos: cap };
       else if (kind.focus === 'Life') { if (kind.id === 'physical' && Number.isFinite(Number(targets.life))) targets = { ...targets, life: Math.round(Number(targets.life) * this._killerLifeBoost()) }; }
+      else if (kind.focus === 'ChaosResist') { /* set above */ }
       else focus = { stat: kind.focus, target: cap };
     }
     const boots = this._equipped('boots');
@@ -1011,7 +1012,7 @@ class Session {
   _resetWeights(style, save = true) {
     const equipped = this._equippedMap();
     const pseudoBuild = { equipped: Object.fromEntries(Object.entries(equipped).filter(([, v]) => v)), stats: this._buildStats(), mainSkill: this._mainSkill() };
-    const suggestion = suggestWeights(this.data.presets, pseudoBuild, { ...(style ? { style } : {}), capAware: this.settings.capResists !== false, short: this._shortResists() });
+    const suggestion = suggestWeights(this.data.presets, pseudoBuild, { ...(style ? { style } : {}), capAware: this.settings.capResists !== false, short: this._shortResists(), focus: this.killer && this._killerKind(this.killer.kind) ? this._killerKind(this.killer.kind).focus : null });
     this.weights = suggestion.weights;
     this.style = suggestion.style;
     this.weightNotes = suggestion.notes;
@@ -2152,7 +2153,11 @@ class Session {
       if (!this._killerKind(String(kind))) throw userError('Rook does not know that kind of damage.');
       this.killer = { kind: String(kind), at: this.now() };
     }
-    // What counts extra has changed: listings already found are put in order again.
+    // He has been answered (or told it stopped) here: no asking again in this place.
+    this.areaDeaths.asked = true;
+    // What counts extra has changed. Suggested weights follow it (a Resistance now counted as a need is not
+    // weighted up as well; one no longer a need gets its weight back); hand-set ones are the player's.
+    if (!this.weightsCustom && !(this.guide && this.weightsFromGuide)) this._resetWeights(this.style, false);
     this._rerankDeals();
     this._save();
     this._changed();
@@ -2166,23 +2171,30 @@ class Session {
     if (!kind) return { kinds, picked: null };
     const stats = this._buildStats();
     const have = Number(stats[kind.focus]);
-    const known = this.build && Number.isFinite(have);
+    const known = Boolean(this.build) && Number.isFinite(have);
+    const isLife = kind.focus === 'Life';
     const whole = known ? have + (Number(stats[`${kind.focus}OverCap`]) || 0) : null;
-    const shown = known ? Math.round(kind.focus === 'Life' ? have : Math.min(whole, RESIST_CAP)) : null;
-    const say = known
-      ? kind.say.replace(/\{have\}/g, String(shown)).replace(/\{takes\}/g, String(100 - shown))
-      : kind.unknown || kind.say.replace(/\s*\{have\}%?/g, '').replace(/\{takes\}/g, '');
-    const capped = known && kind.focus !== 'Life' && shown >= this._killerCap();
+    // Rounded down, so a Resistance just under its maximum is never said to be at it.
+    const shown = known ? (isLife ? Math.round(have) : Math.floor(Math.min(whole, RESIST_CAP))) : null;
+    const capped = known && !isLife && whole >= this._killerCap();
+    // A build that lives on Energy Shield: "more Life" is not the answer, and Rook does not count Life as its need.
+    const onShield = isLife && Number(stats.EnergyShield) > Number(stats.Life);
+    // Whether the fix really is counted for more just now: it is, when it is one of the needs with a gap.
+    const key = { FireResist: '#% to fire resistance', ColdResist: '#% to cold resistance', LightningResist: '#% to lightning resistance', ChaosResist: '#% to chaos resistance', Life: '# to maximum life' }[kind.focus];
+    const need = (this._needs() || []).find((n) => n.key === key && n.short > 0) || null;
+    const counted = Boolean(need) && !capped && !(isLife && kind.id !== 'physical');
+    const vendor = this._vendorSearch();
+    const name = kind.name || kind.label;
+    const inVendor = Boolean(counted && vendor && Array.isArray(vendor.terms) && vendor.terms.some((t) => t && typeof t.label === 'string' && t.label.toLowerCase().includes(name.toLowerCase().replace(' resistance', ''))));
+    let say;
+    if (capped) say = `Your ${name} is already at its maximum (${shown}%), so the fix is elsewhere: more Life, and stepping out of what hits you.`;
+    else if (onShield && kind.shield) say = kind.shield;
+    else if (!known) say = kind.unknown || kind.say.replace(/\s*\{have\}%?/g, '').replace(/\{takes\}/g, '');
+    else say = kind.say.replace(/\{have\}/g, String(shown)).replace(/\{takes\}/g, String(100 - shown));
+    if (counted && kind.extra && !onShield) say = `${say} ${kind.extra}`;
     return {
       kinds,
-      picked: {
-        id: kind.id,
-        label: kind.label,
-        name: kind.name || kind.label,
-        say: capped ? `Your ${kind.name} is already at its maximum (${shown}%), so the fix is elsewhere: more Life, and stepping out of what hits you.` : say,
-        capped: Boolean(capped),
-        at: this.killer.at,
-      },
+      picked: { id: kind.id, label: kind.label, name, say, capped: Boolean(capped), counted, inVendor, at: this.killer.at },
     };
   }
 
@@ -2196,24 +2208,25 @@ class Session {
     const stats = this._buildStats();
     const level = this._level();
     const stage = this._stage();
-    const stageName = (this._stages().find((s) => s.id === stage.id) || {}).name || null;
+    const stageName = ((this._stages().find((s) => s.id === stage.id) || {}).name || '').replace(/^by the end of\s+/i, '') || null;
     const pct = (key, label) => (Number.isFinite(Number(stats[key])) ? `${label} ${Math.round(Number(stats[key]))}%` : null);
     const res = [pct('FireResist', 'Fire'), pct('ColdResist', 'Cold'), pct('LightningResist', 'Lightning'), pct('ChaosResist', 'Chaos')].filter(Boolean);
     const weapon = this._equipped('weapon1');
     const skill = this.build.mainSkill && this.build.mainSkill.name ? this.build.mainSkill.name : null;
     const list = this._checklist();
-    const wrong = list ? list.lines.filter((l) => l.pass === false).map((l) => l.problem || l.label) : [];
+    const wrong = list ? [...list.lines, ...((list.checkup && list.checkup.lines) || [])].filter((l) => l.pass === false).map((l) => l.problem || l.label) : [];
+    const unsure = list ? list.lines.filter((l) => l.pass !== true && l.pass !== false).length : 0;
     const kind = this.killer ? this._killerKind(this.killer.kind) : null;
     const style = this.style && this.data.presets.styles[this.style] ? this.data.presets.styles[this.style].label : null;
     const lines = [
       'Path of Exile 2: I am stuck and would like advice. (Summary made by Rook, a helper overlay.)',
-      `Character: ${[c.ascendancy || c.className, Number.isFinite(level) ? `level ${level}` : null].filter(Boolean).join(', ') || 'level not known'}.${stageName ? ` Campaign: ${stageName[0].toLowerCase()}${stageName.slice(1)}.` : ''}`,
+      `Character: ${[c.ascendancy || c.className, Number.isFinite(level) ? `level ${level}` : null].filter(Boolean).join(', ') || 'level not known'}.${stageName ? ` Campaign: ${stage.guessed ? 'about ' : ''}${stageName}${stage.guessed ? ', going by level' : ''}.` : ''}`,
       [Number.isFinite(Number(stats.Life)) ? `Life ${Math.round(Number(stats.Life))}` : null, Number.isFinite(Number(stats.EnergyShield)) && Number(stats.EnergyShield) > 0 ? `Energy Shield ${Math.round(Number(stats.EnergyShield))}` : null, res.length ? `Resistances: ${res.join(', ')}` : null].filter(Boolean).join('. ') + '.',
       weapon ? `Weapon: ${[weapon.name, weapon.baseType].filter(Boolean).join(', ')}${Number.isFinite(Number(weapon.requirements && weapon.requirements.level)) ? ` (needs level ${weapon.requirements.level})` : ''}.` : null,
       skill ? `Main skill: ${skill}.` : style ? `I fight with: ${style.replace(/\s*\(.*$/, '').toLowerCase()}.` : null,
-      this.tracker.deaths ? `Deaths this session: ${this.tracker.deaths}.` : null,
+      this.tracker.deaths && this.tracker.character ? `Deaths this session: ${this.tracker.deaths}.` : null,
       kind && kind.id !== 'unsure' ? `Keeps killing me: ${kind.label === 'Big hits' ? 'big Physical hits' : `${kind.label} damage`}.` : null,
-      wrong.length ? `Rook's checklist says: ${wrong.join('; ')}.` : list ? 'Rook\'s checklist finds nothing wrong.' : null,
+      wrong.length ? `Rook's checklist says: ${wrong.join('; ')}.` : list ? (unsure ? `Rook's checklist: nothing failing, but ${unsure} of ${list.lines.length} lines he cannot judge yet.` : 'Rook\'s checklist finds nothing wrong.') : null,
       this.build.typed ? '(Numbers typed in from my character sheet; Rook has not seen all my gear.)' : null,
       'My question: ',
     ];
@@ -2315,6 +2328,7 @@ class Session {
       // What was said about another character's slots and items does not carry over.
       this.slotUse = {};
       this.keep = {};
+      this.killer = null; // what kept killing another character
     }
     if (!update || gearChanged) this.tradeState.results = {};
     let restored = false;
@@ -2528,6 +2542,7 @@ class Session {
     this.categoryOverrides = {};
     this.slotUse = {};
     this.keep = {};
+    this.killer = null;
     this.tradeState.results = {};
     this._resetWeights(null, false);
     this.weightsCustom = false;
@@ -2923,11 +2938,15 @@ class Session {
         // Dying again and again in one place: once, Rook asks what is doing it (unless he has been told).
         const code = ev.area && ev.area.code ? ev.area.code : this.tracker.area && this.tracker.area.code ? this.tracker.area.code : null;
         if (code !== this.areaDeaths.code) this.areaDeaths = { code, n: 0, asked: false };
+        // Until the log has named the character, a death in it may be anyone's nearby: not counted towards the question.
+        if (!this.tracker.character) return said;
         this.areaDeaths.n += 1;
         const after = this.data.killers && Number.isFinite(this.data.killers.askAfter) ? this.data.killers.askAfter : 3;
         if (this.build && !this.killer && !this.areaDeaths.asked && this.areaDeaths.n >= after && this._killerKinds().length) {
           this.areaDeaths.asked = true;
-          said.push(...this.brain.handle({ type: 'killerAsk', deaths: this.areaDeaths.n }));
+          const ask = this.brain.handle({ type: 'killerAsk', deaths: this.areaDeaths.n });
+          // The question takes the place of the passing remark: one line at a time.
+          if (ask.length) return ask;
         }
         return said;
       }

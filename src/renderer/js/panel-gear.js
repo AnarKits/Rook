@@ -684,8 +684,12 @@
     );
   }
 
+  // Set when the player chose to search without signing in: the note about signing in then has its place again.
+  let skippedSignIn = false;
+
   function signedOutNote(state) {
-    if (state.settings.tradeIntro !== false && !(state.trade.auth && state.trade.auth.signedIn)) return null; // the first-trade walkthrough says it
+    // While the first-trade walkthrough is on its sign-in step, that step says it.
+    if (state.settings.tradeIntro !== false && !(state.trade.auth && state.trade.auth.signedIn) && !skippedSignIn && !Object.keys(state.trade.results || {}).length) return null;
     const auth = state.trade.auth || {};
     if (auth.mode === 'weighted') return null;
     const why = auth.signedIn === true
@@ -1301,7 +1305,8 @@
     return h('div', { class: 'box killer' },
       h('p', null, h('strong', null, `What kills you: ${k.picked.label}. `), k.picked.say),
       h('div', { class: 'row' },
-        h('span', { class: 'muted small' }, k.picked.capped ? 'Nothing is counted extra for it.' : `Use the vendor search below, or search any slot: ${k.picked.name} counts for more while this is on.`),
+        // Only what is so: whether the fix is being counted for more just now, and whether the vendor search asks for it.
+        k.picked.counted ? h('span', { class: 'muted small' }, k.picked.inVendor ? `The vendor search below asks for it, and every search counts ${k.picked.name} for more while this is on.` : `Every search counts ${k.picked.name} for more while this is on.`) : null,
         h('button', { class: 'link', type: 'button', onclick: () => UI.run('killer.set', null) }, 'It has stopped')));
   }
 
@@ -1331,10 +1336,10 @@
           h('p', null, 'Other players sell gear on the official trade site, mostly for Exalted Orbs. Signed in, Rook can take you to a seller.'),
           h('div', { class: 'row' },
             h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com'),
-            h('button', { class: 'link', type: 'button', onclick: () => { l.tradeNoSignIn = true; refresh(); } }, 'Search without signing in')),
+            h('button', { class: 'link', type: 'button', onclick: () => { l.tradeNoSignIn = true; skippedSignIn = true; refresh(); } }, 'Search without signing in')),
         ] },
       { done: found, title: 'Search for one piece',
-        body: () => [h('p', null, 'Press “Find a fix” in your checklist, or pick a slot below and press “Find upgrades”.')] },
+        body: () => [h('p', null, 'Press “Find a fix” in your checklist, or pick a slot and press “Find upgrades”.')] },
       { done: Boolean(l.tradeWent), title: 'Go to the seller',
         body: () => [
           h('p', null, 'Open a listing: the one marked “Best value”, if there is one.'),
@@ -1560,7 +1565,7 @@
     // One thing at a time: in Simple the slot's own section (what is worn, the search) waits until a slot is
     // picked or has listings, so the page opens on the checklist and the picture of the slots.
     if (!shows(state, 'scores') && !l.slotPicked && !state.trade.results[slot.key] && !(state.trade.busy && state.trade.progress && state.trade.progress.slot === slot.key)) {
-      main.appendChild(h('p', { class: 'muted small slot-wait' }, 'Pick a slot above to see what you wear there and look for something better.'));
+      main.appendChild(h('p', { class: 'muted small slot-wait' }, 'Pick a slot to see what you wear there and look for something better.'));
     } else {
       slotView(main, state, panel, slot);
     }
