@@ -26,7 +26,8 @@ const { checkup } = require('./checkup');
 const { vendorSearch } = require('./vendor-search');
 const { inGameResists, penaltyFor, nextStep } = require('./resists');
 const { outdatedBy, outdatedText } = require('./game-version');
-const { planFor, baseForSlot } = require('./craft-plan');
+const { planFor, baseForSlot, prepare: prepareCrafting, findBase, readMods } = require('./craft-plan');
+const { whatToDo } = require('./keep-sell');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -1389,6 +1390,8 @@ class Session {
       lastPrice: this.lastPrice,
       lastItem: summariseItem(this.lastItem, this.weights, this.style),
       lastComparison: this.lastComparison,
+      // What to do with the item last copied: wear it, keep it, price it first, or get rid of it (src/core/keep-sell.js).
+      lastWhat: this._whatToDo(),
       lastSlot: this.lastSlot,
       coach: {
         active: this.coach.active,
@@ -2065,6 +2068,7 @@ class Session {
     }
     this.lastComparison = comparison;
     this.lastSlot = slot;
+    this.lastUnseen = unseen;
     const slotLabel = slot ? SLOT_BY_KEY[slot].label : '';
     // An item priced in a Merchant's Tab or a stash carries its price in a note.
     const price = parsePriceNote(item.note);
@@ -2113,6 +2117,12 @@ class Session {
       }
     }
 
+    // What to do with it, when it is not simply an upgrade to put on: the note says so in a few words; the rest is on the Compare tab.
+    if (!this.coach.active && slots.length) {
+      const what = this._whatToDo();
+      if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
+    }
+
     this._changed();
     this._crow(actions, cursor);
     // When Rook says nothing aloud, a short note still shows the copy landed.
@@ -2123,6 +2133,44 @@ class Session {
       cursor: cursor || null,
     });
     return true;
+  }
+
+  // ------------------------------------------------- what to do with a copied item
+
+  /** The copied item's Modifiers with their tiers, from the crafting data; null when Rook cannot place them. */
+  _modTiers(item) {
+    if (!item || !this.data.crafting) return null;
+    try {
+      if (!this._craftReady || this._craftReadyFor !== this.data.crafting) {
+        this._craftReady = prepareCrafting(this.data.crafting);
+        this._craftReadyFor = this.data.crafting;
+      }
+      const base = findBase(item, this._craftReady);
+      return base ? readMods(item, base, this._craftReady, this.weights) : null;
+    } catch (_) {
+      return null; // unread tiers are a thing Rook says, not a reason to fail a copy
+    }
+  }
+
+  _whatToDo() {
+    const item = this.lastItem;
+    if (!item || !this.build) return null;
+    const slots = candidateSlots(item.itemClass);
+    if (!slots.length) return null;
+    const slot = this.lastSlot && SLOT_BY_KEY[this.lastSlot] ? this.lastSlot : null;
+    const what = whatToDo({
+      item,
+      comparison: this.lastComparison,
+      unseen: Boolean(this.lastUnseen),
+      mods: this._modTiers(item),
+      slotLabel: slot ? SLOT_BY_KEY[slot].label : null,
+      level: this._level(),
+      config: this.data.keepSell,
+    });
+    // A weapon set against an empty Off Hand "beats" nothing: whether it could even be held there beside the
+    // Main Hand weapon is not something Rook can tell, so he does not say to wear it.
+    if (what && (what.kind === 'wear' || what.kind === 'later') && slot === 'weapon2' && !this._equipped('weapon2')) return null;
+    return what;
   }
 
   // ------------------------------------------------- what keeps killing you
@@ -2242,6 +2290,7 @@ class Session {
 
   /** Remember the last copied item as what is worn in a slot. */
   setEquippedFromLastItem(slotKey) {
+    this.lastUnseen = false;
     if (!this.lastItem) throw userError(`Copy an item in game first: hover it and press ${this.brain._copyKeys()}.`);
     const slot = SLOT_BY_KEY[slotKey];
     const info = classInfo(this.lastItem.itemClass);

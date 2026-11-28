@@ -4786,3 +4786,18 @@ details.more[open] > summary {
   gap: 8px;
   border-left-color: var(--ember);
 }
+
+/* ---- 0.30.0: what to do with a copied item that is not an upgrade */
+
+.what-to-do {
+  display: grid;
+  gap: 4px;
+}
+
+.what-to-do p {
+  margin: 0;
+}
+
+.what-price {
+  border-left-color: var(--mark, var(--teal));
+}

@@ -1383,6 +1383,7 @@ function boot() {
       looks: readData('looks.json'),
       glossary: readData('glossary.json'),
       killers: readData('killers.json'),
+      keepSell: readData('keep-sell.json'),
       checklist: readData('checklist.json'),
       vendorSearch: readData('vendor-search.json'),
       ...readOrbPrices(),

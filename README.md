@@ -10,6 +10,21 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.30.0
+
+**What do I do with this?** When you show Rook an item that is not simply an upgrade to put on, he now says what to do with it. On the Compare tab, under the verdict:
+
+- **Keep it for level N.** Better than what you wear, but you cannot wear it yet.
+- **Might sell: price it first.** Not for you, but two or more of its Modifiers are top rolls (Tier 1 or 2), so another build may want it. Rook says plainly that this is a rule of thumb: he does not know prices and never shows one. A Unique always gets "Price it before you get rid of it".
+- **Not for you**, with the use that costs nothing: disenchant a Rare for Regal Shards or a Magic item for Transmutation Shards (ten make the orb), take one with quality or a socket to the Salvage Bench, or sell it for gold.
+- With typed numbers and a slot he has not seen, he says so instead of guessing, and still tells you if it looks worth pricing.
+
+The note beside Rook adds "Keep it for level N" or "Might sell: price it first" when that is the answer; otherwise it stays as short as before. To see top rolls Rook needs the Modifier detail, which his copy key (Ctrl+D) asks the game for.
+
+The thresholds are in `data/keep-sell.json`. The vendor facts are from early access guides and will be rechecked at 1.0.
+
+Checked by tests and in the browser preview. Not yet run on Windows or over the live game.
+
 ## What changed in 0.29.0
 
 For the player who keeps dying and does not know why.

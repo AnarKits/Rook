@@ -1613,6 +1613,12 @@
       : h('p', { class: 'muted' }, 'Rook only compares equipment: Weapons, Armour and Jewellery.');
     UI.append(body, [
       verdictLine(cmp, slotLabel, state),
+      // What to do with it, when the answer is not simply "put it on": keep it, price it first, or how to be rid of it.
+      state.lastWhat && state.lastWhat.kind !== 'wear'
+        ? h('div', { class: `box what-to-do what-${state.lastWhat.kind}` },
+            h('p', null, h('strong', null, `${state.lastWhat.title}. `), state.lastWhat.why),
+            h('p', { class: 'small' }, state.lastWhat.what))
+        : null,
       state.lastPrice ? h('p', null, `Priced at ${state.lastPrice.text}.`) : null,
       !cmp && fits.length ? h('p', { class: 'muted' }, 'Nothing to compare it with yet. Wearing it? Say so.') : null,
       wearing,

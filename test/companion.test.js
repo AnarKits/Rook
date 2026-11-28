@@ -446,7 +446,7 @@ function makeSession(extra = {}) {
   let saved = extra.saved || {};
   const clock = { t: 1_700_000_000_000 };
   const session = new Session({
-    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
+    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), keepSell: require('../data/keep-sell.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
     store: { load: () => saved, save: (s) => { saved = JSON.parse(JSON.stringify(s)); } },
     emit: (e) => events.push(e),
     now: () => clock.t,
@@ -4153,4 +4153,36 @@ test('0.29.0 ask for help: one press makes a summary a stranger can read, with n
   assert.match(text, /My question:/);
   assert.doesNotMatch(text, /[A-Z]:\\|@|Users|\.xml/, 'no file paths, no account names');
   assert.ok(text.split('\n').length <= 14 && text.length < 1200, 'short enough to paste anywhere');
+});
+
+test('0.30.0 keep or sell: a copied item gets a verdict on what to do with it, in the state and in the note beside Rook', () => {
+  const { session, events } = makeSession();
+  session.start();
+  session.importSample();
+  const copy = (text) => { events.length = 0; session.onClipboardText(text); return { what: session.getState().lastWhat, note: events.filter((e) => e.type === 'item').map((e) => e.ack.text).pop() }; };
+
+  // An upgrade it cannot wear yet is kept, and the note says so.
+  let r = copy(fx.GLOVES_UPGRADE_PLAIN);
+  assert.equal(r.what.kind, 'later');
+  assert.match(r.note, /Keep it for level 40\.$/);
+  // A Unique that loses on plain stats is priced first, never called worthless.
+  r = copy(fx.UNIQUE_BELT);
+  assert.equal(r.what.kind, 'price');
+  assert.match(r.note, /Price it before you get rid of it\.$/);
+  // Nothing of note: how to be rid of it for nothing, by its rarity; the note is left short.
+  r = copy(fx.MAGIC_ONE_MOD);
+  assert.equal(r.what.kind, 'leave');
+  assert.match(r.what.what, /Transmutation Shards/);
+  assert.doesNotMatch(r.note, /Not for you/);
+  // A weapon judged against an empty Off Hand is not told "wear it".
+  r = copy(fx.MACE_MAGIC_ADVANCED);
+  assert.equal(r.what, null);
+  for (const text of [fx.GLOVES_UPGRADE_PLAIN, fx.UNIQUE_BELT, fx.MAGIC_ONE_MOD]) {
+    const w = copy(text).what;
+    assert.doesNotMatch(`${w.title} ${w.why} ${w.what}`, /\d+ (Exalted|Divine|Chaos)/, 'never a price');
+  }
+  // Said to be worn, the verdict goes with the comparison.
+  copy(fx.MAGIC_ONE_MOD);
+  session.setEquippedFromLastItem('gloves');
+  assert.equal(session.getState().lastWhat, null);
 });

@@ -1,0 +1,7 @@
+{
+  "about": "What to do with an item you copied that is not an upgrade. Rook fetches no prices, so 'might sell' is a rule of thumb from the item's own Modifiers, and is said as one. \"topTiers\": a Modifier counts as a top roll when it is this tier or better (Tier 1 is the best). \"minTiers\": only for kinds of Modifier that come in at least this many tiers (one that has a single tier is not a 'top roll'). \"sellAt\": this many top rolls and Rook says to price it first. The vendor facts (disenchanting gives shards, ten make an orb; the Salvage Bench takes quality and sockets) are from early access guides: recheck at 1.0.",
+  "asOf": "2026-11-28",
+  "topTiers": 2,
+  "minTiers": 3,
+  "sellAt": 2
+}

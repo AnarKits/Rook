@@ -27,6 +27,7 @@ const data = {
   looks: require('../data/looks.json'),
   glossary: require('../data/glossary.json'),
   killers: require('../data/killers.json'),
+  keepSell: require('../data/keep-sell.json'),
   checklist: require('../data/checklist.json'),
   vendorSearch: require('../data/vendor-search.json'),
   orbPrices: require('../data/orb-prices.json'),
