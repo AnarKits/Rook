@@ -105,7 +105,8 @@ function rankListings(listings, equipped, weights, rates, build) {
     const cost = priceInBase(listing.price, rates);
     // A listing that would switch something off (an attribute, Spirit, a Resistance under what is wanted) is
     // not an upgrade, whatever its score: it is kept in the list, marked, after the ones that can be worn.
-    const gates = cmp.gates || [];
+    // (Only a listing that scores higher is "gated": one that is plainly worse is just worse.)
+    const gates = cmp.delta > 0 ? cmp.gates || [] : [];
     const upgrade = cmp.delta > 0 && !gates.length;
     deals.push({
       id: listing.id,

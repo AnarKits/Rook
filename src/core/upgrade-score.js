@@ -282,7 +282,8 @@ function compareItems(candidate, equipped, weights, build = {}) {
   if (mode.bowBoost > 0) notes.push(`Your bow makes a quiver ${round(mode.bowBoost, 0)}% stronger, so both quivers are counted that much higher.`);
 
   const warnings = [];
-  // Gates (docs/design.md): what would be switched off by the swap. A better score does not make an upgrade of it.
+  // Gates (docs/design.md): what would be switched off, or could not be worn, with the swap. A better score
+  // does not make an upgrade of it. A Resistance lost is not a gate: it is a trade, weighed by the needs and warned of.
   const gates = [];
   const stats = build.stats || {};
   for (const el of ELEMENTS) {
@@ -293,10 +294,6 @@ function compareItems(candidate, equipped, weights, build = {}) {
     const after = capped + over + diff;
     if (diff < 0 && after < RESIST_CAP) {
       warnings.push(`${el.label} Resistance would drop to about ${Math.round(after)}% (maximum ${RESIST_CAP}%).`);
-      // Taken under what this part of the campaign asks for (when Rook knows what that is): a gate, not a trade.
-      const need = Array.isArray(build.needs) ? build.needs.find((n) => n.key === el.key) : null;
-      const floor = need && Number.isFinite(need.target) ? Math.min(need.target, RESIST_CAP) : null;
-      if (floor !== null && after < floor) gates.push({ kind: 'resist', text: `${el.label} Resistance would drop to about ${Math.round(after)}%, under the ${Math.round(floor)}% wanted here.` });
     }
   }
   // An attribute the build's own gear and gems need: a swap that takes it under that switches something off.
@@ -307,17 +304,21 @@ function compareItems(candidate, equipped, weights, build = {}) {
     const diff = sumStat(candidate, key) - sumStat(equipped, key);
     if (diff < 0 && have >= required && have + diff < required) {
       warnings.push(`${label} would drop to ${Math.round(have + diff)}, and your gear and gems need ${Math.round(required)}.`);
-      gates.push({ kind: 'attribute', text: `${label} would drop to ${Math.round(have + diff)}, and your gear and gems need ${Math.round(required)}: something would switch off.` });
+      // (Not when the piece being replaced may itself be what needs it: the requirement would go with it.)
+      const own = equipped && equipped.requirements ? equipped.requirements[stat.toLowerCase()] : null;
+      if (!(Number.isFinite(own) && own >= required)) gates.push({ kind: 'attribute', same: warnings[warnings.length - 1], text: `${label} would drop to ${Math.round(have + diff)}, and your gear and gems need ${Math.round(required)}: something would switch off.` });
     }
   }
   // Spirit that skills have reserved: a piece that takes away more than is spare switches one of them off.
   {
     const spare = stats.SpiritUnreserved;
-    const diff = sumStat(candidate, '# to spirit') - sumStat(equipped, '# to spirit');
+    // (A sceptre's own Spirit is a property of the weapon, not a Modifier line.)
+    const spiritOf = (item) => sumStat(item, '# to spirit') + (item && item.defences && Number(item.defences.spirit) > 0 ? Number(item.defences.spirit) : 0);
+    const diff = spiritOf(candidate) - spiritOf(equipped);
     if (Number.isFinite(spare) && diff < 0 && spare + diff < 0) {
       const text = `Your Spirit would be ${Math.round(-(spare + diff))} short of what your skills reserve: one of them would switch off.`;
       warnings.push(text);
-      gates.push({ kind: 'spirit', text });
+      gates.push({ kind: 'spirit', same: text, text });
     }
   }
   // What the piece itself needs, against what the character would have with it on.
@@ -327,9 +328,9 @@ function compareItems(candidate, equipped, weights, build = {}) {
     if (!Number.isFinite(required) || !Number.isFinite(have)) continue;
     const withIt = have + sumStat(candidate, key) - sumStat(equipped, key);
     if (required > withIt) {
-      const text = `It needs ${Math.round(required)} ${label}; you have ${Math.round(have)}.`;
+      const text = `It needs ${Math.round(required)} ${label}; with it on you would have ${Math.round(withIt)}.`;
       warnings.push(text);
-      gates.push({ kind: 'wear', text });
+      gates.push({ kind: 'wear', same: text, text });
     }
   }
   const needLevel = candidate.requirements && candidate.requirements.level;

@@ -4816,3 +4816,7 @@ details.more[open] > summary {
 .verdict-gated {
   color: var(--ember);
 }
+
+.listing-gain.is-gated {
+  color: var(--ember);
+}

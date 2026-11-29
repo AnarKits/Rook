@@ -4213,7 +4213,8 @@ test('0.31.0 survival: a copied item and a listing say how much bigger a hit wou
   const line = (cmp.survival || []).find((l) => l.kind === 'Fire');
   assert.ok(fire && line, 'the gloves change Fire Resistance, and the calculator says what that is worth');
   const expected = Math.round(((100 - fire.now) / (100 - fire.after) - 1) * 100);
-  assert.equal(line.text, `You would survive a Fire hit about ${expected}% bigger.`);
+  // ("at least" when the same piece also adds to the pool, "about" when it does not.)
+  assert.match(line.text, new RegExp(`^You would survive a Fire hit (about|at least) ${expected}% bigger\\.$`));
   assert.ok(Array.isArray(cmp.gates));
   // What keeps killing you: what one more point is worth just now, from the same sum.
   session.setKiller('fire');

@@ -66,7 +66,7 @@ function whatToDo(o) {
   // Better by the numbers, but it would switch something off: said first, with what.
   if (verdict === 'gated') {
     const gate = (o.comparison.gates || [])[0];
-    return { kind: 'gated', title: 'Do not wear it yet', why: `It scores higher than your ${slot}, but: ${gate ? gate.text : 'it would switch something off.'}`, what: 'Fix that first (the same thing on another piece), then it is an upgrade. Keep it in your stash until then.' };
+    return { kind: 'gated', title: 'Do not wear it yet', why: `It scores higher than your ${slot}, but: ${gate ? gate.text : 'you could not use it as things stand.'}`, what: 'Fix that first (the same thing from another piece), then it is an upgrade. Keep it in your stash until then.' };
   }
 
   if (verdict === 'upgrade') {

@@ -2057,7 +2057,7 @@ class Session {
         const why = lock.source === 'guide' ? 'the guide’s build runs on it' : lock.source === 'worn' ? 'it is a unique, and its own modifiers may be what your build runs on' : 'you asked Rook to keep it';
         const loses = lock.mods.length ? ` Swapping it out would lose: ${lock.mods.join('; ')}.` : '';
         comparison.warnings.unshift(`You keep ${lock.name} in this slot: ${why}.${loses}`);
-        if (comparison.verdict === 'upgrade') {
+        if (comparison.verdict === 'upgrade' || comparison.verdict === 'gated') {
           comparison.verdict = 'sidegrade';
         }
         comparison.kept = { name: lock.name, source: lock.source };
@@ -2112,7 +2112,7 @@ class Session {
           warning: comparison.warnings[0] || null,
         });
         if (comparison.verdict === 'gated') {
-          note = `Scores higher than your ${slotLabel}, but do not wear it yet: ${comparison.gates[0].text}`;
+          note = `Do not wear it yet. ${comparison.gates[0].text}`;
           tone = 'same';
         } else if (comparison.verdict === 'upgrade') {
           note = `${pct} better than your ${slotLabel}${forPrice}.`;
@@ -2162,10 +2162,18 @@ class Session {
    */
   _survival(headline, candidate, equipped) {
     if (!this.build || !Array.isArray(headline)) return [];
-    const names = { '#% to fire resistance': 'FireResist', '#% to cold resistance': 'ColdResist', '#% to lightning resistance': 'LightningResist', '#% to chaos resistance': 'ChaosResist', '# to maximum life': 'Life' };
+    // (Energy Shield and Strength are passed for their direction only: both move the pool a hit is taken from.)
+    const names = { '#% to fire resistance': 'FireResist', '#% to cold resistance': 'ColdResist', '#% to lightning resistance': 'LightningResist', '#% to chaos resistance': 'ChaosResist', '# to maximum life': 'Life', '# to maximum energy shield': 'EnergyShield', '@energyShield': 'EnergyShield', '# to strength': 'Strength' };
     const diffs = {};
-    for (const d of headline) if (names[d.key] && Number.isFinite(d.diff)) diffs[names[d.key]] = d.diff;
+    for (const d of headline) if (names[d.key] && Number.isFinite(d.diff)) diffs[names[d.key]] = (diffs[names[d.key]] || 0) + d.diff;
+    // Energy Shield that is the piece's own (an armour's) and Strength, which are not always among the headline lines.
+    const own = (item, key) => ((item && item.stats) || []).filter((st) => st.key === key).reduce((sum, st) => sum + (Number(st.value) || 0), 0);
+    const shieldOf = (item) => own(item, '# to maximum energy shield') + (item && item.defences && Number(item.defences.energyShield) > 0 ? Number(item.defences.energyShield) : 0);
+    if (!('EnergyShield' in diffs)) { const d = shieldOf(candidate) - shieldOf(equipped); if (d) diffs.EnergyShield = d; }
+    if (!('Strength' in diffs)) { const d = own(candidate, '# to strength') - own(equipped, '# to strength'); if (d) diffs.Strength = d; }
     if (!Object.keys(diffs).length) return [];
+    // A line that moves Resistances in a way the figures above do not carry ("to all Resistances"): nothing is sized.
+    const unsure = [candidate, equipped].some((item) => ((item && item.stats) || []).some((st) => /all resistances/.test(String(st.key || ''))));
     const maxChanged = [];
     for (const item of [candidate, equipped]) {
       for (const stat of (item && item.stats) || []) {
@@ -2175,7 +2183,7 @@ class Session {
         for (const el of one.length ? one : ['fire', 'cold', 'lightning', 'chaos']) maxChanged.push(`${el[0].toUpperCase()}${el.slice(1)}Resist`);
       }
     }
-    return survivalLines({ stats: this._buildStats(), diffs, maxChanged });
+    return survivalLines({ stats: this._buildStats(), diffs, maxChanged, unsure });
   }
 
   // ------------------------------------------------- what to do with a copied item
@@ -2284,18 +2292,21 @@ class Session {
     // Whether the fix really is counted for more just now: it is, when it is one of the needs with a gap.
     const key = { FireResist: '#% to fire resistance', ColdResist: '#% to cold resistance', LightningResist: '#% to lightning resistance', ChaosResist: '#% to chaos resistance', Life: '# to maximum life' }[kind.focus];
     const need = (this._needs() || []).find((n) => n.key === key && n.short > 0) || null;
-    const counted = Boolean(need) && !capped && !(isLife && kind.id !== 'physical');
+    const counted = Boolean(need) && !capped && !(isLife && kind.id !== 'physical') && !(kind.focus === 'ChaosResist' && Number(stats.Life) === 1);
     const vendor = this._vendorSearch();
     const name = kind.name || kind.label;
     const inVendor = Boolean(counted && vendor && Array.isArray(vendor.terms) && vendor.terms.some((t) => t && typeof t.label === 'string' && t.label.toLowerCase().includes(name.toLowerCase().replace(' resistance', ''))));
+    // Life of 1 is Chaos Inoculation: Chaos damage cannot be what is killing that character.
+    const immune = kind.focus === 'ChaosResist' && Number(stats.Life) === 1;
     let say;
-    if (capped) say = `Your ${name} is already at its maximum (${shown}%), so the fix is elsewhere: more Life, and stepping out of what hits you.`;
+    if (immune) say = 'Your Life is 1, which is Chaos Inoculation: Chaos damage cannot hurt you. Pick what else it might be.';
+    else if (capped) say = `Your ${name} is already at its maximum (${shown}%), so the fix is elsewhere: more Life, and stepping out of what hits you.`;
     else if (onShield && kind.shield) say = kind.shield;
     else if (!known) say = kind.unknown || kind.say.replace(/\s*\{have\}%?/g, '').replace(/\{takes\}/g, '');
     else say = kind.say.replace(/\{have\}/g, String(shown)).replace(/\{takes\}/g, String(100 - shown));
     if (counted && kind.extra && !onShield) say = `${say} ${kind.extra}`;
     // What one more point is worth just now (a sum): more, the nearer the maximum.
-    if (known && !isLife && !capped) {
+    if (known && !isLife && !capped && !immune) {
       const worth = Math.round(pointWorth(shown) * 1000) / 10;
       if (worth > 0) say = `${say} One more point lets you survive a ${kind.label} hit about ${worth}% bigger.`;
     }

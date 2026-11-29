@@ -941,9 +941,9 @@
     return h('div', { class: 'listing-detail' },
       listingActions(state, panel, slot, p),
       p.unique ? h('p', { class: 'box box-note' }, 'A unique: Rook scores only its ordinary stats, not the Modifiers only it has. Read those below before you decide.') : null,
-      (p.gates || []).length ? h('p', { class: 'box box-warn' }, h('strong', null, 'Not an upgrade yet: '), p.gates[0].text) : null,
-      // (A gate is also among the warnings: said once.)
-      (p.warnings || []).filter((w) => !(p.gates || []).some((g) => g.text.startsWith(w.replace(/\.$/, '')))).map((w) => h('p', { class: 'box box-warn' }, w)),
+      // Every gate is said (each is also among the warnings, which is then left out: said once).
+      (p.gates || []).map((g, i) => h('p', { class: 'box box-warn' }, i === 0 ? h('strong', null, 'Not an upgrade yet: ') : null, g.text)),
+      (p.warnings || []).filter((w) => !(p.gates || []).some((g) => g.same === w)).map((w) => h('p', { class: 'box box-warn' }, w)),
       (p.survival || []).length ? h('ul', { class: 'survival' }, p.survival.map((line) => h('li', { class: line.tone === 'gain' ? 'gain' : 'loss' }, line.text))) : null,
       (p.fits || []).map((f) => h('p', { class: 'box box-note' }, f.text)),
       (p.notes || []).map((n) => h('p', { class: 'box box-note' }, n)),
@@ -983,7 +983,7 @@
       // A unique that loses on ordinary stats is not called a loss: its worth is in what Rook cannot count.
       p.unique && !p.upgrade
         ? h('span', { class: 'listing-gain num is-unique', title: 'Rook counts only its ordinary stats' }, 'unique')
-        : h('span', { class: `listing-gain num ${p.gain > 0 ? 'gain' : 'loss'}`, title: verdict.title }, verdict.text),
+        : h('span', { class: `listing-gain num ${(p.gates || []).length ? 'is-gated' : p.gain > 0 ? 'gain' : 'loss'}`, title: verdict.title }, verdict.text),
       h('span', { class: 'listing-price num' }, p.priceText),
       changeLine(p.headline, 3, 'listing-changes'),
     );

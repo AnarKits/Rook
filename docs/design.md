@@ -15,7 +15,7 @@ which piece to change, what to look for and where to get it.
 ## Principles
 
 1. **Needs before weights.** What the character is short of comes before what scores well. A point past a cap is worth nothing.
-2. **Gates before scores.** Nothing is called an upgrade if it would switch something off: an attribute a gem or item needs, Spirit that is reserved, a Resistance that is under its maximum.
+2. **Gates before scores.** Nothing is called an upgrade if it would switch something off or could not be worn: an attribute a gem or item needs, Spirit that is reserved, a requirement of the piece itself. (A Resistance lost is not a gate: it is a trade, weighed by the needs and warned of. Tried as a gate in review of 0.31.0, it blocked gloves with far more Life over one point of Fire.)
 3. **A direction and a fact, never a flourish.** The one line of reason is a fact about the player's own character that they can verify. Explanations make people accept advice whether or not it is right, so a wrong reason is worse than none.
 4. **Say what was not counted.** Where Rook cannot read or rank something he says so. A size is given only when it is a sum (see the survival calculator); otherwise it is a direction, and called a judgement.
 5. **Rook picks the moment, and waits to be looked at.** He speaks at a death, a new act, a copied item. He never acts for the player.
@@ -33,7 +33,7 @@ lawfully use:
 | Rook's book | One generated set of game data: Modifiers, gems, uniques, passive tree names, campaign rewards | Path of Building's data (MIT). poe2db and the wiki are read by hand and linked, never copied (CC BY-NC-SA) | crafting.json and gems.json exist; tree names, uniques and rewards to add |
 | Gates | Requirements, Spirit, Resistances checked before any verdict | The item and the character | started in 0.31.0 |
 | Needs | Shortfalls by act, and what keeps killing the player | data/checklist.json, data/killers.json | built |
-| Survival calculator | How much bigger a hit of each kind the character takes after a change. A sum, not a judgement, and only where it is exact | Resistance arithmetic; Life hedged "at least" | started in 0.31.0 |
+| Survival calculator | How much bigger a hit of each kind the character takes after a change. A sum, not a judgement, and only where it is exact: "about" when only the Resistance moves, "at least" when the pool moves the same way, nothing when it moves against | Resistance arithmetic; Life hedged "at least" | started in 0.31.0 |
 | Baseline by skill type | Attacks from the weapon, spells from gem level, minions from minion levels and Spirit | data/gems.json tags | partly built (main-skill.js) |
 | Scaling signals | "This gem, node or unique makes this stat count as damage or defence" (the Mana-stacking case) | Generated from Path of Building's data | machinery before 1.0; contents after Path of Building's 1.0 release |
 | Price it | One trade search for a copied item, on a press | The trade site, no further than today's tolerated use | not built |

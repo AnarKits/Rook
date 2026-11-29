@@ -26,17 +26,18 @@ The first time, download the source from that page (Code, Download ZIP), unzip i
 
 The first two parts of Rook's new engine (the design is in `docs/design.md`).
 
-- **How much bigger a hit you would survive.** When an item changes a Resistance, Rook now says what that is worth as a sum of your own figures: "You would survive a Fire hit about 28% bigger." It is on the Compare tab and in a listing's detail. This one is arithmetic, not a judgement: at 41% Fire Resistance 59% of a hit gets through, at 54% it is 46%, and 59 divided by 46 is 1.28. Life is hedged ("at least 8% more Life"), because increases elsewhere on your character multiply what an item adds. Armour, Evasion and Energy Shield are given no size: Rook only knows their formulas second-hand, and a wrong size is worse than none.
+- **How much bigger a hit you would survive.** When an item changes a Resistance, Rook now says what that is worth as a sum of your own figures: "You would survive a Fire hit about 28% bigger." It is on the Compare tab and in a listing's detail. This one is arithmetic, not a judgement: at 41% Fire Resistance 59% of a hit gets through, at 54% it is 46%, and 59 divided by 46 is 1.28. When the same piece also adds Life it says "at least"; when it takes Life, Energy Shield or Strength away, Rook says nothing of the size, because the two pull against each other and that is not a sum he can do. Life itself is hedged ("at least 8% more Life"), because increases elsewhere on your character multiply what an item adds. Armour, Evasion and Energy Shield are given no size: Rook only knows their formulas second-hand, and a wrong size is worse than none.
 - **"What keeps killing you?" says what one more point is worth.** "One more point lets you survive a Fire hit about 1.7% bigger." It grows the nearer you are to the maximum, which is why the last points matter most.
 - **Gates: nothing is called an upgrade if it would switch something off.** A piece that scores higher but would
   - drop an attribute under what your gear and gems need,
-  - leave your Spirit short of what your skills reserve,
-  - take a Resistance under what this part of the campaign asks for, or
+  - leave your Spirit short of what your skills reserve, or
   - need more Strength, Dexterity or Intelligence than you would have with it on
 
-  now gets "Scores higher than your Gloves, but do not wear it yet", with the reason, and "Do not wear it yet" under "what to do with it". In a search such a listing is no longer offered as an upgrade: it is marked "Not yet" and listed after the ones you can wear.
+  now gets "Scores higher than your Gloves, but do not wear it yet", with the reason, and "Do not wear it yet" under "what to do with it". In a search such a listing is no longer offered as an upgrade: it is marked "Not yet" and listed after the ones you can wear. A Resistance lost is not treated this way: that is a trade, which Rook weighs and warns about as before.
 
 The research behind the design is in `docs/research/`.
+
+Also new: `try-hud.bat`. It fetches an experiment (Rook as an overlay you call up and put away with one key, with nothing on screen in between) into its own folder beside this one, and starts it. Your usual Rook and `update.bat` are not touched.
 
 ## What changed in 0.30.2
 

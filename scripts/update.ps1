@@ -2,9 +2,20 @@
 # what is here, and installs anything new it needs. Run by update.bat (a double-click); nothing runs by itself.
 # Your settings are not in this folder (they are in %APPDATA%\Rook), so they are untouched. A file in data\
 # you changed by hand is replaced by the new one.
+param(
+  # Which branch of Rook's repository to fetch (update.bat: main; try-hud.bat: an experiment).
+  [string]$Branch = 'main',
+  # Where to put it; empty means this folder. An experiment goes in a folder of its own, beside this one.
+  [string]$Target = ''
+)
 $ErrorActionPreference = 'Stop'
+if ($Branch -notmatch '^[A-Za-z0-9._-]+$') { Write-Host 'That is not a branch name.'; exit 1 }
 $here = Split-Path -Parent $PSScriptRoot
-$source = 'https://github.com/AnarKits/rook/archive/refs/heads/main.zip'
+if ($Target) {
+  if (-not (Test-Path $Target)) { New-Item -ItemType Directory -Path $Target | Out-Null }
+  $here = (Resolve-Path $Target).Path
+}
+$source = "https://github.com/AnarKits/rook/archive/refs/heads/$Branch.zip"
 $tmp = Join-Path $env:TEMP ('rook-update-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
