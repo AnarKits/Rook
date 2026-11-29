@@ -3602,28 +3602,42 @@ class Session {
     const item = this.lastItem;
     if (!item) throw userError('Copy an item first, then Rook can look for others like it.');
     const status = this.settings.tradeStatus;
-    if (item.rarity === 'Unique' && item.name) {
+    if (item.flags && item.flags.unidentified) throw userError('Identify it first: until then it has nothing to search by.');
+    if (item.rarity === 'Unique' && item.name && item.name !== item.baseType) {
       return this.trade.queryUrl(this.settings.league, buildUniqueBody({ name: item.name, baseType: item.baseType, status, price: null }));
     }
     const category = Object.keys(CLASS_BY_CATEGORY).find((c) => CLASS_BY_CATEGORY[c] === item.itemClass);
     if (!category) throw userError('Rook does not know how the trade site names this kind of item.');
+    // (The list of the site's stat names is fetched once and kept; that is the only thing Rook asks the site for here.)
     const index = await this._stats();
+    // What each of its own Modifiers comes to, by stat: two lines on one stat are one figure. Modifiers the site
+    // files apart from ordinary ones (fractured, desecrated, crafted) are left out: missed, not mis-searched.
+    const totals = new Map();
+    for (const stat of item.stats || []) {
+      const group = (item.mods || [])[stat.group] || {};
+      if (stat.kind !== 'explicit' || group.fractured || group.desecrated || group.crafted || group.mutated) continue;
+      if (!Number.isFinite(stat.value) || stat.value <= 0) continue;
+      totals.set(stat.key, (totals.get(stat.key) || 0) + stat.value);
+    }
     const filters = [];
     const seen = new Set();
-    for (const stat of item.stats || []) {
-      if (stat.kind !== 'explicit' || !Number.isFinite(stat.value) || stat.value <= 0) continue;
-      const hit = index.resolve(stat.key, { local: Boolean(item.local) });
+    for (const [key, own] of totals) {
+      const hit = index.resolve(key, { local: Boolean(item.local) });
       if (!hit || hit.inverted || !hit.ids.length || seen.has(hit.ids[0])) continue;
       seen.add(hit.ids[0]);
-      filters.push({ id: hit.ids[0], value: { min: Math.max(1, Math.floor(stat.value * 0.8)) }, disabled: false });
+      // The site's "total" stats count every line of the item, an implicit included: so does the floor asked for.
+      const whole = hit.pseudo ? (item.stats || []).filter((st) => st.key === key && Number.isFinite(st.value)).reduce((sum, st) => sum + st.value, 0) : own;
+      filters.push({ id: hit.ids[0], value: { min: Math.max(1, Math.floor(Math.max(own, whole) * 0.8)) }, disabled: false });
       if (filters.length >= 6) break; // the site takes a search of a modest size from anyone
     }
     if (!filters.length) throw userError('Nothing on it that the trade site can search by.');
     const body = {
       query: {
         status: { option: status || 'available' },
-        stats: [{ type: 'count', filters, value: { min: Math.max(1, filters.length - 1) }, disabled: false }],
-        filters: { type_filters: { filters: { category: { option: category } } } },
+        // All but one wanted, from three up: with one or two, all of them (either alone would bring back far lesser items).
+        stats: [{ type: 'count', filters, value: { min: filters.length >= 3 ? filters.length - 1 : filters.length }, disabled: false }],
+        // Its own kind and not Uniques, which are priced for other reasons.
+        filters: { type_filters: { filters: { category: { option: category }, rarity: { option: 'nonunique' } } } },
       },
       sort: { price: 'asc' },
     };
@@ -3643,7 +3657,13 @@ class Session {
     const cap = (text) => (text ? `${text[0].toUpperCase()}${text.slice(1)}` : '');
     const gear = { panel: 'gear', local: { tab: 'find', view: 'slot', checkFold: false } };
     if (!this.build) {
-      return { kind: 'start', text: 'Tell Rook about your character.', why: 'Five numbers from your character sheet, and he can say what to fix first.', button: 'Start', open: { panel: 'start' } };
+      // (Once the first-run guide has been finished or put away, the way in is the Gear checker's own.)
+      const open = this.settings.setupDone ? { panel: 'gear', local: { tab: 'find' } } : { panel: 'start' };
+      return { kind: 'start', text: 'Tell Rook about your character.', why: 'Five numbers from your character sheet, and he can say what to fix first.', button: 'Start', open };
+    }
+    // A craft under way is what the player is doing: the next thing is its next step.
+    if (this.coach.active && this.coach.advice && this.coach.advice.say) {
+      return { kind: 'craft', text: 'Carry on with your craft.', why: first(this.coach.advice.say), button: 'Show me', open: { panel: 'coach' } };
     }
     const killer = this._killerView().picked;
     if (killer && !killer.capped && killer.counted) {
@@ -3654,11 +3674,26 @@ class Session {
     if (next) {
       return { kind: 'checklist', text: `${cap(next.action || next.label)}.`, why: first(next.why || next.text), button: 'Show me', open: gear };
     }
+    // Something a search has found. "Better than you wear" is said only of a slot Rook has seen something in;
+    // for one he has not seen (typed numbers) nothing is claimed.
     const start = this._start();
     if (start && start.kind === 'found') {
-      return { kind: 'upgrade', text: `Look at what was found for your ${start.label}.`, why: 'A search turned up something better than you wear there.', button: 'Show me', open: { panel: 'gear', local: { tab: 'find', view: 'slot', slot: start.slot } } };
+      const worn = this._equipped(start.slot);
+      if (worn || !this.build.typed) {
+        return { kind: 'upgrade', text: `Look at what was found for your ${start.label}.`, why: worn ? 'A search turned up something better than you wear there.' : 'A search turned up something to wear there.', button: 'Show me', open: { panel: 'gear', local: { tab: 'find', view: 'slot', slot: start.slot } } };
+      }
     }
-    return { kind: 'none', text: 'Nothing needs fixing just now.', why: `Show Rook a drop and he will say what to do with it.`, button: null, open: null };
+    // Lines Rook cannot judge are not "fine". From typed numbers they are the gear he has not been shown: he asks to see it.
+    const unknown = list ? list.lines.filter((line) => line.pass !== true && line.pass !== false) : [];
+    if (unknown.length && this.build.typed) {
+      const line = unknown.find((u) => u.slot && SLOT_BY_KEY[u.slot]) || unknown[0];
+      const what = line.slot && SLOT_BY_KEY[line.slot] ? SLOT_BY_KEY[line.slot].label : 'gear';
+      return { kind: 'show', text: `Show Rook your ${what}.`, why: 'He cannot judge it until he has seen it: copy it in game, then choose “I’m wearing this”.', button: 'Show me', open: { panel: 'gear', local: { tab: 'compare' } } };
+    }
+    // What was said to keep killing the player has no fix Rook can count (it is at its maximum, or cannot hurt): his own words on it, not "nothing".
+    if (killer) return { kind: 'killer', text: 'Nothing on your checklist needs fixing.', why: first(killer.say), button: null, open: null };
+    if (unknown.length) return { kind: 'none', text: 'Nothing is failing that Rook can judge.', why: `${unknown.length} of your checklist’s lines he cannot judge yet.`, button: 'Show me', open: gear };
+    return { kind: 'none', text: 'Nothing needs fixing just now.', why: 'Show Rook a drop and he will say what to do with it.', button: null, open: null };
   }
 
   // ---------------------------------------------------------------- listings
