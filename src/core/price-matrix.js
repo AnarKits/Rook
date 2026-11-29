@@ -103,7 +103,10 @@ function rankListings(listings, equipped, weights, rates, build) {
   for (const listing of listings) {
     const cmp = compareItems(listing.item, equipped, weights, build);
     const cost = priceInBase(listing.price, rates);
-    const upgrade = cmp.delta > 0;
+    // A listing that would switch something off (an attribute, Spirit, a Resistance under what is wanted) is
+    // not an upgrade, whatever its score: it is kept in the list, marked, after the ones that can be worn.
+    const gates = cmp.gates || [];
+    const upgrade = cmp.delta > 0 && !gates.length;
     deals.push({
       id: listing.id,
       listing,
@@ -116,6 +119,7 @@ function rankListings(listings, equipped, weights, rates, build) {
       value: cost === null || !upgrade ? null : round(cmp.delta / Math.max(cost, 1), 2),
       priceText: formatPrice(listing.price),
       warnings: cmp.warnings,
+      gates,
       notes: cmp.notes,
       headline: cmp.headline,
       upgrade,

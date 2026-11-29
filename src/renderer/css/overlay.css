@@ -4801,3 +4801,18 @@ details.more[open] > summary {
 .what-price {
   border-left-color: var(--mark, var(--teal));
 }
+
+/* ---- 0.31.0: the survival calculator's lines, and a verdict held back by a gate */
+
+.survival {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+
+.verdict-gated {
+  color: var(--ember);
+}

@@ -28,6 +28,7 @@ const { inGameResists, penaltyFor, nextStep } = require('./resists');
 const { outdatedBy, outdatedText } = require('./game-version');
 const { planFor, baseForSlot, prepare: prepareCrafting, findBase, readMods } = require('./craft-plan');
 const { whatToDo } = require('./keep-sell');
+const { survivalLines, pointWorth } = require('./survival');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -1491,6 +1492,9 @@ class Session {
           frontier: d.frontier,
           priceText: d.priceText,
           warnings: d.warnings,
+          // What it would switch off (so it is not offered as an upgrade), and what it does to survival.
+          gates: d.gates || [],
+          survival: this._survival(d.headline, d.listing.item, this._equipped(slot)),
           notes: d.notes || [],
           headline: d.headline,
           seller: d.listing.seller,
@@ -2060,6 +2064,8 @@ class Session {
       }
       // Where each Resistance would stand with this item on, against the maximum.
       const stats = this._buildStats();
+      // How much bigger a hit of each kind would be survived with it on: a sum, where it is one.
+      comparison.survival = this._survival(comparison.headline, item, pick.equipped);
       comparison.totals = ELEMENTS.concat([{ key: '#% to chaos resistance', stat: 'ChaosResist', label: 'Chaos' }]).map((el) => {
         const d = (comparison.headline || []).find((x) => x.key === el.key);
         const now = Number(stats[el.stat]);
@@ -2099,12 +2105,16 @@ class Session {
         actions = this.brain.handle({
           type: 'item',
           verdict: later ? 'later' : comparison.verdict,
+          gate: comparison.gates && comparison.gates[0] ? comparison.gates[0].text : null,
           gainText: pct,
           slotLabel,
           needsLevel: later ? needsLevel : null,
           warning: comparison.warnings[0] || null,
         });
-        if (comparison.verdict === 'upgrade') {
+        if (comparison.verdict === 'gated') {
+          note = `Scores higher than your ${slotLabel}, but do not wear it yet: ${comparison.gates[0].text}`;
+          tone = 'same';
+        } else if (comparison.verdict === 'upgrade') {
           note = `${pct} better than your ${slotLabel}${forPrice}.`;
           tone = 'up';
         } else if (comparison.verdict === 'downgrade') {
@@ -2141,6 +2151,31 @@ class Session {
       cursor: cursor || null,
     });
     return true;
+  }
+
+  // ------------------------------------------------- the survival calculator
+
+  /**
+   * What a swap does to survival, in sentences that are sums (src/core/survival.js): from the same changes
+   * the comparison shows, against the character's own totals. Nothing for a Resistance whose maximum either
+   * piece changes (Rook does not do that sum).
+   */
+  _survival(headline, candidate, equipped) {
+    if (!this.build || !Array.isArray(headline)) return [];
+    const names = { '#% to fire resistance': 'FireResist', '#% to cold resistance': 'ColdResist', '#% to lightning resistance': 'LightningResist', '#% to chaos resistance': 'ChaosResist', '# to maximum life': 'Life' };
+    const diffs = {};
+    for (const d of headline) if (names[d.key] && Number.isFinite(d.diff)) diffs[names[d.key]] = d.diff;
+    if (!Object.keys(diffs).length) return [];
+    const maxChanged = [];
+    for (const item of [candidate, equipped]) {
+      for (const stat of (item && item.stats) || []) {
+        const key = String(stat.key || '');
+        if (!/maximum/.test(key) || !/resistance/.test(key)) continue;
+        const one = ['fire', 'cold', 'lightning', 'chaos'].filter((el) => key.includes(el));
+        for (const el of one.length ? one : ['fire', 'cold', 'lightning', 'chaos']) maxChanged.push(`${el[0].toUpperCase()}${el.slice(1)}Resist`);
+      }
+    }
+    return survivalLines({ stats: this._buildStats(), diffs, maxChanged });
   }
 
   // ------------------------------------------------- what to do with a copied item
@@ -2259,6 +2294,11 @@ class Session {
     else if (!known) say = kind.unknown || kind.say.replace(/\s*\{have\}%?/g, '').replace(/\{takes\}/g, '');
     else say = kind.say.replace(/\{have\}/g, String(shown)).replace(/\{takes\}/g, String(100 - shown));
     if (counted && kind.extra && !onShield) say = `${say} ${kind.extra}`;
+    // What one more point is worth just now (a sum): more, the nearer the maximum.
+    if (known && !isLife && !capped) {
+      const worth = Math.round(pointWorth(shown) * 1000) / 10;
+      if (worth > 0) say = `${say} One more point lets you survive a ${kind.label} hit about ${worth}% bigger.`;
+    }
     return {
       kinds,
       picked: { id: kind.id, label: kind.label, name, say, capped: Boolean(capped), counted, inVendor, at: this.killer.at },

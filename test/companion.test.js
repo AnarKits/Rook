@@ -4201,3 +4201,22 @@ test('0.30.0 keep or sell: a copied item gets a verdict on what to do with it, i
   session.clearEquipped('gloves');
   assert.equal(session.getState().lastComparison, null);
 });
+
+test('0.31.0 survival: a copied item and a listing say how much bigger a hit would be survived, as a sum of the character\'s own figures', () => {
+  const { session } = makeSession();
+  session.start();
+  session.importSample();
+  const before = session.getState().build.stats.FireResist;
+  session.onClipboardText(fx.GLOVES_UPGRADE_PLAIN);
+  const cmp = session.getState().lastComparison;
+  const fire = (cmp.totals || []).find((t) => /Fire/.test(t.label));
+  const line = (cmp.survival || []).find((l) => l.kind === 'Fire');
+  assert.ok(fire && line, 'the gloves change Fire Resistance, and the calculator says what that is worth');
+  const expected = Math.round(((100 - fire.now) / (100 - fire.after) - 1) * 100);
+  assert.equal(line.text, `You would survive a Fire hit about ${expected}% bigger.`);
+  assert.ok(Array.isArray(cmp.gates));
+  // What keeps killing you: what one more point is worth just now, from the same sum.
+  session.setKiller('fire');
+  const worth = Math.round((1 / (100 - before)) * 1000) / 10;
+  assert.match(session.getState().killer.picked.say, new RegExp(`One more point lets you survive a Fire hit about ${String(worth).replace('.', '\\.')}% bigger\\.`));
+});

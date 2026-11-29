@@ -51,7 +51,7 @@ function riddance(item) {
  * @param {string} [o.slotLabel]
  * @param {number|null} [o.level] the character's level
  * @param {object} [o.config] contents of data/keep-sell.json
- * @returns {null|{kind: 'wear'|'later'|'price'|'leave'|'unknown', title: string, why: string, what: string}}
+ * @returns {null|{kind: 'wear'|'later'|'gated'|'price'|'leave'|'unknown', title: string, why: string, what: string}}
  */
 function whatToDo(o) {
   const item = o && o.item;
@@ -62,6 +62,12 @@ function whatToDo(o) {
   const verdict = o.comparison ? o.comparison.verdict : null;
   const needs = Number(item.requirements && item.requirements.level);
   const level = Number(o.level);
+
+  // Better by the numbers, but it would switch something off: said first, with what.
+  if (verdict === 'gated') {
+    const gate = (o.comparison.gates || [])[0];
+    return { kind: 'gated', title: 'Do not wear it yet', why: `It scores higher than your ${slot}, but: ${gate ? gate.text : 'it would switch something off.'}`, what: 'Fix that first (the same thing on another piece), then it is an upgrade. Keep it in your stash until then.' };
+  }
 
   if (verdict === 'upgrade') {
     if (Number.isFinite(needs) && Number.isFinite(level) && needs > level) {

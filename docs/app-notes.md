@@ -1,4 +1,4 @@
-# Rook app — v0.30.2 (2026-11-29)
+# Rook app — v0.31.0 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -22,6 +22,14 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.31.0 (29 Nov 2026): the engine begins: gates and the survival calculator
+
+Ryan accepted the design in `docs/design.md` (goal, seven principles, the engine's parts) after the research in `docs/research/engine-design-research-2026-11-29.md`.
+
+- `src/core/survival.js`: `hitChange(before, after)` is (100 - before) / (100 - after) - 1 with the 75% maximum; `pointWorth(res)`; `survivalLines({stats, diffs, maxChanged})` gives sentences for Fire, Cold, Lightning and Chaos where a Resistance changes, and a hedged Life line from 3%. Nothing for an element whose maximum either piece changes. Session: `_survival(headline, candidate, equipped)` puts them on `lastComparison.survival` and on each listing point; the killer sentence gains what one more point is worth.
+- Gates in `compareItems` (`gates: [{kind: resist|attribute|spirit|wear, text}]`): a Resistance taken under the act's target (from `build.needs`), an attribute under `Req…`, Spirit short of `SpiritUnreserved`, the piece's own attribute requirement unmet. With a gate an upgrade's verdict is `gated`. `rankListings`: a gated listing is not `upgrade`. keep-sell: kind `gated`. Crow line `gated`. Page: the verdict line, "Not yet" on a listing row, the gate first in a listing's detail.
+- 307 tests.
 
 ## 0.30.2 (29 Nov 2026): the notes put right
 

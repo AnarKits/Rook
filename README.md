@@ -22,6 +22,22 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.31.0
+
+The first two parts of Rook's new engine (the design is in `docs/design.md`).
+
+- **How much bigger a hit you would survive.** When an item changes a Resistance, Rook now says what that is worth as a sum of your own figures: "You would survive a Fire hit about 28% bigger." It is on the Compare tab and in a listing's detail. This one is arithmetic, not a judgement: at 41% Fire Resistance 59% of a hit gets through, at 54% it is 46%, and 59 divided by 46 is 1.28. Life is hedged ("at least 8% more Life"), because increases elsewhere on your character multiply what an item adds. Armour, Evasion and Energy Shield are given no size: Rook only knows their formulas second-hand, and a wrong size is worse than none.
+- **"What keeps killing you?" says what one more point is worth.** "One more point lets you survive a Fire hit about 1.7% bigger." It grows the nearer you are to the maximum, which is why the last points matter most.
+- **Gates: nothing is called an upgrade if it would switch something off.** A piece that scores higher but would
+  - drop an attribute under what your gear and gems need,
+  - leave your Spirit short of what your skills reserve,
+  - take a Resistance under what this part of the campaign asks for, or
+  - need more Strength, Dexterity or Intelligence than you would have with it on
+
+  now gets "Scores higher than your Gloves, but do not wear it yet", with the reason, and "Do not wear it yet" under "what to do with it". In a search such a listing is no longer offered as an upgrade: it is marked "Not yet" and listed after the ones you can wear.
+
+The research behind the design is in `docs/research/`.
+
 ## What changed in 0.30.2
 
 No change to Rook himself: the notes are put right. **Every version up to this one has been run on the owner's PC, on Windows over the live game** (confirmed 29 November 2026). Each version's notes below said, truthfully on the day they were written, that it had not yet been run there; those lines now say that it since has.

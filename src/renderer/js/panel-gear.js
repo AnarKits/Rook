@@ -87,6 +87,8 @@
   function gainSay(state, p) {
     const number = gainText(p);
     const meaning = 'How much more this piece is worth to your build than the one you wear in the slot, by your stat weights.';
+    // It scores higher but would switch something off: said so, in every preset, with what on hover.
+    if ((p.gates || []).length) return { text: 'Not yet', title: p.gates[0].text };
     if (shows(state, 'scores')) return { text: number, title: meaning };
     const pct = p.gainPct;
     const text = pct === null || pct === undefined ? (p.gain > 0 ? 'Fills the slot' : 'Not better')
@@ -939,7 +941,10 @@
     return h('div', { class: 'listing-detail' },
       listingActions(state, panel, slot, p),
       p.unique ? h('p', { class: 'box box-note' }, 'A unique: Rook scores only its ordinary stats, not the Modifiers only it has. Read those below before you decide.') : null,
-      (p.warnings || []).map((w) => h('p', { class: 'box box-warn' }, w)),
+      (p.gates || []).length ? h('p', { class: 'box box-warn' }, h('strong', null, 'Not an upgrade yet: '), p.gates[0].text) : null,
+      // (A gate is also among the warnings: said once.)
+      (p.warnings || []).filter((w) => !(p.gates || []).some((g) => g.text.startsWith(w.replace(/\.$/, '')))).map((w) => h('p', { class: 'box box-warn' }, w)),
+      (p.survival || []).length ? h('ul', { class: 'survival' }, p.survival.map((line) => h('li', { class: line.tone === 'gain' ? 'gain' : 'loss' }, line.text))) : null,
       (p.fits || []).map((f) => h('p', { class: 'box box-note' }, f.text)),
       (p.notes || []).map((n) => h('p', { class: 'box box-note' }, n)),
       diffs.length
@@ -1586,6 +1591,9 @@
     const amount = cmp.deltaPct !== null ? `${Math.abs(cmp.deltaPct)}%` : `${num(Math.abs(cmp.delta))} points`;
     const numbers = shows(state, 'scores');
     const size = cmp.deltaPct === null ? '' : Math.abs(cmp.deltaPct) >= 25 ? 'clear ' : Math.abs(cmp.deltaPct) < 10 ? 'small ' : '';
+    if (cmp.verdict === 'gated') {
+      return h('p', { class: 'verdict verdict-gated' }, `Scores higher than your ${slotLabel}, but do not wear it yet.`);
+    }
     const text = cmp.verdict === 'upgrade'
       ? (numbers ? `An upgrade: ${amount} better for your build than your ${slotLabel}.` : `${size ? `A ${size}` : 'An '}upgrade on your ${slotLabel}.`)
       : cmp.verdict === 'downgrade'
@@ -1625,6 +1633,9 @@
       wearing,
       cmp ? (cmp.warnings || []).map((w) => h('p', { class: 'box box-warn' }, w)) : null,
       cmp ? (cmp.notes || []).map((n) => h('p', { class: 'box box-note' }, n)) : null,
+      cmp && cmp.survival && cmp.survival.length
+        ? h('ul', { class: 'survival' }, cmp.survival.map((line) => h('li', { class: line.tone === 'gain' ? 'gain' : 'loss' }, line.text)))
+        : null,
       cmp && cmp.totals && cmp.totals.length
         ? h('ul', { class: 'totals' }, cmp.totals.map((t) =>
             h('li', { class: t.after > t.now ? 'gain' : t.after < t.now ? 'loss' : 'muted' }, `${t.label}: ${t.now}% now, ${t.after}% with this on (maximum ${t.cap}%)`)))

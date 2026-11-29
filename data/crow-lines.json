@@ -9,6 +9,9 @@
       "Put it on: {gain} over what's on your {slot}.",
       "Shiny and not junk: {gain} up on your {slot}."
     ],
+    "gated": [
+      "Better numbers than your {slot}, but don't put it on: it would switch something off."
+    ],
     "later": [
       "A good one, {gain} over your {slot}: keep it for level {level}."
     ],
@@ -113,6 +116,9 @@
     "upgrade": [
       "This is an upgrade for your {slot}: {gain} better.",
       "Nice find: {gain} better than your current {slot}."
+    ],
+    "gated": [
+      "It scores higher than your {slot}, but wearing it would switch something off: look before you swap."
     ],
     "later": [
       "That beats your {slot} by {gain}: keep it until you reach level {level}."
