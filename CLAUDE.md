@@ -28,6 +28,10 @@ Version 0.30.2 (29 Nov 2026). Built in claude.ai over many sessions, in Claude C
 - `installer/` — electron-builder config and the NSIS script.
 - `docs/` — the project notes (see below).
 
+## The design (read `docs/design.md` before building anything)
+
+Ryan accepted a design goal, seven principles and an engine plan on 29 Nov 2026: **whenever the player looks, Rook names the single thing most worth fixing on the character they actually have, one way to get it without trading, and one reason they can check on their own screen.** Rook is a diagnostician, not a calculator: gates before scores, needs before weights, a size only when it is a sum. `docs/design.md` holds the engine's parts and the order of work; `docs/research/engine-design-research-2026-11-29.md` holds the evidence, including which sources Rook may ship (Path of Building's MIT data only) and which he may only read by hand and link (poe2db, the wiki, guide sites).
+
 ## Ryan's standing rules (do not break these)
 
 - **Never** read the game's memory, or change game or Path of Building files. Rook reads: the game's `Client.txt` log, what the player copies (Ctrl+C / Ctrl+Alt+C), the build file Path of Building saves, and nothing else. (Reading the screen on a key press is within GGG's rules, but Ryan shelved it on 28 Nov 2026: keep cost and size down until it is plainly necessary. Do not build it unasked.)
