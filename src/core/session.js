@@ -29,6 +29,7 @@ const { outdatedBy, outdatedText } = require('./game-version');
 const { planFor, baseForSlot, prepare: prepareCrafting, findBase, readMods } = require('./craft-plan');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
+const { findSignals, applySignals } = require('./signals');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -1017,9 +1018,12 @@ class Session {
     const equipped = this._equippedMap();
     const pseudoBuild = { equipped: Object.fromEntries(Object.entries(equipped).filter(([, v]) => v)), stats: this._buildStats(), mainSkill: this._mainSkill() };
     const suggestion = suggestWeights(this.data.presets, pseudoBuild, { ...(style ? { style } : {}), capAware: this.settings.capResists !== false, short: this._shortResists(), focus: this.killer && this._killerKind(this.killer.kind) ? this._killerKind(this.killer.kind).focus : null });
-    this.weights = suggestion.weights;
+    // How the build scales when it is not the obvious way (a gem, passive or item that makes one stat count
+    // as another): applied on top of the suggestion, and said, as a judgement.
+    const scaled = this._signals(suggestion.weights);
+    this.weights = scaled.weights;
     this.style = suggestion.style;
-    this.weightNotes = suggestion.notes;
+    this.weightNotes = [...suggestion.notes, ...scaled.signals.map((sig) => `${sig.say} A judgement: Rook cannot size it.`)];
     this.weightsFromGuide = false;
     this._fillWeightDefaults();
     // A group stays linked only while its stats share one weight. The
@@ -1339,6 +1343,8 @@ class Session {
             warnings: this.build.warnings,
             importedAt: this.build.importedAt || null,
             typed: this.build.typed || null, // typed in from the character sheet: when
+            // How the build scales, where it is not the obvious way: one sentence each, naming what does it.
+            signals: (() => { const found = this._signals(this.weights); return { list: found.signals, unread: found.unread }; })(),
             source: this.buildSource,
             health: this._health(),
           }
@@ -2151,6 +2157,47 @@ class Session {
       cursor: cursor || null,
     });
     return true;
+  }
+
+  // ------------------------------------------------- scaling signals
+
+  /** What the build has that a signal rule could match: its passives (by the book), its gems, its worn items' lines. */
+  _signalSources() {
+    if (!this.build) return { sources: [], unread: null };
+    const sources = [];
+    let unread = null;
+    // (Gems first: where a gem and a passive do the same thing, the gem is the one the player knows by name.)
+    for (const name of Array.isArray(this.build.gems) ? this.build.gems : []) sources.push({ kind: 'gem', name });
+    const book = this.data.book;
+    const tree = this.build.tree;
+    if (tree && Array.isArray(tree.nodes) && tree.nodes.length) {
+      // The numbers mean something only for the tree they were saved for.
+      if (book && book.nodes && tree.version && book.treeVersion === tree.version) {
+        for (const id of tree.nodes) {
+          const node = book.nodes[id];
+          if (node && Array.isArray(node.stats)) for (const text of node.stats) sources.push({ kind: 'passive', name: node.name, text });
+        }
+      } else if (book && book.treeVersion) {
+        unread = `Your passives were not read: the build is saved for another version of the passive tree (${tree.version ? tree.version.replace('_', '.') : 'not named'}) than Rook knows (${String(book.treeVersion).replace('_', '.')}).`;
+      }
+    }
+    for (const slot of GEAR_SLOTS) {
+      const item = this._equipped(slot.key);
+      for (const stat of (item && item.stats) || []) if (typeof stat.text === 'string') sources.push({ kind: 'item', name: item.name || item.baseType || slot.label, text: stat.text });
+    }
+    return { sources, unread };
+  }
+
+  /**
+   * The signals found on the build, and the weights with them applied.
+   * @returns {{weights: Record<string, number>, signals: Array<{id: string, say: string}>, unread: string|null}}
+   */
+  _signals(weights) {
+    const rules = this.data.signals && Array.isArray(this.data.signals.rules) ? this.data.signals.rules : [];
+    const { sources, unread } = this._signalSources();
+    if (!rules.length || !sources.length) return { weights: { ...(weights || {}) }, signals: [], unread };
+    const applied = applySignals(weights || {}, findSignals(sources, rules), rules);
+    return { weights: applied.weights, signals: applied.signals.map((sig) => ({ id: sig.id, say: sig.say })), unread };
   }
 
   // ------------------------------------------------- the survival calculator

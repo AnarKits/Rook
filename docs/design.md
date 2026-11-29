@@ -30,12 +30,12 @@ lawfully use:
 
 | Part | What it is | Source | State |
 |---|---|---|---|
-| Rook's book | One generated set of game data: Modifiers, gems, uniques, passive tree names, campaign rewards | Path of Building's data (MIT). poe2db and the wiki are read by hand and linked, never copied (CC BY-NC-SA) | crafting.json and gems.json exist; tree names, uniques and rewards to add |
+| Rook's book | One generated set of game data: Modifiers, gems, uniques, passive tree names, campaign rewards | Path of Building's data (MIT). poe2db and the wiki are read by hand and linked, never copied (CC BY-NC-SA) | crafting.json, gems.json and book.json (passives) exist; permanent rewards to add |
 | Gates | Requirements, Spirit, Resistances checked before any verdict | The item and the character | started in 0.31.0 |
 | Needs | Shortfalls by act, and what keeps killing the player | data/checklist.json, data/killers.json | built |
 | Survival calculator | How much bigger a hit of each kind the character takes after a change. A sum, not a judgement, and only where it is exact: "about" when only the Resistance moves, "at least" when the pool moves the same way, nothing when it moves against | Resistance arithmetic; Life hedged "at least" | started in 0.31.0 |
 | Baseline by skill type | Attacks from the weapon, spells from gem level, minions from minion levels and Spirit | data/gems.json tags | partly built (main-skill.js) |
-| Scaling signals | "This gem, node or unique makes this stat count as damage or defence" (the Mana-stacking case) | Generated from Path of Building's data | machinery before 1.0; contents after Path of Building's 1.0 release |
+| Scaling signals | "This gem, node or unique makes this stat count as damage or defence" (the Mana-stacking case) | Rules in data/signals.json, matched on wording from Path of Building's data (data/book.json) | built in 0.32.0 against tree 0.5; regenerate and re-check after Path of Building's 1.0 release |
 | Price it | One trade search for a copied item, on a press | The trade site, no further than today's tolerated use | not built |
 | Daily prices | Rook's own published price file | poe.ninja economy data or GGG's currency-exchange feed, fetched on Rook's side | approved, not built |
 

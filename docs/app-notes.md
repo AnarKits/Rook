@@ -1,4 +1,4 @@
-# Rook app — v0.31.0 (2026-11-29)
+# Rook app — v0.32.0 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -22,6 +22,15 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.32.0 (29 Nov 2026): scaling signals and Rook's book
+
+- `scripts/import-pob-book.js` makes `data/book.json` from Path of Building's `src/TreeData/<version>/tree.json`: keystones, notables and ascendancy nodes by node number, with name and stat lines (tree 0_5: 33, 984 and 404; 208 KB). Run on the checkout at commit 601768b (10 Nov 2026).
+- `src/core/pob-import.js` now returns `tree: {version, nodes}` (the active Spec) and `gems` (every enabled gem in every enabled group of the active skill set).
+- `data/signals.json`: rules with `match` (regex on a passive's or an item line's wording), `gems` (names), and what they do: `raise`, `attribute`, `zero`, `fold`, `say`. `src/core/signals.js`: `findSignals(sources, rules)`, `applySignals(weights, hits, rules)` (zero wins over raise; folds last). Session: `_signalSources()` (gems, then passives by the book when the tree versions match, then worn items' lines), `_signals(weights)`, applied in `_resetWeights` on top of the suggestion, said in `weightNotes` and on `state.build.signals {list, unread}`; the page shows them under the Build line. Hand-set weights are the player's and are not touched.
+- `test/signals.test.js` holds the acceptance test (Archmage, Eldritch Battery, Mind Over Matter, Arcane Intensity) and checks that every rule still matches something in the book: when the book is regenerated for 1.0 and a rule matches nothing, that test says which.
+- The weights in the rules are judgements (a point of Life is 1), not sums.
+- 312 tests.
 
 ## 0.31.0 (29 Nov 2026): the engine begins: gates and the survival calculator
 

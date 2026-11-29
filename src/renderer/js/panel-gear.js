@@ -398,6 +398,11 @@
         forcedBuild ? null : h('button', { class: `btn btn-small${b ? ' btn-quiet' : ' btn-primary'}`, type: 'button', 'aria-expanded': String(Boolean(l.open.build)), onclick: toggle('build') }, l.open.build ? 'Done' : b ? 'Build' : 'Add a build'),
         h('button', { class: 'btn btn-quiet btn-small', type: 'button', 'aria-expanded': String(Boolean(l.open.trade)), onclick: toggle('trade') }, l.open.trade ? 'Done' : 'Trade site'),
       ),
+      // How the build scales, where that is not the obvious way: said once, here, naming what does it.
+      b && b.signals && b.signals.list.length
+        ? h('ul', { class: 'signals-said' }, b.signals.list.map((sig) => h('li', null, sig.say)))
+        : null,
+      l.open.build && b && b.signals && b.signals.unread ? h('p', { class: 'muted small' }, b.signals.unread) : null,
       l.open.build && b ? h('p', { class: 'muted small' }, buildText) : null,
       source && source.problem
         ? h('div', { class: 'box box-warn' },
