@@ -1,4 +1,4 @@
-# Rook app — v0.31.0 (2026-11-29)
+# Rook app — v0.32.0 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -26,6 +26,15 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 ## EXPERIMENT 0.31.0-hud.1 (branch experiment-hud, 29 Nov 2026): Rook only on screen when called
 
 Ryan: the overlay should work like Overwolf's, one key combination to open it and the same to hide it, with what was open kept. `settings.presence` is `call` (default on this branch) or `always`. The page puts `hud-mode` on the root from the setting, `hud-open` when the overlay is up (`UI.setHud`, set by `UI.summon` and by any `UI.openPanel`), and `hud-peek` while a line of Rook's is showing (crow.js `_show` / `_removeLine`). CSS hides the crow, card, window and notices when `hud-mode` and neither of the other two. The overlay's window is never hidden. `UI.summon` in this mode opens the last window (or the Gear checker) without the card, and on the second press closes everything. Not merged to `main`; fetched by `try-hud.bat`. Bump the `-hud.N` version with every push.
+## 0.32.0 (29 Nov 2026): scaling signals and Rook's book
+
+- `scripts/import-pob-book.js` makes `data/book.json` from Path of Building's `src/TreeData/<version>/tree.json`: keystones, notables and ascendancy nodes by node number, with name and stat lines (tree 0_5: 33, 984 and 404; 208 KB). Run on the checkout at commit 601768b (10 Nov 2026).
+- `src/core/pob-import.js` now returns `tree: {version, nodes}` (the active Spec) and `gems` (every enabled gem in every enabled group of the active skill set).
+- `data/signals.json`: rules with `match` (regex on a passive's or an item line's wording), `gems` (names), and what they do: `raise`, `attribute`, `zero`, `fold`, `say`. `src/core/signals.js`: `findSignals(sources, rules)`, `applySignals(weights, hits, rules)` (zero wins over raise; folds last). Session: `_signalSources()` (gems, then passives by the book when the tree versions match, then worn items' lines), `_signals(weights)`, applied in `_resetWeights` on top of the suggestion, said in `weightNotes` and on `state.build.signals {list, unread}`; the page shows them under the Build line. Hand-set weights are the player's and are not touched.
+- `test/signals.test.js` holds the acceptance test (Archmage, Eldritch Battery, Mind Over Matter, Arcane Intensity) and checks that every rule still matches something in the book: when the book is regenerated for 1.0 and a rule matches nothing, that test says which.
+- The weights in the rules are judgements (a point of Life is 1), not sums.
+- After review: rules are anchored to the whole line; `styles` binds a rule to attack, spell or minion builds (Archmage and "Spell Damage per…" are for spells; the style is the one the weights were suggested for, and an unknown style means the rule is passed over); `cancels` voids other rules (no Mana); `fold` sets a stat to exactly the other's weight; Mana-before-Life is three rules by how much is taken; `state.build.signals.applied` says whether the weights in use carry the signals (hand-set and guide weights do not), and the page says so; with Chaos Inoculation (the `no-life` signal, or Life of 1) the check-up passes Chaos and the killer says Chaos cannot hurt; `readTree` leaves out passives listed under `WeaponSet1/2`, `readGems` skips groups marked `removed`. Known misses, accepted: Rathpith Globe, Pillar of the Caged God, Facebreaker, Beidat's nodes, Ghostwrithe, jewels and granted passives.
+- 312 tests.
 
 ## 0.31.0 (29 Nov 2026): the engine begins: gates and the survival calculator
 

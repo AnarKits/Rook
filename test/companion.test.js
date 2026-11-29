@@ -446,7 +446,7 @@ function makeSession(extra = {}) {
   let saved = extra.saved || {};
   const clock = { t: 1_700_000_000_000 };
   const session = new Session({
-    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), keepSell: require('../data/keep-sell.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
+    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), keepSell: require('../data/keep-sell.json'), book: require('../data/book.json'), signals: require('../data/signals.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
     store: { load: () => saved, save: (s) => { saved = JSON.parse(JSON.stringify(s)); } },
     emit: (e) => events.push(e),
     now: () => clock.t,
@@ -4220,4 +4220,61 @@ test('0.31.0 survival: a copied item and a listing say how much bigger a hit wou
   session.setKiller('fire');
   const worth = Math.round((1 / (100 - before)) * 1000) / 10;
   assert.match(session.getState().killer.picked.say, new RegExp(`One more point lets you survive a Fire hit about ${String(worth).replace('.', '\\.')}% bigger\\.`));
+});
+
+test('0.32.0 signals: a Mana-stacking build is recognised from its file, weighed for it, and told why', () => {
+  const xml = fx.POB_XML.replace('</PathOfBuilding2>', `  <Tree activeSpec="1"><Spec treeVersion="0_5" nodes="45918,57513,19044"/></Tree>
+  <Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Archmage" enabled="true"/></Skill></SkillSet></Skills>
+</PathOfBuilding2>`);
+  const plain = makeSession();
+  plain.session.start();
+  plain.session.importBuild(encodePobCode(fx.POB_XML));
+  const before = plain.session.getState();
+  assert.deepEqual(before.build.signals.list, [], 'an ordinary build has nothing unusual said about it');
+
+  const { session } = makeSession();
+  session.start();
+  session.importBuild(encodePobCode(xml));
+  // The test character holds a bow: Archmage and Spell Damage do nothing for attacks, and Rook does not say they do.
+  let state = session.getState();
+  assert.ok(!state.build.signals.list.some((sig) => sig.id === 'mana-damage'), 'not for a build of attacks');
+  assert.ok(state.build.signals.list.some((sig) => sig.id === 'mana-takes-hits'), 'Mind Over Matter holds whatever the build fights with');
+  // Told it is a build of spells (as a wand or staff in hand would tell him), the Mana rule holds.
+  session.resetWeights('spell');
+  state = session.getState();
+  assert.equal(state.build.signals.applied, true);
+  const says = state.build.signals.list.map((sig) => sig.say).join(' | ');
+  assert.match(says, /Maximum Mana counts as damage for you \(Archmage and Arcane Intensity\)/);
+  assert.match(says, /Mana takes hits before your Life \(Mind Over Matter\)/);
+  assert.match(says, /Energy Shield becomes Mana \(Eldritch Battery\)/);
+  const w = session.weights;
+  assert.ok(w['# to maximum mana'] >= w['# to maximum life'], 'Mana is weighed at least as Life is');
+  assert.equal(w['# to maximum energy shield'], w['# to maximum mana']);
+  assert.ok(w['# to maximum mana'] > plain.session.weights['# to maximum mana']);
+  // A weight set by hand is the player's: the signals are still said, and the page is told they are not in the weights.
+  session.setWeight('# to maximum mana', 0.1);
+  assert.equal(session.getState().build.signals.applied, false);
+  session.resetWeights('spell');
+  assert.ok(session.weightNotes.some((n) => /Maximum Mana counts as damage.*A judgement/.test(n)), 'the reason is among the notes on the weights, and called a judgement');
+  // A build saved for another version of the tree: its passives are not read, and Rook says so (the gem still counts).
+  const other = makeSession();
+  other.session.start();
+  other.session.importBuild(encodePobCode(xml.replace('treeVersion="0_5"', 'treeVersion="1_0"')));
+  other.session.resetWeights('spell');
+  const o = other.session.getState().build.signals;
+  assert.match(o.unread, /saved for another version of the passive tree \(1\.0\)/);
+  assert.deepEqual(o.list.map((sig) => sig.id), ['mana-damage']);
+
+  // Chaos Inoculation: nothing asks for Life or Chaos Resistance, and Chaos is not offered as what is killing you.
+  const ci = makeSession();
+  ci.session.start();
+  ci.session.importBuild(encodePobCode(fx.POB_XML.replace('</PathOfBuilding2>', '<Tree activeSpec="1"><Spec treeVersion="0_5" nodes="56349"/></Tree></PathOfBuilding2>')));
+  const c = ci.session.getState();
+  assert.ok(c.build.signals.list.some((sig) => sig.id === 'no-life'));
+  const chaos = c.checklist.checkup.lines.find((line) => line.id === 'chaos');
+  assert.equal(chaos.pass, true);
+  assert.match(chaos.text, /immune/);
+  ci.session.setKiller('chaos');
+  assert.match(ci.session.getState().killer.picked.say, /Chaos Inoculation: Chaos damage cannot hurt you/);
+  assert.equal(ci.session.getState().killer.picked.counted, false);
 });

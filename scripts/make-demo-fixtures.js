@@ -28,6 +28,8 @@ const data = {
   glossary: require('../data/glossary.json'),
   killers: require('../data/killers.json'),
   keepSell: require('../data/keep-sell.json'),
+  book: require('../data/book.json'),
+  signals: require('../data/signals.json'),
   checklist: require('../data/checklist.json'),
   vendorSearch: require('../data/vendor-search.json'),
   orbPrices: require('../data/orb-prices.json'),

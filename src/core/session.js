@@ -29,6 +29,7 @@ const { outdatedBy, outdatedText } = require('./game-version');
 const { planFor, baseForSlot, prepare: prepareCrafting, findBase, readMods } = require('./craft-plan');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
+const { findSignals, applySignals } = require('./signals');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -946,7 +947,7 @@ class Session {
     const cap = this._killerCap();
     let focus = null;
     if (kind && targets) {
-      if (kind.focus === 'ChaosResist') targets = { ...targets, chaos: cap };
+      if (kind.focus === 'ChaosResist') { if (!(Number(this._buildStats().Life) === 1)) targets = { ...targets, chaos: cap }; }
       else if (kind.focus === 'Life') { if (kind.id === 'physical' && Number.isFinite(Number(targets.life))) targets = { ...targets, life: Math.round(Number(targets.life) * this._killerLifeBoost()) }; }
       else if (kind.focus === 'ChaosResist') { /* set above */ }
       else focus = { stat: kind.focus, target: cap };
@@ -1021,9 +1022,12 @@ class Session {
     const equipped = this._equippedMap();
     const pseudoBuild = { equipped: Object.fromEntries(Object.entries(equipped).filter(([, v]) => v)), stats: this._buildStats(), mainSkill: this._mainSkill() };
     const suggestion = suggestWeights(this.data.presets, pseudoBuild, { ...(style ? { style } : {}), capAware: this.settings.capResists !== false, short: this._shortResists(), focus: this.killer && this._killerKind(this.killer.kind) ? this._killerKind(this.killer.kind).focus : null });
-    this.weights = suggestion.weights;
+    // How the build scales when it is not the obvious way (a gem, passive or item that makes one stat count
+    // as another): applied on top of the suggestion, and said, as a judgement.
+    const scaled = this._signals(suggestion.weights, suggestion.style);
+    this.weights = scaled.weights;
     this.style = suggestion.style;
-    this.weightNotes = suggestion.notes;
+    this.weightNotes = [...suggestion.notes, ...scaled.signals.map((sig) => `${sig.say} A judgement: Rook cannot size it.`)];
     this.weightsFromGuide = false;
     this._fillWeightDefaults();
     // A group stays linked only while its stats share one weight. The
@@ -1343,6 +1347,9 @@ class Session {
             warnings: this.build.warnings,
             importedAt: this.build.importedAt || null,
             typed: this.build.typed || null, // typed in from the character sheet: when
+            // How the build scales, where it is not the obvious way: one sentence each, naming what does it.
+            // `applied`: whether the weights in use already carry them (hand-set weights and a guide's are left as they are, and the page says so).
+            signals: (() => { const found = this._signals(this.weights); return { list: found.signals, unread: found.unread, applied: Object.keys(found.weights).every((key) => found.weights[key] === this.weights[key]) }; })(),
             source: this.buildSource,
             health: this._health(),
           }
@@ -1973,6 +1980,8 @@ class Session {
         slots: GEAR_SLOTS.map((s) => ({ key: s.key, label: s.label })),
         startSlot: start && start.slot ? start.slot : null,
         elementalShifted: (() => { const p = this._penalty(); return Boolean(p && (p.unknown || p.pob !== p.game)); })(),
+        // Chaos Inoculation: Life is 1 and Chaos damage does nothing, so neither is asked for.
+        noLife: this._hasSignal('no-life') || Number(this._buildStats().Life) === 1,
       });
     }
     return result;
@@ -2158,6 +2167,53 @@ class Session {
     return true;
   }
 
+  // ------------------------------------------------- scaling signals
+
+  /** What the build has that a signal rule could match: its passives (by the book), its gems, its worn items' lines. */
+  _signalSources() {
+    if (!this.build) return { sources: [], unread: null };
+    const sources = [];
+    let unread = null;
+    // (Gems first: where a gem and a passive do the same thing, the gem is the one the player knows by name.)
+    for (const name of Array.isArray(this.build.gems) ? this.build.gems : []) sources.push({ kind: 'gem', name });
+    const book = this.data.book;
+    const tree = this.build.tree;
+    if (tree && Array.isArray(tree.nodes) && tree.nodes.length) {
+      // The numbers mean something only for the tree they were saved for.
+      if (book && book.nodes && tree.version && book.treeVersion === tree.version) {
+        for (const id of tree.nodes) {
+          const node = book.nodes[id];
+          if (node && Array.isArray(node.stats)) for (const text of node.stats) sources.push({ kind: 'passive', name: node.name, text });
+        }
+      } else if (book && book.treeVersion) {
+        unread = `Your passives were not read: the build is saved for another version of the passive tree (${tree.version ? tree.version.replace('_', '.') : 'not named'}) than Rook knows (${String(book.treeVersion).replace('_', '.')}).`;
+      }
+    }
+    for (const slot of GEAR_SLOTS) {
+      const item = this._equipped(slot.key);
+      for (const stat of (item && item.stats) || []) if (typeof stat.text === 'string') sources.push({ kind: 'item', name: item.name || item.baseType || slot.label, text: stat.text });
+    }
+    return { sources, unread };
+  }
+
+  /**
+   * The signals found on the build, and the weights with them applied.
+   * @returns {{weights: Record<string, number>, signals: Array<{id: string, say: string}>, unread: string|null}}
+   */
+  _signals(weights, style) {
+    const rules = this.data.signals && Array.isArray(this.data.signals.rules) ? this.data.signals.rules : [];
+    const { sources, unread } = this._signalSources();
+    if (!rules.length || !sources.length) return { weights: { ...(weights || {}) }, signals: [], unread };
+    // A rule for spells (Archmage, "Spell Damage per…") holds only for a build of spells: the style is the one the weights were suggested for.
+    const applied = applySignals(weights || {}, findSignals(sources, rules, { style: style === undefined ? this.style : style }), rules);
+    return { weights: applied.weights, signals: applied.signals.map((sig) => ({ id: sig.id, say: sig.say })), unread };
+  }
+
+  /** Whether a signal holds for the build (Chaos Inoculation's "no-life", say): other parts of Rook read it too. */
+  _hasSignal(id) {
+    return this._signals(this.weights).signals.some((sig) => sig.id === id);
+  }
+
   // ------------------------------------------------- the survival calculator
 
   /**
@@ -2294,17 +2350,18 @@ class Session {
     const capped = known && !isLife && whole >= this._killerCap();
     // A build that lives on Energy Shield: "more Life" is not the answer, and Rook does not count Life as its need.
     const onShield = isLife && Number(stats.EnergyShield) > Number(stats.Life);
+    // Chaos Inoculation: Chaos damage cannot be what is killing that character.
+    const noLife = Number(stats.Life) === 1 || this._hasSignal('no-life');
+    const immune = kind.focus === 'ChaosResist' && noLife;
     // Whether the fix really is counted for more just now: it is, when it is one of the needs with a gap.
     const key = { FireResist: '#% to fire resistance', ColdResist: '#% to cold resistance', LightningResist: '#% to lightning resistance', ChaosResist: '#% to chaos resistance', Life: '# to maximum life' }[kind.focus];
     const need = (this._needs() || []).find((n) => n.key === key && n.short > 0) || null;
-    const counted = Boolean(need) && !capped && !(isLife && kind.id !== 'physical') && !(kind.focus === 'ChaosResist' && Number(stats.Life) === 1);
+    const counted = Boolean(need) && !capped && !(isLife && kind.id !== 'physical') && !immune;
     const vendor = this._vendorSearch();
     const name = kind.name || kind.label;
     const inVendor = Boolean(counted && vendor && Array.isArray(vendor.terms) && vendor.terms.some((t) => t && typeof t.label === 'string' && t.label.toLowerCase().includes(name.toLowerCase().replace(' resistance', ''))));
-    // Life of 1 is Chaos Inoculation: Chaos damage cannot be what is killing that character.
-    const immune = kind.focus === 'ChaosResist' && Number(stats.Life) === 1;
     let say;
-    if (immune) say = 'Your Life is 1, which is Chaos Inoculation: Chaos damage cannot hurt you. Pick what else it might be.';
+    if (immune) say = 'You have Chaos Inoculation: Chaos damage cannot hurt you. Pick what else it might be.';
     else if (capped) say = `Your ${name} is already at its maximum (${shown}%), so the fix is elsewhere: more Life, and stepping out of what hits you.`;
     else if (onShield && kind.shield) say = kind.shield;
     else if (!known) say = kind.unknown || kind.say.replace(/\s*\{have\}%?/g, '').replace(/\{takes\}/g, '');

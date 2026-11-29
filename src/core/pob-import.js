@@ -302,6 +302,9 @@ function parsePobXml(xml) {
     stats,
     config,
     mainSkill: readMainSkill(root, buildNode),
+    // For telling how the build scales (src/core/signals.js): the passives taken, and every gem in use.
+    tree: readTree(root),
+    gems: readGems(root),
     itemSet: activeSet ? { id: activeSet.attrs.id || null, title: activeSet.attrs.title || null } : null,
     equipped,
     other,
@@ -330,6 +333,47 @@ function readMainSkill(root, buildNode) {
   const which = toNumber(group.attrs.mainActiveSkill);
   const gem = (Number.isInteger(which) && which >= 1 && active[which - 1]) || active[0];
   return { name: String(gem.attrs.nameSpec).trim().slice(0, 80), gemId: gem.attrs.gemId ? String(gem.attrs.gemId).slice(0, 120) : null };
+}
+
+/**
+ * The passive tree in use: its game version and the numbers of the passives taken. Path of Building keeps
+ * several trees in one file; the one chosen there is the one read. Null when the file has none.
+ * @returns {{version: string|null, nodes: string[]}|null}
+ */
+function readTree(root) {
+  const treeNode = child(root, 'Tree');
+  if (!treeNode) return null;
+  const specs = children(treeNode, 'Spec');
+  if (!specs.length) return null;
+  const active = toNumber(treeNode.attrs.activeSpec);
+  const spec = (Number.isInteger(active) && active >= 1 && specs[active - 1]) || specs[0];
+  // Passives given to one weapon set only are on for half the time at most: left out (missed, not guessed).
+  const perSet = new Set();
+  for (const part of spec.children || []) {
+    if (part && /^WeaponSet\d$/.test(part.name || '')) for (const n of String((part.attrs && part.attrs.nodes) || '').split(',')) perSet.add(n.trim());
+  }
+  const nodes = String(spec.attrs.nodes || '').split(',').map((n) => n.trim()).filter((n) => /^\d{1,9}$/.test(n) && !perSet.has(n)).slice(0, 2000);
+  const version = typeof spec.attrs.treeVersion === 'string' && /^[0-9_]{1,12}$/.test(spec.attrs.treeVersion) ? spec.attrs.treeVersion : null;
+  return { version, nodes };
+}
+
+/** Every gem that is switched on, in every skill group that is, by name: supports and persistent buffs included. */
+function readGems(root) {
+  const skillsNode = child(root, 'Skills');
+  if (!skillsNode) return [];
+  const sets = children(skillsNode, 'SkillSet');
+  const set = sets.find((s) => skillsNode.attrs.activeSkillSet && s.attrs.id === skillsNode.attrs.activeSkillSet) || sets[0] || skillsNode;
+  const names = [];
+  for (const group of children(set, 'Skill')) {
+    // (A group marked removed is one Path of Building keeps for an item no longer worn.)
+    if (group.attrs.enabled === 'false' || group.attrs.removed === 'true') continue;
+    for (const gem of children(group, 'Gem')) {
+      if (gem.attrs.enabled === 'false' || !gem.attrs.nameSpec) continue;
+      const name = String(gem.attrs.nameSpec).trim().slice(0, 80);
+      if (name && !names.includes(name)) names.push(name);
+    }
+  }
+  return names.slice(0, 200);
 }
 
 function importBuild(codeOrXml) {

@@ -22,7 +22,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.31.0-hud.1)
+## THIS IS AN EXPERIMENT (0.32.0-hud.2)
 
 This copy of Rook tries one idea: **Rook is only on screen when you call him.** It is fetched by `try-hud.bat` into its own folder and is not the Rook that `update.bat` gives you.
 
@@ -32,6 +32,26 @@ This copy of Rook tries one idea: **Rook is only on screen when you call him.** 
 - It shares your settings and character with your usual Rook. Run one of the two at a time.
 
 What to look at first: after putting him away and calling him back a few times with the game running, **can you still click his buttons?** An old note says hiding the whole overlay once left it unclickable; this experiment hides only what is drawn, never the window, to avoid that.
+## What changed in 0.32.0
+
+**Rook recognises how your build scales when it is not the obvious way.** This is the third part of his engine, and the Mana-stacking build is what it was built against.
+
+- From a Path of Building file Rook now reads your passives and every gem you use, not only your gear and totals. Your passives are numbers in the file; a new data file, "Rook's book", turns them into names and wording.
+- He looks for wording that makes one stat count as another, on your passives, your gems and the items you wear. Eight rules to begin with:
+  - Mana as damage (the Archmage gem; "Spell Damage per 100 maximum Mana"), for a build of spells only: Archmage does nothing for a bow
+  - Mana that takes hits before Life: all of each hit (Mind Over Matter), Elemental damage only, or a small share, each said and weighed for what it is
+  - Life and Chaos Resistance that do nothing (Chaos Inoculation). Rook then stops asking for either, and no longer offers Chaos as what might be killing you
+  - no Mana at all (Blood Magic), which makes the Mana rules void
+  - an attribute as damage ("Spell Damage per 10 Strength"), for the kind of build the wording names
+  - Energy Shield that becomes Mana (Eldritch Battery): worth exactly what Mana is to you
+- When one is found he weighs gear accordingly in every search and comparison, and says so in one line under the Build line, naming what does it: "Maximum Mana counts as damage for you (Archmage and Arcane Intensity)."
+- It is a direction, not a size. Rook cannot say whether 40 Mana beats 12% Spell Damage, only that Mana now counts, and the note on the weights calls it a judgement. For exact figures there is Path of Building itself.
+- If you have set stat weights by hand, or follow a guide's, Rook says what he found and that he has left your weights as they are.
+- Passives you have given to one weapon set only are left out, since they are on half the time at most.
+- A build saved for another version of the passive tree than Rook's book is for is not guessed at: "Your passives were not read", and the gems still count.
+- The rules are in `data/signals.json` and can be edited. They were checked against today's game data and will be regenerated after 1.0, when the passive tree is rebuilt.
+
+Typed-in characters get signals only from the items they have shown Rook, for now.
 
 ## What changed in 0.31.0
 
@@ -836,7 +856,7 @@ Rook stands on other people's work. The rule: keep to each one's terms and state
 | Grinding Gear Games: the trade site | Searches it, reads listings, and sends the Travel to Hideout request, through your signed-in session, one request for each press | The developer page says working out and using website addresses beyond the documented ones is against the Terms of Use. New applications for official access are not being processed | **Outside the written terms.** Other overlays do the same and no action against them is on record, but that is tolerance, not permission. The alternative that stays inside the terms is to open a filled-in search on the site in your own browser, which Rook can already do ("Open this search on the trade site"). Decided 21 November 2026: Rook keeps searching inside the app, as established overlays do, and stays under the site's request limits: he reads the limits the site sends with every answer, keeps one request under them, waits out any "retry after", and remembers a refused kind of search so he does not ask it twice. The key-press rule above is about game inputs and clipboard reads; the developer page sets no such rule for requests to the site |
 | poe.ninja | Nothing | Only its economy data is open to tools, through a tool's own server, not from each player's computer. Build pages are for its own use | Within it. Orb prices ship with Rook and are set by hand until there is a server of Rook's own |
 | pobb.in | Fetches one build when you hand over a link and press the button | Use `/<id>/raw`; send the tool's name and a contact | Within it, once a contact is set. Until then nothing is fetched |
-| Path of Building | Reads the build file it saves, and codes it copies. Changes nothing. Ships a copy of its Modifier, base and Essence data as `data/crafting.json` (made by `scripts/import-pob-crafting.js`) and of its skill gem names and tags as `data/gems.json` (made by `scripts/import-pob-gems.js`) | MIT licence. The game data in it is Grinding Gear Games', mined from the game's own files, as every build planner and crafting tool does | Within it. Credited here; nothing is fetched |
+| Path of Building | Reads the build file it saves, and codes it copies. Changes nothing. Ships a copy of its Modifier, base and Essence data as `data/crafting.json` (made by `scripts/import-pob-crafting.js`), of its skill gem names and tags as `data/gems.json` (made by `scripts/import-pob-gems.js`), and of the names and wording of the passive tree's keystones, notables and ascendancy nodes as `data/book.json` (made by `scripts/import-pob-book.js`) | MIT licence. The game data in it is Grinding Gear Games', mined from the game's own files, as every build planner and crafting tool does | Within it. Credited here; nothing is fetched |
 | Alegreya and Alegreya SC (Huerta Tipografica) | The typeface of Rook's titles and item names in the stone and bronze style; ships in `src/renderer/fonts/` | SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`) | Within it. Credited here; nothing is fetched |
 | poe2db | Opens its pages in your browser. Reads nothing from them | No terms found | Within it |
 | Craft of Exile | Opens it in your browser from the Crafting coach ("Open Craft of Exile"). Uses nothing of its data | States no terms for reuse of its data | Within it. Its odds, collected from players' crafts, would need its author's permission |

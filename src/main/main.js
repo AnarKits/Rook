@@ -1384,6 +1384,8 @@ function boot() {
       glossary: readData('glossary.json'),
       killers: readData('killers.json'),
       keepSell: readData('keep-sell.json'),
+      book: readData('book.json'),
+      signals: readData('signals.json'),
       checklist: readData('checklist.json'),
       vendorSearch: readData('vendor-search.json'),
       ...readOrbPrices(),

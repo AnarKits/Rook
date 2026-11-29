@@ -4830,4 +4830,15 @@ details.more[open] > summary {
 .hud-mode:not(.hud-open) .panel,
 .hud-mode:not(.hud-open) #notices {
   display: none !important;
+/* ---- 0.32.0: how the build scales, said once under the Build line */
+
+.signals-said {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+  font-size: var(--step--1);
+  color: var(--bone);
+  border-left: 2px solid var(--mark, var(--teal));
 }
