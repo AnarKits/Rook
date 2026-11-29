@@ -593,6 +593,7 @@
     },
     'auth.check': () => state.trade.auth.signedIn,
     'trade.browse': cannot,
+    'item.price': cannot,
     // The preview has no trade site, clipboard or Path of Building to talk to; say so where the button is.
     'listing.travel': () => { throw new Error('In the app, this asks the trade site to take you to the seller’s hideout. The preview has no game to travel in.'); },
     'listing.show': () => { throw new Error('In the app, this opens the listing on the official trade site. The preview has no trade site to open.'); },

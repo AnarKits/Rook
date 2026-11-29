@@ -4842,3 +4842,38 @@ details.more[open] > summary {
   color: var(--bone);
   border-left: 2px solid var(--mark, var(--teal));
 }
+
+/* ---- 0.33.0: the one next thing, first on Rook's card */
+
+.card-now {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 6px;
+  padding: 8px 10px 9px;
+  background: var(--ink-raised);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ember);
+  border-radius: 6px;
+}
+
+.card-now p {
+  margin: 0;
+}
+
+.card-now-text {
+  font: 400 var(--step-0) / 1.3 var(--sans);
+  color: var(--bone);
+}
+
+.card-now-why {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.card-now .btn {
+  justify-self: start;
+}
+
+.card-now-none {
+  border-left-color: var(--line-strong, var(--line));
+}

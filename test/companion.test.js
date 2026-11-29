@@ -4278,3 +4278,86 @@ test('0.32.0 signals: a Mana-stacking build is recognised from its file, weighed
   assert.match(ci.session.getState().killer.picked.say, /Chaos Inoculation: Chaos damage cannot hurt you/);
   assert.equal(ci.session.getState().killer.picked.counted, false);
 });
+
+test('0.33.0 price it: a link the trade site runs itself, for items like the one copied, with no request of Rook\'s', async () => {
+  const site = fakeTradeSite();
+  const { session } = makeSession({ fetch: site.fetch });
+  session.start();
+  session.importBuild(encodePobCode(fx.POB_XML));
+  await assert.rejects(() => session.itemSearchUrl(), /Copy an item/);
+
+  // A Unique is looked up by its name.
+  session.onClipboardText(fx.UNIQUE_BELT);
+  let query = unpackQuery((await session.itemSearchUrl()).split('/').pop());
+  assert.equal(query.name, session.lastItem.name);
+  assert.equal(query.type, session.lastItem.baseType);
+
+  // A Rare: its type, and its own Modifiers at four fifths of their rolls, all but one of them wanted.
+  session.onClipboardText(fx.RING_ADVANCED);
+  const url = await session.itemSearchUrl();
+  assert.match(url, /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Standard\/[A-Za-z0-9_-]+=*$/);
+  query = unpackQuery(url.split('/').pop());
+  assert.equal(query.filters.type_filters.filters.category.option, 'accessory.ring');
+  const group = query.stats[0];
+  assert.equal(group.type, 'count');
+  assert.ok(group.filters.length >= 2, 'its Modifiers are asked for');
+  assert.equal(group.value.min, group.filters.length >= 3 ? group.filters.length - 1 : group.filters.length, 'from three up one of them may be missing: items like it, not only its twin');
+  assert.equal(query.filters.type_filters.filters.rarity.option, 'nonunique');
+  for (const f of group.filters) assert.ok(f.value && f.value.min >= 1, 'each with a floor');
+  const life = session.lastItem.stats.find((s) => s.key === '# to maximum life');
+  if (life) assert.ok(group.filters.some((f) => f.value.min === Math.floor(life.value * 0.8)), 'four fifths of the roll');
+  assert.equal(site.searches().length, 0, 'the link is the search: Rook sends none of his own');
+  // An item not yet identified has nothing to search by, and is not looked up as a Unique of its base\'s name.
+  session.lastItem = { ...session.lastItem, rarity: 'Unique', name: session.lastItem.baseType, flags: { unidentified: true } };
+  await assert.rejects(() => session.itemSearchUrl(), /Identify it first/);
+});
+
+test('0.33.0 what now: Rook always has one next thing, and it follows what has happened', () => {
+  const { session } = makeSession();
+  session.start();
+  let now = session.getState().whatNow;
+  assert.equal(now.kind, 'start');
+  assert.match(now.text, /Tell Rook about your character/);
+  assert.equal(now.open.panel, 'start');
+
+  session.importSample();
+  now = session.getState().whatNow;
+  assert.equal(now.kind, 'checklist');
+  const next = session.getState().checklist.next;
+  assert.ok(now.text.toLowerCase().includes(String(next.action || next.label).toLowerCase()), 'the checklist\'s next step, in a few words');
+  assert.ok(now.why && now.why.length < 140);
+  assert.equal(now.open.panel, 'gear');
+
+  // Told what keeps killing them, that comes first.
+  session.setKiller('fire');
+  now = session.getState().whatNow;
+  assert.equal(now.kind, 'killer');
+  assert.match(now.text, /Fire Resistance/);
+  session.setKiller(null);
+
+  // One sentence each, never a paragraph.
+  for (const field of ['text', 'why']) assert.ok(!/\n/.test(now[field] || ''));
+
+  // From typed numbers, with nothing failing: Rook has not seen the gear, so he asks to, and does not say all is well.
+  const typed = makeSession();
+  typed.session.start();
+  typed.session.typeBuild({ level: 22, life: 5000, fire: 75, cold: 75, lightning: 75, style: 'attack' });
+  now = typed.session.getState().whatNow;
+  assert.equal(now.kind, 'show');
+  assert.match(now.text, /^Show Rook your /);
+  assert.doesNotMatch(`${now.text} ${now.why}`, /Nothing needs fixing|better than you wear/);
+  // What they say kills them is at its maximum: Rook's own words on that, not "nothing needs fixing" beside it.
+  typed.session.setKiller('fire');
+  now = typed.session.getState().whatNow;
+  assert.doesNotMatch(now.text, /Nothing needs fixing just now/);
+  // A craft under way is the next thing.
+  const crafting = makeSession();
+  crafting.session.start();
+  crafting.session.importSample();
+  crafting.session.coach.active = true;
+  crafting.session.coach.advice = { say: 'Use an Orb of Augmentation. It adds a second Modifier.' };
+  now = crafting.session.getState().whatNow;
+  assert.equal(now.kind, 'craft');
+  assert.equal(now.why, 'Use an Orb of Augmentation.');
+  assert.equal(now.open.panel, 'coach');
+});

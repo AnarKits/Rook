@@ -1163,6 +1163,8 @@ const commands = {
     return true;
   },
   'trade.browse': async (slot) => openTradePage(await session.browseUrl(String(slot))),
+  // "Price it": the trade site, in the player's browser or Rook's window, with a search for items like the one copied.
+  'item.price': async () => openTradePage(await session.itemSearchUrl()),
   // One listing, on the official trade site, where the site's own buttons are.
   // One press, one request: the same one the trade site's Travel to Hideout button sends.
   'listing.travel': async (p) => {

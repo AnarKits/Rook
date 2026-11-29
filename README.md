@@ -22,7 +22,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.32.0-hud.2)
+## THIS IS AN EXPERIMENT (0.33.0-hud.3)
 
 This copy of Rook tries one idea: **Rook is only on screen when you call him.** It is fetched by `try-hud.bat` into its own folder and is not the Rook that `update.bat` gives you.
 
@@ -32,6 +32,11 @@ This copy of Rook tries one idea: **Rook is only on screen when you call him.** 
 - It shares your settings and character with your usual Rook. Run one of the two at a time.
 
 What to look at first: after putting him away and calling him back a few times with the game running, **can you still click his buttons?** An old note says hiding the whole overlay once left it unclickable; this experiment hides only what is drawn, never the window, to avoid that.
+## What changed in 0.33.0
+
+- **Rook always has one answer to "what now?"** His card opens with it: "Next: Fill your empty Off Hand. Anything worn there is a gain, and cheap at a low level." with a button that takes you there. It follows what has happened: with no character yet it is "Tell Rook about your character"; a craft under way comes first; then the fix for what you have said keeps killing you; otherwise the checklist's next step; then an upgrade a search already found; and with nothing to fix, how to put him to use. From typed numbers, with nothing failing, he asks to be shown the gear he has not seen, and does not say all is well. He does not claim an upgrade over a piece he has never seen.
+- **"Price it on the trade site."** When Rook's verdict on a copied item is "Might sell: price it first" (or it is a Unique), a button opens the trade site with a search for items like it: a Unique by its name, anything else by its type and its own Modifiers at four fifths of their rolls, with one of them allowed to be missing when there are three or more, and Uniques left out. The site runs the search in your browser; Rook sends no search of his own for it (the first time, he fetches the site's list of stat names, as his other searches do), and shows no price. What they are listed for is a guide, not a promise.
+
 ## What changed in 0.32.0
 
 **Rook recognises how your build scales when it is not the obvious way.** This is the third part of his engine, and the Mana-stacking build is what it was built against.

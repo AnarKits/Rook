@@ -1,4 +1,4 @@
-# Rook app — v0.32.0 (2026-11-29)
+# Rook app — v0.33.0 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -26,6 +26,13 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 ## EXPERIMENT 0.31.0-hud.1 (branch experiment-hud, 29 Nov 2026): Rook only on screen when called
 
 Ryan: the overlay should work like Overwolf's, one key combination to open it and the same to hide it, with what was open kept. `settings.presence` is `call` (default on this branch) or `always`. The page puts `hud-mode` on the root from the setting, `hud-open` when the overlay is up (`UI.setHud`, set by `UI.summon` and by any `UI.openPanel`), and `hud-peek` while a line of Rook's is showing (crow.js `_show` / `_removeLine`). CSS hides the crow, card, window and notices when `hud-mode` and neither of the other two. The overlay's window is never hidden. `UI.summon` in this mode opens the last window (or the Gear checker) without the card, and on the second press closes everything. Not merged to `main`; fetched by `try-hud.bat`. Bump the `-hud.N` version with every push.
+## 0.33.0 (29 Nov 2026): the one next thing, and Price it
+
+- `Session._whatNow()` gives `state.whatNow {kind, text, why, button, open}`: `start` (no build), `killer` (a kind picked, counted and not at its maximum), `checklist` (the checklist's next, else the check-up's), `upgrade` (a search has found one), `none`. One sentence each. Rook's card shows it first (`.card-now`) with a button that opens the place.
+- `Session.itemSearchUrl()`: for the item last copied, a trade-site link with the search packed into it (`trade.queryUrl`), no search request made by Rook. A Unique by name and base; otherwise category from the item class, up to six explicit Modifiers resolved through the stat index with `min` at 0.8 of the roll, group type `count` with all but one wanted. Command `item.price` opens it as `trade.browse` does. On the Compare tab the button shows with the `price` verdict.
+- After review: `whatNow` gains `craft` (a craft under way) and `show` (typed numbers, nothing failing, gear not seen); "better than you wear" is said only of a slot with something seen in it; "Nothing needs fixing" is not said over lines Rook cannot judge, nor beside a killer he has words on; with the guide put away "Start" opens the Gear checker. Price it: an unidentified item is refused; two lines on one stat are one figure; a site "total" stat is floored on the item's whole total, implicit included; fractured, desecrated and crafted Modifiers are left out; with one or two Modifiers all are wanted; Uniques are filtered out of a Rare's search; the error beside the button belongs to the copy it happened on. Known and left: the link carries the query, not the sort (the site's own order applies, as for `trade.browse`).
+- 314 tests.
+
 ## 0.32.0 (29 Nov 2026): scaling signals and Rook's book
 
 - `scripts/import-pob-book.js` makes `data/book.json` from Path of Building's `src/TreeData/<version>/tree.json`: keystones, notables and ascendancy nodes by node number, with name and stat lines (tree 0_5: 33, 984 and 404; 208 KB). Run on the checkout at commit 601768b (10 Nov 2026).
