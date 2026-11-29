@@ -22,6 +22,17 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## THIS IS AN EXPERIMENT (0.31.0-hud.1)
+
+This copy of Rook tries one idea: **Rook is only on screen when you call him.** It is fetched by `try-hud.bat` into its own folder and is not the Rook that `update.bat` gives you.
+
+- **Shift+Tab** brings Rook and his window up, as you left them (the same window, tab and slot). **Shift+Tab again** puts everything away: nothing of his is on screen.
+- While he is put away, Rook **shows himself for a few seconds when he has something to say** (an item you copied, a question after several deaths), then goes again. Rest the pointer on him while he is there and the overlay comes up.
+- To go back to a crow that is always perched: Settings, Window, "Rook on screen: Always".
+- It shares your settings and character with your usual Rook. Run one of the two at a time.
+
+What to look at first: after putting him away and calling him back a few times with the game running, **can you still click his buttons?** An old note says hiding the whole overlay once left it unclickable; this experiment hides only what is drawn, never the window, to avoid that.
+
 ## What changed in 0.31.0
 
 The first two parts of Rook's new engine (the design is in `docs/design.md`).

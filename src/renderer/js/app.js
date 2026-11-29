@@ -24,6 +24,9 @@
     document.documentElement.classList.toggle('surface-glass', s.surface === 'glass');
     // The windows' dress: dark stone and bronze beside the game's own windows, or the original teal feather.
     document.documentElement.classList.toggle('skin-exile', s.skin !== 'feather');
+    // EXPERIMENT: Rook as an overlay that is called up and put away. While put away nothing of his is drawn
+    // (the window itself is never hidden: see docs/field-notes.md), but for a moment when he has something to say.
+    document.documentElement.classList.toggle('hud-mode', s.presence === 'call');
     document.documentElement.classList.toggle('contrast-high', s.contrast === 'high');
     UI.crow.setPet(s.pet);
     UI.crow.setManner({
@@ -39,7 +42,7 @@
     UI.crow.setLook(s.look || 'raven', repainted);
     UI.renderPanels();
     if (UI.crow.cardEl) UI.crow._renderCard(); // the card shows live things too (his notes, the list of windows)
-    if (opening) UI.openPanel('start');
+    if (opening) UI.openPanel('start'); // (opening a window brings the overlay up: a new install starts with it showing)
   }
 
   UI.onEvent((event) => {

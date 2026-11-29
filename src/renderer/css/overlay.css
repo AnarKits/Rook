@@ -4820,3 +4820,14 @@ details.more[open] > summary {
 .listing-gain.is-gated {
   color: var(--ember);
 }
+
+/* ---- EXPERIMENT (experiment-hud): Rook only on screen when called.
+   What is drawn is hidden; the overlay's window itself never is (docs/field-notes.md). */
+
+.hud-mode:not(.hud-open):not(.hud-peek) .crow,
+.hud-mode:not(.hud-open):not(.hud-peek) .crow-zone,
+.hud-mode:not(.hud-open) .card,
+.hud-mode:not(.hud-open) .panel,
+.hud-mode:not(.hud-open) #notices {
+  display: none !important;
+}

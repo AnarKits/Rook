@@ -23,6 +23,10 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## EXPERIMENT 0.31.0-hud.1 (branch experiment-hud, 29 Nov 2026): Rook only on screen when called
+
+Ryan: the overlay should work like Overwolf's, one key combination to open it and the same to hide it, with what was open kept. `settings.presence` is `call` (default on this branch) or `always`. The page puts `hud-mode` on the root from the setting, `hud-open` when the overlay is up (`UI.setHud`, set by `UI.summon` and by any `UI.openPanel`), and `hud-peek` while a line of Rook's is showing (crow.js `_show` / `_removeLine`). CSS hides the crow, card, window and notices when `hud-mode` and neither of the other two. The overlay's window is never hidden. `UI.summon` in this mode opens the last window (or the Gear checker) without the card, and on the second press closes everything. Not merged to `main`; fetched by `try-hud.bat`. Bump the `-hud.N` version with every push.
+
 ## 0.31.0 (29 Nov 2026): the engine begins: gates and the survival calculator
 
 Ryan accepted the design in `docs/design.md` (goal, seven principles, the engine's parts) after the research in `docs/research/engine-design-research-2026-11-29.md`.

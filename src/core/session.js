@@ -89,6 +89,9 @@ const DEFAULT_SETTINGS = {
   frame: 'full', // on a wide screen, keep to: full | 21:9 | 16:9 (an area of that shape in the middle)
   surface: 'solid', // the window's background: solid | glass (see-through)
   skin: 'exile', // the windows' dress: exile | feather
+  // EXPERIMENT (branch experiment-hud): when Rook is on screen. 'call': only when called with the summon key
+  // (and for a moment when he has something to say); 'always': perched at the edge, as before.
+  presence: 'call',
   contrast: 'normal', // normal | high (brighter secondary text and edges, for TVs and bright rooms)
   setupMarks: [], // its steps the player ticked by hand (the ones Rook cannot see for himself)
 };
@@ -279,6 +282,7 @@ class Session {
     if (!FRAMES.includes(this.settings.frame)) this.settings.frame = 'full';
     if (!SURFACES.includes(this.settings.surface)) this.settings.surface = 'solid';
     if (!SKINS.includes(this.settings.skin)) this.settings.skin = 'exile';
+    if (!['call', 'always'].includes(this.settings.presence)) this.settings.presence = 'call';
     if (!CONTRASTS.includes(this.settings.contrast)) this.settings.contrast = 'normal';
     // A settings file edited by hand, or written by an older version, is put right as it is read.
     if (!SIGNALS.includes(this.settings.signals)) this.settings.signals = DEFAULT_SETTINGS.signals;
@@ -1539,6 +1543,7 @@ class Session {
     if ('frame' in p && !FRAMES.includes(p.frame)) next.frame = this.settings.frame;
     if ('surface' in p && !SURFACES.includes(p.surface)) next.surface = this.settings.surface;
     if ('skin' in p && !SKINS.includes(p.skin)) next.skin = this.settings.skin;
+    if ('presence' in p && !['call', 'always'].includes(p.presence)) next.presence = this.settings.presence;
     if ('contrast' in p && !CONTRASTS.includes(p.contrast)) next.contrast = this.settings.contrast;
     if ('orbPrices' in p) next.orbPrices = cleanOrbPrices({ ...this.settings.orbPrices, ...(p.orbPrices && typeof p.orbPrices === 'object' && !Array.isArray(p.orbPrices) ? p.orbPrices : {}) }, this.data.orbPrices);
     // A setting a preset governs, changed by hand: the player is on their own set-up now.

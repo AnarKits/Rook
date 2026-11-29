@@ -91,6 +91,15 @@
         : 'Your screen is no wider than 16:9, so this changes nothing here.'),
       h('h3', { class: 'section-title' }, 'Window'),
       h('div', { class: 'signals' },
+        // EXPERIMENT (experiment-hud).
+        UI.fieldRow('Rook on screen', UI.segmented({
+          label: 'When Rook is on screen',
+          options: [{ id: 'call', label: 'When I call him' }, { id: 'always', label: 'Always' }],
+          value: s.presence === 'always' ? 'always' : 'call',
+          onPick: (id) => set({ presence: id }),
+        }), s.presence === 'always'
+          ? 'Rook sits at the edge of the screen all the time, as he used to.'
+          : `${(s.hotkeys && s.hotkeys.summon) || 'Shift+Tab'} brings Rook and his window up as you left them; the same key puts them away, and nothing is on screen in between. He shows himself for a moment when he has something to say.`),
         UI.fieldRow('Background', UI.segmented({
           label: 'Window background',
           options: [{ id: 'solid', label: 'Solid' }, { id: 'glass', label: 'See-through' }],
