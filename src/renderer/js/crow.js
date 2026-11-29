@@ -665,6 +665,15 @@
         UI.handleAction(action);
       };
 
+      // The one next thing comes first: what to do now, why, and a way there.
+      const now = state.whatNow;
+      if (now && now.text) {
+        card.appendChild(h('div', { class: `card-now card-now-${now.kind}` },
+          h('p', { class: 'card-now-text' }, h('strong', null, 'Next: '), now.text),
+          now.why ? h('p', { class: 'card-now-why' }, now.why) : null,
+          now.open && now.button ? h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => { this._settle(); UI.openPanel(now.open.panel, now.open.local || null); } }, now.button) : null));
+      }
+
       const back = UI.lastPanel ? UI.lastPanel() : null;
       // With a window open its head is the way round; the card then keeps to what Rook has to say.
       if (!(UI.panelOpen && UI.panelOpen())) card.appendChild(

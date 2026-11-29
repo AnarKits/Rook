@@ -1351,6 +1351,8 @@ class Session {
           }
         : null,
       start: this._start(),
+      // The one next thing, for Rook's card: what to do now, why, and where.
+      whatNow: this._whatNow(),
       // What keeps killing the player: the kinds to pick from, and what Rook says about the one picked.
       killer: this._killerView(),
       level: this._level(),
@@ -3587,6 +3589,76 @@ class Session {
       sort: 'price',
     });
     return this.trade.queryUrl(this.settings.league, body);
+  }
+
+  /**
+   * "Price it": a link to the trade site with a search for items like the one last copied, which the site
+   * runs itself in the player's browser. Rook sends no search of his own for this. A Unique is looked up by
+   * name; anything else by its type and its own Modifiers at four fifths of their rolls, with one of them
+   * allowed to be missing, so the page shows items like it and not only its twin.
+   */
+  async itemSearchUrl() {
+    this._requireTrade();
+    const item = this.lastItem;
+    if (!item) throw userError('Copy an item first, then Rook can look for others like it.');
+    const status = this.settings.tradeStatus;
+    if (item.rarity === 'Unique' && item.name) {
+      return this.trade.queryUrl(this.settings.league, buildUniqueBody({ name: item.name, baseType: item.baseType, status, price: null }));
+    }
+    const category = Object.keys(CLASS_BY_CATEGORY).find((c) => CLASS_BY_CATEGORY[c] === item.itemClass);
+    if (!category) throw userError('Rook does not know how the trade site names this kind of item.');
+    const index = await this._stats();
+    const filters = [];
+    const seen = new Set();
+    for (const stat of item.stats || []) {
+      if (stat.kind !== 'explicit' || !Number.isFinite(stat.value) || stat.value <= 0) continue;
+      const hit = index.resolve(stat.key, { local: Boolean(item.local) });
+      if (!hit || hit.inverted || !hit.ids.length || seen.has(hit.ids[0])) continue;
+      seen.add(hit.ids[0]);
+      filters.push({ id: hit.ids[0], value: { min: Math.max(1, Math.floor(stat.value * 0.8)) }, disabled: false });
+      if (filters.length >= 6) break; // the site takes a search of a modest size from anyone
+    }
+    if (!filters.length) throw userError('Nothing on it that the trade site can search by.');
+    const body = {
+      query: {
+        status: { option: status || 'available' },
+        stats: [{ type: 'count', filters, value: { min: Math.max(1, filters.length - 1) }, disabled: false }],
+        filters: { type_filters: { filters: { category: { option: category } } } },
+      },
+      sort: { price: 'asc' },
+    };
+    return this.trade.queryUrl(this.settings.league, body);
+  }
+
+  // ---------------------------------------------------------------- what now
+
+  /**
+   * The one next thing (docs/design.md: whenever the player looks, the single thing most worth fixing). It
+   * follows what has happened: no character yet; what the player says keeps killing them; the checklist's
+   * next step; an upgrade already found; and, with nothing to fix, how to put Rook to use.
+   * @returns {{kind: string, text: string, why: string, button: string|null, open: {panel: string, local?: object}|null}}
+   */
+  _whatNow() {
+    const first = (text) => { const m = String(text || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(text || ''); };
+    const cap = (text) => (text ? `${text[0].toUpperCase()}${text.slice(1)}` : '');
+    const gear = { panel: 'gear', local: { tab: 'find', view: 'slot', checkFold: false } };
+    if (!this.build) {
+      return { kind: 'start', text: 'Tell Rook about your character.', why: 'Five numbers from your character sheet, and he can say what to fix first.', button: 'Start', open: { panel: 'start' } };
+    }
+    const killer = this._killerView().picked;
+    if (killer && !killer.capped && killer.counted) {
+      return { kind: 'killer', text: `Fix what kills you: more ${killer.name}.`, why: first(killer.say), button: 'Show me', open: gear };
+    }
+    const list = this._checklist();
+    const next = list ? list.next || (list.checkup && list.checkup.next) || null : null;
+    if (next) {
+      return { kind: 'checklist', text: `${cap(next.action || next.label)}.`, why: first(next.why || next.text), button: 'Show me', open: gear };
+    }
+    const start = this._start();
+    if (start && start.kind === 'found') {
+      return { kind: 'upgrade', text: `Look at what was found for your ${start.label}.`, why: 'A search turned up something better than you wear there.', button: 'Show me', open: { panel: 'gear', local: { tab: 'find', view: 'slot', slot: start.slot } } };
+    }
+    return { kind: 'none', text: 'Nothing needs fixing just now.', why: `Show Rook a drop and he will say what to do with it.`, button: null, open: null };
   }
 
   // ---------------------------------------------------------------- listings

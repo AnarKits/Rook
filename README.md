@@ -22,6 +22,11 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.33.0
+
+- **Rook always has one answer to "what now?"** His card opens with it: "Next: Fill your empty Off Hand. Anything worn there is a gain, and cheap at a low level." with a button that takes you there. It follows what has happened: with no character yet it is "Tell Rook about your character"; once you have said what keeps killing you, that fix comes first; otherwise the checklist's next step; then an upgrade a search already found; and with nothing to fix, how to put him to use.
+- **"Price it on the trade site."** When Rook's verdict on a copied item is "Might sell: price it first" (or it is a Unique), a button opens the trade site with a search for items like it: a Unique by its name, anything else by its type and its own Modifiers at four fifths of their rolls, with one of them allowed to be missing. The site runs the search in your browser; Rook sends no search of his own for it, and shows no price. The cheapest listed are a guide, not a promise.
+
 ## What changed in 0.32.0
 
 **Rook recognises how your build scales when it is not the obvious way.** This is the third part of his engine, and the Mana-stacking build is what it was built against.

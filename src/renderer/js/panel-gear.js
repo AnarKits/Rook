@@ -1610,6 +1610,9 @@
     return h('p', { class: `verdict verdict-${cmp.verdict}`, title: `${amount} ${cmp.delta >= 0 ? 'better' : 'worse'}, by your stat weights` }, text);
   }
 
+  // What "Price it" last said when it could not open (the Compare tab has no window of its own to keep it in).
+  let priceSaid = null;
+
   function compareTab(body, state) {
     const item = state.lastItem;
     const cmp = state.lastComparison;
@@ -1634,7 +1637,13 @@
       state.lastWhat && state.lastWhat.kind !== 'wear' && state.lastWhat.kind !== 'unknown'
         ? h('div', { class: `box what-to-do what-${state.lastWhat.kind}` },
             h('p', null, h('strong', null, `${state.lastWhat.title}. `), state.lastWhat.why),
-            h('p', { class: 'small' }, state.lastWhat.what))
+            h('p', { class: 'small' }, state.lastWhat.what),
+            // The trade site runs the search itself, for items like this one: Rook asks it nothing.
+            state.lastWhat.kind === 'price'
+              ? h('div', { class: 'row' },
+                  h('button', { class: 'btn btn-small', type: 'button', disabled: !state.trade.available, onclick: async () => { try { await UI.call('item.price'); priceSaid = null; } catch (err) { priceSaid = (err && err.message) || 'That did not open.'; } refresh(); } }, 'Price it on the trade site'),
+                  priceSaid ? h('span', { class: 'muted small', role: 'status' }, priceSaid) : h('span', { class: 'muted small' }, 'Opens a search for items like it. The cheapest listed are a guide, not a promise.'))
+              : null)
         : null,
       state.lastPrice ? h('p', null, `Priced at ${state.lastPrice.text}.`) : null,
       !cmp && fits.length ? h('p', { class: 'muted' }, 'Nothing to compare it with yet. Wearing it? Say so.') : null,

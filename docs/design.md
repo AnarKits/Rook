@@ -36,7 +36,7 @@ lawfully use:
 | Survival calculator | How much bigger a hit of each kind the character takes after a change. A sum, not a judgement, and only where it is exact: "about" when only the Resistance moves, "at least" when the pool moves the same way, nothing when it moves against | Resistance arithmetic; Life hedged "at least" | started in 0.31.0 |
 | Baseline by skill type | Attacks from the weapon, spells from gem level, minions from minion levels and Spirit | data/gems.json tags | partly built (main-skill.js) |
 | Scaling signals | "This gem, node or unique makes this stat count as damage or defence" (the Mana-stacking case) | Rules in data/signals.json, matched on wording from Path of Building's data (data/book.json) | built in 0.32.0 against tree 0.5; regenerate and re-check after Path of Building's 1.0 release |
-| Price it | One trade search for a copied item, on a press | The trade site, no further than today's tolerated use | not built |
+| Price it | A link to the trade site with a search for items like the copied one, which the site runs itself | The trade site, in the player's browser; Rook sends no search for it | built in 0.33.0 |
 | Daily prices | Rook's own published price file | poe.ninja economy data or GGG's currency-exchange feed, fetched on Rook's side | approved, not built |
 
 Not built, on purpose: a full damage simulator (Path of Building and PoE Upgrade Checker do it; Rook points

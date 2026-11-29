@@ -1,4 +1,4 @@
-# Rook app — v0.32.0 (2026-11-29)
+# Rook app — v0.33.0 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -22,6 +22,12 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.33.0 (29 Nov 2026): the one next thing, and Price it
+
+- `Session._whatNow()` gives `state.whatNow {kind, text, why, button, open}`: `start` (no build), `killer` (a kind picked, counted and not at its maximum), `checklist` (the checklist's next, else the check-up's), `upgrade` (a search has found one), `none`. One sentence each. Rook's card shows it first (`.card-now`) with a button that opens the place.
+- `Session.itemSearchUrl()`: for the item last copied, a trade-site link with the search packed into it (`trade.queryUrl`), no search request made by Rook. A Unique by name and base; otherwise category from the item class, up to six explicit Modifiers resolved through the stat index with `min` at 0.8 of the roll, group type `count` with all but one wanted. Command `item.price` opens it as `trade.browse` does. On the Compare tab the button shows with the `price` verdict.
+- 314 tests.
 
 ## 0.32.0 (29 Nov 2026): scaling signals and Rook's book
 

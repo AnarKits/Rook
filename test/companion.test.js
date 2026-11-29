@@ -4278,3 +4278,59 @@ test('0.32.0 signals: a Mana-stacking build is recognised from its file, weighed
   assert.match(ci.session.getState().killer.picked.say, /Chaos Inoculation: Chaos damage cannot hurt you/);
   assert.equal(ci.session.getState().killer.picked.counted, false);
 });
+
+test('0.33.0 price it: a link the trade site runs itself, for items like the one copied, with no request of Rook\'s', async () => {
+  const site = fakeTradeSite();
+  const { session } = makeSession({ fetch: site.fetch });
+  session.start();
+  session.importBuild(encodePobCode(fx.POB_XML));
+  await assert.rejects(() => session.itemSearchUrl(), /Copy an item/);
+
+  // A Unique is looked up by its name.
+  session.onClipboardText(fx.UNIQUE_BELT);
+  let query = unpackQuery((await session.itemSearchUrl()).split('/').pop());
+  assert.equal(query.name, session.lastItem.name);
+  assert.equal(query.type, session.lastItem.baseType);
+
+  // A Rare: its type, and its own Modifiers at four fifths of their rolls, all but one of them wanted.
+  session.onClipboardText(fx.RING_ADVANCED);
+  const url = await session.itemSearchUrl();
+  assert.match(url, /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Standard\/[A-Za-z0-9_-]+=*$/);
+  query = unpackQuery(url.split('/').pop());
+  assert.equal(query.filters.type_filters.filters.category.option, 'accessory.ring');
+  const group = query.stats[0];
+  assert.equal(group.type, 'count');
+  assert.ok(group.filters.length >= 2, 'its Modifiers are asked for');
+  assert.equal(group.value.min, Math.max(1, group.filters.length - 1), 'one of them may be missing: items like it, not only its twin');
+  for (const f of group.filters) assert.ok(f.value && f.value.min >= 1, 'each with a floor');
+  const life = session.lastItem.stats.find((s) => s.key === '# to maximum life');
+  if (life) assert.ok(group.filters.some((f) => f.value.min === Math.floor(life.value * 0.8)), 'four fifths of the roll');
+  assert.equal(site.searches().length, 0, 'the link is all there is: the trade site is not asked anything by Rook');
+});
+
+test('0.33.0 what now: Rook always has one next thing, and it follows what has happened', () => {
+  const { session } = makeSession();
+  session.start();
+  let now = session.getState().whatNow;
+  assert.equal(now.kind, 'start');
+  assert.match(now.text, /Tell Rook about your character/);
+  assert.equal(now.open.panel, 'start');
+
+  session.importSample();
+  now = session.getState().whatNow;
+  assert.equal(now.kind, 'checklist');
+  const next = session.getState().checklist.next;
+  assert.ok(now.text.toLowerCase().includes(String(next.action || next.label).toLowerCase()), 'the checklist\'s next step, in a few words');
+  assert.ok(now.why && now.why.length < 140);
+  assert.equal(now.open.panel, 'gear');
+
+  // Told what keeps killing them, that comes first.
+  session.setKiller('fire');
+  now = session.getState().whatNow;
+  assert.equal(now.kind, 'killer');
+  assert.match(now.text, /Fire Resistance/);
+  session.setKiller(null);
+
+  // One sentence each, never a paragraph.
+  for (const field of ['text', 'why']) assert.ok(!/\n/.test(now[field] || ''));
+});
