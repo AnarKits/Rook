@@ -1,4 +1,4 @@
-# Rook app — v0.30.0 (2026-11-28)
+# Rook app — v0.30.1 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -22,6 +22,10 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.30.1 (29 Nov 2026): licence
+
+GPL-3.0-only: `LICENSE` (the FSF text, unchanged), `license` in package.json, a Licence section in the README naming what it does not cover (GGG's material, Path of Building's MIT data, the OFL fonts). Ryan chose it over MIT because it keeps forks free, which fits "no paywall". No code change.
 
 ## 0.30.0 (28 Nov 2026): what to do with a copied item
 

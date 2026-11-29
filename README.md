@@ -4,11 +4,27 @@ A small pixel-art crow that sits on top of Path of Exile 2 and helps: a gear che
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
+## Licence
+
+Rook is free software under the **GNU General Public License, version 3** (see `LICENSE`). You may use it, copy it, change it and share it. If you share a changed version, you must share its source under the same licence: Rook stays free, and so does anything built from him.
+
+Copyright (C) 2026 AnarKits and the Rook contributors. Rook comes with no warranty.
+
+What the licence does not cover:
+
+- **Path of Exile 2 and everything from it** (names, Modifier and item data, the look of the game) belongs to Grinding Gear Games. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+- **Path of Building's data** (`data/crafting.json`, `data/gems.json`) is under the MIT licence of the Path of Building community.
+- **The Alegreya typefaces** (`src/renderer/fonts/`) are under the SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`).
+
 ## Getting a newer Rook
 
 Double-click `update.bat` in Rook's folder (close Rook first). It downloads the newest source from Rook's page on GitHub (github.com/AnarKits/rook), copies it over what is there, and starts Rook. Your settings live in `%APPDATA%\Rook` and are not touched; a file in `data\` that you changed by hand is replaced. It runs only when you double-click it: Rook never looks for updates by himself. New on 28 November 2026 and not yet run on a real PC.
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
+
+## What changed in 0.30.1
+
+Rook has a licence: the GNU General Public License, version 3 (the `LICENSE` file). No change to how Rook works.
 
 ## What changed in 0.30.0
 

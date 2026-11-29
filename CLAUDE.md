@@ -4,7 +4,7 @@ Rook is a Windows overlay for Path of Exile 2: a pixel-art crow at the edge of t
 
 The owner is Ryan. He has a strong sense of product and economics but little coding experience: explain choices in plain words, lead with the answer, keep replies short, and do the work rather than handing him steps.
 
-Version 0.30.0 (28 Nov 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
+Version 0.30.1 (29 Nov 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
 
 ## How to run, test and build
 
@@ -38,6 +38,7 @@ Version 0.30.0 (28 Nov 2026). Built in claude.ai over many sessions, in Claude C
 - Stay within each resource's terms of service and stated wishes ("we are building off their hard work"). Rook's behaviour need not be original (Ryan, 28 Nov 2026): take good ideas from other overlays freely. What must differ is the concept: the others say what an item is worth, Rook says what to fix next and how; a borrowed idea gets that twist. The trade site stays as it was originally, and Rook stays under its request limits (`src/core/rate-limiter.js`).
 - Sites contacted: pathofexile.com; github.com only by `update.bat`, when the player double-clicks it (never by Rook himself); pobb.in for a handed-over link only once a contact is set (`data/support.json`, empty for now — Ryan's email is private, never put it there without his say). Nothing is fetched from poe.ninja by a player's copy of Rook. Prices (approved 28 Nov 2026, not built yet) may come only from **Rook's own published price file**, made once a day on Rook's side from poe.ninja's economy data, as poe.ninja asks of tools; until that exists, orb prices ship in `data/orb-prices.json` and the player can edit them. A contact address for Rook (a mailbox of its own, never Ryan's private one) is to be set up by Ryan: it goes in `data/support.json` and switches on pobb.in.
 - Craft of Exile's data is not used (no permission; Ryan chose not to ask). Path of Building's data (MIT) is shipped as `data/crafting.json` and credited. PoE2 Modifier weights are not public, so Rook shows what can roll and tiers, never odds.
+- Licence: GPL-3.0 (Ryan's choice, 29 Nov 2026, because it keeps Rook and anything built from him free; `LICENSE`). Anything added to the repository must be compatible with it (MIT and OFL material is; credit it in the README).
 - No paywall; donations voluntary. No loot-filter writing. No flask or charm tiles (a flask may be a checklist line).
 - Keep costs at nothing until spending is plainly necessary: no paid services, certificates or hosting without Ryan's say.
 - **Check it is Path of Exile 2 before suggesting it.** Many mechanics exist only in the first game (the stash API is one: PoE1 only). Before proposing or building on a game mechanic, confirm it against a current PoE2 source and say which; where Ryan's experience of the live game and a source disagree, say so and let him settle it.
