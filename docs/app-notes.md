@@ -1,8 +1,8 @@
-# Rook app — v0.30.1 (2026-11-29)
+# Rook app — v0.30.2 (2026-11-29)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
-0.20.0 was delivered as Rook-Setup-0.20.0.exe (installer, no Node.js needed) and rook-overlay-0.20.0.zip (source; unzip, run start.bat). 0.20.1 to 0.30.0 are source only so far: the setup file has not been built for them.
+0.20.0 was delivered as Rook-Setup-0.20.0.exe (installer, no Node.js needed) and rook-overlay-0.20.0.zip (source; unzip, run start.bat). 0.20.1 to 0.30.2 are source only (the setup file has not been built for them) and reach Ryan through update.bat; he has run every one of them on his PC over the live game (confirmed 29 Nov 2026).
 Preview with sample data: https://claude.ai/artifact/F16NuBo1j1QqFRLQx2vhXy (opens on Getting started as a new install would; the sample market and its uniques are invented).
 Design plan: the claude.ai doc "Rook design priorities: removing the learning curve", https://claude.ai/artifact/4ksfhx7cP4datge6DePybu. Its "Build order" covers 0.14.0 to 0.17.0. Open suggestion cards from its research review still wait for Ryan.
 Test checklist for Ryan: the claude.ai doc "Rook 0.17.0: twenty-minute test", https://claude.ai/artifact/WaX6S2QejopazEQ57ctKzG.
@@ -22,6 +22,10 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.30.2 (29 Nov 2026): the notes put right
+
+Ryan: all versions have been run on his PC; the notes kept saying they had not. Every version to 0.30.1 is confirmed run on Windows over the live game (29 Nov 2026). The README's per-version "not yet run" lines now say so. From here on a version he has updated to counts as run; see CLAUDE.md, Working style.
 
 ## 0.30.1 (29 Nov 2026): licence
 
@@ -76,7 +80,7 @@ Ryan asked for flaws in the design, got twenty-two, and said "Fix all of it". Wh
 - `checklist.js`: each line has `problem`, two or three words, for the short list.
 - `overlay.css`: the two blocks at the end ("after the design critique") override much of what is above them. A tidy-up that folds them into the earlier rules is owed.
 - Declined: fixed window height. In part: Advanced is still folds within a fold.
-- 287 tests. Not tried on Windows.
+- 287 tests. (Since run on Ryan's PC.)
 
 ## 0.25.0 (27 Nov 2026): type and finish
 Ryan: "a run on the design flair of the windows themselves, maybe check font". Found: every serif was a system fallback (Palatino Linotype on Windows, something else elsewhere), so titles differed by PC and "small capitals" could only be faked. Done, all under :root.skin-exile at the end of overlay.css:

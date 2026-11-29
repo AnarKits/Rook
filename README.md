@@ -22,6 +22,10 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.30.2
+
+No change to Rook himself: the notes are put right. **Every version up to this one has been run on the owner's PC, on Windows over the live game** (confirmed 29 November 2026). Each version's notes below said, truthfully on the day they were written, that it had not yet been run there; those lines now say that it since has.
+
 ## What changed in 0.30.1
 
 Rook has a licence: the GNU General Public License, version 3 (the `LICENSE` file). No change to how Rook works.
@@ -39,7 +43,7 @@ The note beside Rook adds "Keep it for level N" or "Might sell: price it first" 
 
 The thresholds are in `data/keep-sell.json`. The vendor facts are from early access guides and will be rechecked at 1.0.
 
-Checked by tests and in the browser preview. Not yet run on Windows or over the live game.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Checked by tests and in the browser preview. Not yet run on Windows or over the live game.
 
 ## What changed in 0.29.0
 
@@ -50,7 +54,7 @@ For the player who keeps dying and does not know why.
 - **A shorter Gear checker in Simple.** The checklist shows the one next thing, with the rest behind "4 more things to look at after this". The slot's own section waits until you pick a slot. The sign-in note is left to the first-trade walkthrough. The first view went from 287 words to 207 (it was 328 before 0.28.0).
 - The kinds of damage, what Rook says for each, and how many deaths before he asks are in `data/killers.json`.
 
-Checked in the browser preview and by tests. Not yet run on Windows or over the live game. The game's own Death Summary arrives with 1.0 on 11 December; Rook does not read it, so you tell him what it shows.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Checked in the browser preview and by tests. Not yet run on Windows or over the live game. The game's own Death Summary arrives with 1.0 on 11 December; Rook does not read it, so you tell him what it shows.
 
 ## What changed in 0.28.0
 
@@ -62,7 +66,7 @@ Three things for the new player, and the one key becomes the way.
 - **Ctrl+D is how you show Rook an item.** Ryan ran the one-key copy over the live game on 28 November and it works, so it is the default for every install. "Two keys" (the game's copy key, then Rook's) stays as the fallback in Settings, Advanced, Game and build.
 - **Rook no longer watches the clipboard.** The "By himself" way, which looked at the clipboard several times a second, is removed: the game's makers allow one read for each key you press. An install that used it moves to the one key.
 
-Checked in the browser preview and by tests. Not yet run on Windows or over the live game.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Checked in the browser preview and by tests. Not yet run on Windows or over the live game.
 
 ## What changed in 0.27.0
 
@@ -76,7 +80,7 @@ Two things from the audit, and one thing gone.
 - **Music is gone.** The Spotify controls on Rook's card, their settings and their sign-in are removed; Rook no longer contacts Spotify at all, and a saved Spotify sign-in from an older version is deleted at start-up.
 - Getting started now says "a couple of minutes", and telling Rook about your character comes before choosing how much he shows.
 
-Not seen on Windows or over the live game. The typed start was checked in the browser preview; the one-key copy only by tests against a stand-in for Windows.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not seen on Windows or over the live game. The typed start was checked in the browser preview; the one-key copy only by tests against a stand-in for Windows.
 
 ## What changed in 0.26.0
 
@@ -94,7 +98,7 @@ The fixes from the design critique: twenty-two flaws, all answered (one in part,
 
 In part: Settings, Advanced is still a fold of folds, with its mark moved beside its name. Declined: a fixed window height (a short page in a tall empty window covered more of the game than it saved in steadiness); the frame was made heavier instead.
 
-Not seen on Windows or over the live game: checked in the browser preview over real screenshots, at 100%, 150% and 200%.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not seen on Windows or over the live game: checked in the browser preview over real screenshots, at 100%, 150% and 200%.
 
 ## What changed in 0.25.0
 
@@ -108,7 +112,7 @@ A polish pass on the stone and bronze windows: type and finish.
 - **The listing mark** (nothing cheaper is better) is gold instead of teal, to match.
 - The Crafting coach and Getting started windows are 440 wide, so the four names in the head fit in small capitals.
 
-The feather teal style is unchanged. Not seen on Windows: the pictures are from the browser preview.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: The feather teal style is unchanged. Not seen on Windows: the pictures are from the browser preview.
 
 ## What changed in 0.24.0
 
@@ -118,7 +122,7 @@ The feather teal style is unchanged. Not seen on Windows: the pictures are from 
   - The list of skills and their kinds is `data/gems.json`, made from Path of Building's own gem list by `scripts/import-pob-gems.js` (re-make it after each game patch, with the crafting data).
 - **New places by default.** The window opens beside the Inventory, and Rook sits at the lower left, under the stash and above the Life globe, so neither covers the stash or the Inventory. An install that never moved them from the old places is moved once; if you had chosen your own, they stay. Both can be changed as before (Settings, His window; drag Rook).
 
-Not tried on Windows or against the live game. The main skill is read the way Path of Building's own code writes it, but has not yet met a real saved build.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not tried on Windows or against the live game. The main skill is read the way Path of Building's own code writes it, but has not yet met a real saved build.
 
 ## What changed in 0.23.1
 
@@ -133,7 +137,7 @@ A first pass at the look and the way round, after a design review of every windo
 - **The checklist steps aside for the listings.** Once the slot you are looking at has listings, the checklist folds to one line (how many pass, and the next step) so the listings are not a screen's scroll away. "Show" opens it again and "Hide" puts it away; Rook remembers which you chose.
 - The Crafting coach and Getting started windows are a little wider, to fit the new head.
 
-Not tried on Windows or over the live game: how the new colours read against the game itself is the thing to look at.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not tried on Windows or over the live game: how the new colours read against the game itself is the thing to look at.
 
 ## What changed in 0.22.0
 
@@ -155,7 +159,7 @@ Not tried on Windows or over the live game: how the new colours read against the
   The lists of utility and tech stats are in `data/fit.json`.
 - **Uniques are checked, and do not jump the queue.** A unique is still searched for, scored on its ordinary stats and shown. Where an upgrade on the list is marked Utility, Tech or Synergy, uniques are listed after it, take none of the labels ("Best value" and the rest), and are not picked over it by "Best buys for a budget" or its table. Sorting the list by price still shows the cheapest first, unique or not. With nothing of that kind on the list a unique is ranked by its score as before. The switch is "List uniques after upgrades that fit your build", in Settings beside "Include uniques in searches".
 
-Not tried on Windows or against the live trade site. The tests (282) pass. The check-up's two targets (90% to hit, Chaos Resistance of 0% after the acts) are estimates to tune.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not tried on Windows or against the live trade site. The tests (282) pass. The check-up's two targets (90% to hit, Chaos Resistance of 0% after the acts) are estimates to tune.
 
 ## What changed in 0.21.0
 
@@ -168,7 +172,7 @@ The Gear checker shops the way an experienced player does: what you are short of
 - **A search for the gap itself.** Signed out, the first search for a slot asks for the very stat you are short of, cheapest first, with a floor so scraps do not come back; the three price bands follow as before. That is one more search for a slot searched by hand, none more for "Check every slot", and still one stat group in every search. Signed in, the trade site is asked with the stat weighted as it is worth while the gap is open.
 - **Two new data files to tune.** `data/needs.json` (how much a gap counts) and the `fromBuild` part of `data/weight-presets.json` (the thresholds for the weights above).
 
-Not tried on Windows or against the live trade site: any of the above. The tests (272) pass, including a level 6 character with two items on.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not tried on Windows or against the live trade site: any of the above. The tests (272) pass, including a level 6 character with two items on.
 
 ## What changed in 0.20.1
 
@@ -183,7 +187,7 @@ A review pass (code, accessibility, wording), made on 26 November 2026 after the
 - **Wording.** The Leveling buddy is no longer promised in Settings, the installer or this page. Text no longer points to a button that does not exist ("Read the clipboard again"), to the Stat weights tab without saying where to switch it on, or to a pobb.in link while this copy of Rook cannot read one. "1 hours ago" is "an hour ago". Error messages say what to do next.
 - **Tidied.** The unused Leveling buddy page file is gone from the source.
 
-Not tried on Windows or the live game: any of the above. The tests (260) pass, and each page was opened in the browser preview.
+**Since run on the owner's PC over the live game (confirmed 29 November 2026).** As written at the time: Not tried on Windows or the live game: any of the above. The tests (260) pass, and each page was opened in the browser preview.
 
 ## What changed in 0.20.0
 
@@ -819,6 +823,7 @@ Checked here, on Linux, before you got this:
 
 Not checked, because it needs a Windows PC with the game, Path of Building and a trade site account. These are the things to tell me about:
 
+- **29 November 2026.** Everything below was written before it had been tried; the owner has since run every version up to 0.30.2 on his PC over the live game.
 - **New in 0.16.0.** Whether "Price it" finds a Unique by name on the live trade site (the same search form Rook uses for a guide's Unique, also untried live). Whether the labels on Rares ("can use this too" / "for this build only") agree with your own judgement on a real pair of builds.
 - **New in 0.15.1.** Whether Rook's Resistances still match your character sheet after you walk back into an earlier act and after you restart him.
 - **New in 0.15.0.** Whether the count of orbs keeps up with a real craft: copy the item with Ctrl+Alt+C after each orb and see that "Spent so far" names the orb you used. Whether a Magic item is still taken for the same item once it turns Rare (its name changes; Rook goes by its base type and Item Level). Whether "Buying is cheaper" agrees with what you would have done.

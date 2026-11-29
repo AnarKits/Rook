@@ -4,7 +4,7 @@ Rook is a Windows overlay for Path of Exile 2: a pixel-art crow at the edge of t
 
 The owner is Ryan. He has a strong sense of product and economics but little coding experience: explain choices in plain words, lead with the answer, keep replies short, and do the work rather than handing him steps.
 
-Version 0.30.1 (29 Nov 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
+Version 0.30.2 (29 Nov 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
 
 ## How to run, test and build
 
@@ -63,12 +63,12 @@ Version 0.30.1 (29 Nov 2026). Built in claude.ai over many sessions, in Claude C
 
 ## Working style that has worked
 
-- Test first, verify before claiming anything works, and say plainly what has not been tried on Windows or the live game. Ryan confirmed on 28 Nov 2026 that everything up to 0.26.0 works over the live game on his PC; he confirmed 0.27.0 (typed start, one-key copy, update.bat) the same day; anything later is untried until he says so.
+- Test first, verify before claiming anything works, and say plainly what has not been tried on Windows or the live game. **Ryan said on 29 Nov 2026 that every version up to 0.30.1 has been run on his PC** (he runs `update.bat` for each one), and asked that the notes stop saying otherwise: so in notes and replies, a version he has updated to counts as run on Windows over the live game. Say "not yet run on his PC" only of a version he has not been told about or has not confirmed, and do not repeat it in every reply. A particular feature he has not mentioned trying may still be worth asking about, once.
 - After a sizeable change, Ryan likes an independent review ("Review then continue").
 - Bump `package.json` version, add a "What changed in" section at the top of README's changelog, and update `docs/app-notes.md`.
 
 ## What's next
 
-1. Ryan runs `update.bat` and tries 0.30.0 over the live game: copy drops that are not upgrades and see whether "Keep it", "Might sell: price it first" and "Not for you" match what he would do (tune `data/keep-sell.json`); and 0.28.0 and 0.29.0's parts if not yet tried (words on hover, first-trade walkthrough, "What keeps killing you?", the summary to ask other players). Then: the 1.0 data refresh (11 December; patch notes were not out on 28 Nov), permanent-reward and boss notices after it, and stat weights done properly (ask Ryan what "properly" means to him before building). Older, still open: the reworked windows from the design critique (one window width, four fixed tabs, the shorter Gear checker page, two-line listings, Rook's card and where he speaks, sizes up to 200%); whether the Build line names his real main skill and weapons with the wrong skill levels are gone; the new look and the new places over the live game (Settings, Window style; His window), size settings, the Crafting coach on real items, the twenty-minute checklist, and whether "needs before wants" ranks listings the way he would shop, and whether Utility, Tech and Synergy are named where he would name them. Fix what fails; tune `data/needs.json` and `data/fit.json`.
+1. Everything up to 0.30.1 has been run on Ryan's PC. Worth asking him once, not assuming: whether "Might sell" fires too often or too rarely (`data/keep-sell.json`), and what he wants from stat weights. Then: the 1.0 data refresh (11 December; patch notes were not out on 28 Nov), permanent-reward and boss notices after it, and stat weights done properly (ask Ryan what "properly" means to him before building). Older, still open: the reworked windows from the design critique (one window width, four fixed tabs, the shorter Gear checker page, two-line listings, Rook's card and where he speaks, sizes up to 200%); whether the Build line names his real main skill and weapons with the wrong skill levels are gone; the new look and the new places over the live game (Settings, Window style; His window), size settings, the Crafting coach on real items, the twenty-minute checklist, and whether "needs before wants" ranks listings the way he would shop, and whether Utility, Tech and Synergy are named where he would name them. Fix what fails; tune `data/needs.json` and `data/fit.json`.
 2. New-player ideas he may pick: keep/sell/salvage verdict on copied items; plain-language explanations of terms on hover; first-trade walkthrough; town recap; keyboard use; endgame primer after 1.0.
 3. Path of Exile 2 1.0 launches 11 December 2026: the "1.0 data refresh" once patch notes are out (acts 5 and 6, interludes removed, penalty steps, base types, vendor words, orb prices, re-import crafting data). See "Recheck at 1.0" in `docs/app-notes.md`.
