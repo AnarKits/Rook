@@ -347,7 +347,12 @@ function readTree(root) {
   if (!specs.length) return null;
   const active = toNumber(treeNode.attrs.activeSpec);
   const spec = (Number.isInteger(active) && active >= 1 && specs[active - 1]) || specs[0];
-  const nodes = String(spec.attrs.nodes || '').split(',').map((n) => n.trim()).filter((n) => /^\d{1,9}$/.test(n)).slice(0, 2000);
+  // Passives given to one weapon set only are on for half the time at most: left out (missed, not guessed).
+  const perSet = new Set();
+  for (const part of spec.children || []) {
+    if (part && /^WeaponSet\d$/.test(part.name || '')) for (const n of String((part.attrs && part.attrs.nodes) || '').split(',')) perSet.add(n.trim());
+  }
+  const nodes = String(spec.attrs.nodes || '').split(',').map((n) => n.trim()).filter((n) => /^\d{1,9}$/.test(n) && !perSet.has(n)).slice(0, 2000);
   const version = typeof spec.attrs.treeVersion === 'string' && /^[0-9_]{1,12}$/.test(spec.attrs.treeVersion) ? spec.attrs.treeVersion : null;
   return { version, nodes };
 }
@@ -360,7 +365,8 @@ function readGems(root) {
   const set = sets.find((s) => skillsNode.attrs.activeSkillSet && s.attrs.id === skillsNode.attrs.activeSkillSet) || sets[0] || skillsNode;
   const names = [];
   for (const group of children(set, 'Skill')) {
-    if (group.attrs.enabled === 'false') continue;
+    // (A group marked removed is one Path of Building keeps for an item no longer worn.)
+    if (group.attrs.enabled === 'false' || group.attrs.removed === 'true') continue;
     for (const gem of children(group, 'Gem')) {
       if (gem.attrs.enabled === 'false' || !gem.attrs.nameSpec) continue;
       const name = String(gem.attrs.nameSpec).trim().slice(0, 80);

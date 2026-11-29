@@ -1,30 +1,96 @@
 {
-  "about": "Scaling signals: wording on a passive, a gem or an item that makes one stat count as another for that build, so Rook can suggest upgrades for builds without an obvious path (the Mana-stacking case). Each rule is matched (a regular expression, capitals ignored) against the wording of the build's keystones, notables and ascendancy nodes (data/book.json), and of the Modifiers on worn items; \"gems\" names skill gems that are the signal by themselves. What a rule does: \"raise\" sets a stat's weight to at least that figure (a point of Life is 1); \"attribute\" does the same for the attribute the wording names; \"zero\" puts stats to nothing; \"fold\" gives one stat the weight of another once the rest is done. \"say\" is what Rook tells the player, with {source} for the passive, gem or item that does it. The weights are judgements, tuned by play, and Rook says so; the wording they are matched on is the game's own, as Path of Building's data had it for the version below. Checked against Path of Building (PoE2) tree 0_5 on 29 November 2026. Recheck after 1.0.",
+  "about": "Scaling signals: wording on a passive, a gem or an item that makes one stat count as another for that build, so Rook can suggest upgrades for builds without an obvious path (the Mana-stacking case). Each rule is matched (a regular expression, capitals ignored) against the wording of the build's keystones, notables and ascendancy nodes (data/book.json), and of the Modifiers on worn items; \"gems\" names skill gems that are the signal by themselves. What a rule does: \"raise\" sets a stat's weight to at least that figure (a point of Life is 1); \"attribute\" does the same for the attribute the wording names; \"zero\" puts stats to nothing; \"fold\" gives one stat the weight of another once the rest is done. \"say\" is what Rook tells the player, with {source} for the passive, gem or item that does it. The weights are judgements, tuned by play, and Rook says so; the wording they are matched on is the game's own, as Path of Building's data had it for the version below. Checked against Path of Building (PoE2) tree 0_5 on 29 November 2026. Recheck after 1.0. \"styles\": the rule holds only for builds that deal their damage that way (attack, spell, minion); an attribute rule takes it from its own wording (\"Spell Damage per…\" is for spells). \"cancels\": rules that are void when this one holds (no Mana at all makes \"Mana is damage\" void). \"fold\" gives the first stat exactly the weight of the second, up or down.",
   "asOf": "2026-11-29",
   "treeVersion": "0_5",
   "rules": [
-    { "id": "mana-damage", "gems": ["Archmage"],
-      "match": "(extra \\w+ damage|increased (spell |attack )?damage) (for each|per) \\d+ maximum mana",
-      "raise": { "# to maximum mana": 0.8, "# to intelligence": 0.6 },
-      "say": "Maximum Mana counts as damage for you ({source})." },
-    { "id": "mana-takes-hits", "match": "^all damage is taken from mana before life",
-      "raise": { "# to maximum mana": 1 },
-      "say": "Mana takes hits before your Life ({source}), so it counts like Life." },
-    { "id": "mana-takes-some", "match": "\\d+% of (elemental )?damage is taken from mana before life",
-      "raise": { "# to maximum mana": 0.5 },
-      "say": "Part of each hit comes off your Mana first ({source}), so Mana counts for survival too." },
-    { "id": "no-life", "match": "^maximum life is 1$",
-      "zero": ["# to maximum life", "#% to chaos resistance"],
-      "raise": { "# to maximum energy shield": 1, "@energyShield": 1 },
-      "say": "Life and Chaos Resistance do nothing for you ({source}); Energy Shield is your whole pool." },
-    { "id": "no-mana", "match": "^you have no mana",
-      "zero": ["# to maximum mana", "#% increased mana regeneration rate"],
-      "say": "You have no Mana ({source}), so Mana on gear is worth nothing to you." },
-    { "id": "attribute-damage", "match": "increased (spell |attack )?damage per \\d+ (strength|dexterity|intelligence)",
+    {
+      "id": "mana-damage",
+      "gems": [
+        "Archmage"
+      ],
+      "styles": [
+        "spell"
+      ],
+      "match": "^(\\d+% increased spell damage per \\d+ maximum mana|(non-channelling spells )?gain \\d+% of damage as extra \\w+ damage (for each|per) \\d+ maximum mana)$",
+      "raise": {
+        "# to maximum mana": 0.8,
+        "# to intelligence": 0.6
+      },
+      "say": "Maximum Mana counts as damage for you ({source})."
+    },
+    {
+      "id": "mana-takes-hits",
+      "match": "^(all|100% of) damage is taken from mana before life$",
+      "raise": {
+        "# to maximum mana": 1
+      },
+      "say": "Mana takes hits before your Life ({source}), so it counts like Life."
+    },
+    {
+      "id": "mana-takes-elemental",
+      "match": "^\\d+% of elemental damage is taken from mana before life$",
+      "raise": {
+        "# to maximum mana": 0.5
+      },
+      "say": "Elemental damage comes off your Mana before your Life ({source}), so Mana counts for survival too."
+    },
+    {
+      "id": "mana-takes-some",
+      "match": "^(?!100%)\\d+% of damage is taken from mana before life$",
+      "raise": {
+        "# to maximum mana": 0.3
+      },
+      "say": "A share of each hit comes off your Mana first ({source}), so Mana counts a little for survival."
+    },
+    {
+      "id": "no-life",
+      "match": "^maximum life is 1$",
+      "zero": [
+        "# to maximum life",
+        "#% to chaos resistance"
+      ],
+      "raise": {
+        "# to maximum energy shield": 1,
+        "@energyShield": 1
+      },
+      "say": "Life and Chaos Resistance do nothing for you ({source}); Energy Shield is your whole pool."
+    },
+    {
+      "id": "no-mana",
+      "match": "^you have no mana$",
+      "cancels": [
+        "mana-damage",
+        "mana-takes-hits",
+        "mana-takes-elemental",
+        "mana-takes-some",
+        "shield-becomes-mana"
+      ],
+      "zero": [
+        "# to maximum mana",
+        "#% increased mana regeneration rate"
+      ],
+      "say": "You have no Mana ({source}), so Mana on gear is worth nothing to you."
+    },
+    {
+      "id": "attribute-damage",
+      "match": "^\\d+% increased (spell |attack )?damage per \\d+ (strength|dexterity|intelligence)$",
       "attribute": 0.8,
-      "say": "{attribute} counts as damage for you ({source})." },
-    { "id": "shield-becomes-mana", "match": "convert \\d+% of maximum energy shield to maximum mana",
-      "fold": [{ "from": "# to maximum energy shield", "to": "# to maximum mana" }, { "from": "@energyShield", "to": "# to maximum mana" }],
-      "say": "Your Energy Shield becomes Mana ({source}), so Energy Shield on gear counts as Mana." }
+      "say": "{attribute} counts as damage for you ({source})."
+    },
+    {
+      "id": "shield-becomes-mana",
+      "match": "^convert 100% of maximum energy shield to maximum mana$",
+      "fold": [
+        {
+          "from": "# to maximum energy shield",
+          "to": "# to maximum mana"
+        },
+        {
+          "from": "@energyShield",
+          "to": "# to maximum mana"
+        }
+      ],
+      "say": "Your Energy Shield becomes Mana ({source}), so Energy Shield on gear counts as Mana."
+    }
   ]
 }

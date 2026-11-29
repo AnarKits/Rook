@@ -34,10 +34,14 @@ function compile(rules) {
  * @param {Array<{kind: 'passive'|'gem'|'item', name: string, text?: string}>} sources what the build has: a passive
  *   or an item line with its wording, a gem by name
  * @param {object[]} rules the rules of data/signals.json
+ * @param {{style?: string|null}} [ctx] how the build deals its damage (attack, spell, minion): a rule bound to a style
+ *   holds only for that one, and is passed over when the style is not known (missed, not guessed)
  * @returns {Array<{id: string, sources: Array<{kind: string, name: string}>, attribute?: string}>} each rule that
  *   something on the build sets off, with what does (first found first); for an attribute rule, one per attribute
  */
-function findSignals(sources, rules) {
+function findSignals(sources, rules, ctx) {
+  const style = ctx && typeof ctx.style === 'string' ? ctx.style : null;
+  const fits = (styles) => !Array.isArray(styles) || !styles.length || (style !== null && styles.includes(style));
   const found = new Map();
   const add = (key, id, source, extra) => {
     if (!found.has(key)) found.set(key, { id, sources: [], ...(extra || {}) });
@@ -45,6 +49,7 @@ function findSignals(sources, rules) {
     if (!hit.sources.some((s) => s.kind === source.kind && s.name === source.name)) hit.sources.push({ kind: source.kind, name: source.name });
   };
   for (const c of compile(rules)) {
+    if (!fits(c.rule.styles)) continue;
     for (const source of Array.isArray(sources) ? sources : []) {
       if (!source || typeof source.name !== 'string') continue;
       if (source.kind === 'gem') {
@@ -56,13 +61,23 @@ function findSignals(sources, rules) {
       if (!m) continue;
       if (Number.isFinite(c.rule.attribute)) {
         const attribute = Object.keys(ATTRIBUTE_KEYS).find((a) => m[0].toLowerCase().includes(a));
-        if (attribute) add(`${c.rule.id}:${attribute}`, c.rule.id, source, { attribute });
+        // "Spell Damage per 10 Strength" is for a build of spells; "Attack Damage per…" for one of attacks.
+        const wording = m[0].toLowerCase();
+        const bound = wording.includes('spell damage') ? ['spell'] : wording.includes('attack damage') ? ['attack'] : null;
+        if (attribute && fits(bound)) add(`${c.rule.id}:${attribute}`, c.rule.id, source, { attribute });
         continue;
       }
       add(c.rule.id, c.rule.id, source);
     }
   }
-  return [...found.values()];
+  // A rule that makes others void (no Mana at all) takes them out: they are neither weighed nor said.
+  const hits = [...found.values()];
+  const voided = new Set();
+  for (const hit of hits) {
+    const rule = (Array.isArray(rules) ? rules : []).find((r) => r && r.id === hit.id);
+    for (const id of (rule && Array.isArray(rule.cancels) ? rule.cancels : [])) voided.add(id);
+  }
+  return hits.filter((hit) => !voided.has(hit.id));
 }
 
 const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '');
@@ -98,8 +113,8 @@ function applySignals(weights, hits, rules) {
   }
   // What is worth nothing stays at nothing, whatever another rule raised it to (no Mana beats "Mana is damage").
   for (const key of zeroed) out[key] = 0;
-  // One stat becoming another takes the other's weight as it stands once the rest is done.
-  for (const fold of folds) out[fold.from] = Math.max(Number(out[fold.from]) || 0, Number(out[fold.to]) || 0);
+  // One stat becoming another is worth exactly what the other is, once the rest is done: more, or less.
+  for (const fold of folds) out[fold.from] = Number(out[fold.to]) || 0;
   return { weights: out, signals };
 }
 

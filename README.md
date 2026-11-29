@@ -27,15 +27,17 @@ The first time, download the source from that page (Code, Download ZIP), unzip i
 **Rook recognises how your build scales when it is not the obvious way.** This is the third part of his engine, and the Mana-stacking build is what it was built against.
 
 - From a Path of Building file Rook now reads your passives and every gem you use, not only your gear and totals. Your passives are numbers in the file; a new data file, "Rook's book", turns them into names and wording.
-- He looks for wording that makes one stat count as another, on your passives, your gems and the items you wear. Seven rules to begin with:
-  - Mana as damage (the Archmage gem; "Spell Damage per 100 maximum Mana")
-  - Mana that takes hits before Life (Mind Over Matter, and the passives that do it in part)
-  - Life and Chaos Resistance that do nothing (Chaos Inoculation)
-  - no Mana at all (Blood Magic)
-  - an attribute as damage ("Spell Damage per 10 Strength")
-  - Energy Shield that becomes Mana (Eldritch Battery)
+- He looks for wording that makes one stat count as another, on your passives, your gems and the items you wear. Eight rules to begin with:
+  - Mana as damage (the Archmage gem; "Spell Damage per 100 maximum Mana"), for a build of spells only: Archmage does nothing for a bow
+  - Mana that takes hits before Life: all of each hit (Mind Over Matter), Elemental damage only, or a small share, each said and weighed for what it is
+  - Life and Chaos Resistance that do nothing (Chaos Inoculation). Rook then stops asking for either, and no longer offers Chaos as what might be killing you
+  - no Mana at all (Blood Magic), which makes the Mana rules void
+  - an attribute as damage ("Spell Damage per 10 Strength"), for the kind of build the wording names
+  - Energy Shield that becomes Mana (Eldritch Battery): worth exactly what Mana is to you
 - When one is found he weighs gear accordingly in every search and comparison, and says so in one line under the Build line, naming what does it: "Maximum Mana counts as damage for you (Archmage and Arcane Intensity)."
 - It is a direction, not a size. Rook cannot say whether 40 Mana beats 12% Spell Damage, only that Mana now counts, and the note on the weights calls it a judgement. For exact figures there is Path of Building itself.
+- If you have set stat weights by hand, or follow a guide's, Rook says what he found and that he has left your weights as they are.
+- Passives you have given to one weapon set only are left out, since they are on half the time at most.
 - A build saved for another version of the passive tree than Rook's book is for is not guessed at: "Your passives were not read", and the gems still count.
 - The rules are in `data/signals.json` and can be edited. They were checked against today's game data and will be regenerated after 1.0, when the passive tree is rebuilt.
 

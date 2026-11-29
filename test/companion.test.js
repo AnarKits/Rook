@@ -4235,7 +4235,14 @@ test('0.32.0 signals: a Mana-stacking build is recognised from its file, weighed
   const { session } = makeSession();
   session.start();
   session.importBuild(encodePobCode(xml));
-  const state = session.getState();
+  // The test character holds a bow: Archmage and Spell Damage do nothing for attacks, and Rook does not say they do.
+  let state = session.getState();
+  assert.ok(!state.build.signals.list.some((sig) => sig.id === 'mana-damage'), 'not for a build of attacks');
+  assert.ok(state.build.signals.list.some((sig) => sig.id === 'mana-takes-hits'), 'Mind Over Matter holds whatever the build fights with');
+  // Told it is a build of spells (as a wand or staff in hand would tell him), the Mana rule holds.
+  session.resetWeights('spell');
+  state = session.getState();
+  assert.equal(state.build.signals.applied, true);
   const says = state.build.signals.list.map((sig) => sig.say).join(' | ');
   assert.match(says, /Maximum Mana counts as damage for you \(Archmage and Arcane Intensity\)/);
   assert.match(says, /Mana takes hits before your Life \(Mind Over Matter\)/);
@@ -4244,12 +4251,30 @@ test('0.32.0 signals: a Mana-stacking build is recognised from its file, weighed
   assert.ok(w['# to maximum mana'] >= w['# to maximum life'], 'Mana is weighed at least as Life is');
   assert.equal(w['# to maximum energy shield'], w['# to maximum mana']);
   assert.ok(w['# to maximum mana'] > plain.session.weights['# to maximum mana']);
+  // A weight set by hand is the player's: the signals are still said, and the page is told they are not in the weights.
+  session.setWeight('# to maximum mana', 0.1);
+  assert.equal(session.getState().build.signals.applied, false);
+  session.resetWeights('spell');
   assert.ok(session.weightNotes.some((n) => /Maximum Mana counts as damage.*A judgement/.test(n)), 'the reason is among the notes on the weights, and called a judgement');
   // A build saved for another version of the tree: its passives are not read, and Rook says so (the gem still counts).
   const other = makeSession();
   other.session.start();
   other.session.importBuild(encodePobCode(xml.replace('treeVersion="0_5"', 'treeVersion="1_0"')));
+  other.session.resetWeights('spell');
   const o = other.session.getState().build.signals;
   assert.match(o.unread, /saved for another version of the passive tree \(1\.0\)/);
   assert.deepEqual(o.list.map((sig) => sig.id), ['mana-damage']);
+
+  // Chaos Inoculation: nothing asks for Life or Chaos Resistance, and Chaos is not offered as what is killing you.
+  const ci = makeSession();
+  ci.session.start();
+  ci.session.importBuild(encodePobCode(fx.POB_XML.replace('</PathOfBuilding2>', '<Tree activeSpec="1"><Spec treeVersion="0_5" nodes="56349"/></Tree></PathOfBuilding2>')));
+  const c = ci.session.getState();
+  assert.ok(c.build.signals.list.some((sig) => sig.id === 'no-life'));
+  const chaos = c.checklist.checkup.lines.find((line) => line.id === 'chaos');
+  assert.equal(chaos.pass, true);
+  assert.match(chaos.text, /immune/);
+  ci.session.setKiller('chaos');
+  assert.match(ci.session.getState().killer.picked.say, /Chaos Inoculation: Chaos damage cannot hurt you/);
+  assert.equal(ci.session.getState().killer.picked.counted, false);
 });

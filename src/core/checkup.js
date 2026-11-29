@@ -128,6 +128,10 @@ function checkup(o) {
     const have = num(stats.ChaosResist);
     const table = data.chaos || {};
     const want = o && o.stageId && o.stageId in table ? num(table[o.stageId]) : null;
+    // Chaos Inoculation: immune to Chaos damage, so its Resistance is not a thing to fix.
+    if (o && o.noLife) {
+      lines.push({ id: 'chaos', label: 'Chaos Resistance', pass: true, want: 'nothing: you are immune', text: 'Chaos Inoculation makes you immune to Chaos damage, so this does not matter to you.', why: 'Chaos damage is the kind that least gear protects against.', fix: '', action: null, slot: null });
+    } else
     lines.push({
       id: 'chaos',
       label: 'Chaos Resistance',
@@ -188,7 +192,7 @@ function checkup(o) {
       text: !low ? unknown
         : `${low.label} damage: by Path of Building’s reckoning one hit of about ${whole(low.value)} would kill you. You stand up best to ${high.label} (about ${whole(high.value)}).`,
       why: 'The kind of damage you take worst is where the next sudden death comes from.',
-      fix: 'More Life raises every side. A Resistance under its maximum raises its own; Armour raises the Physical one.',
+      fix: o && o.noLife ? 'More Energy Shield raises every side. A Resistance under its maximum raises its own; Armour raises the Physical one.' : 'More Life raises every side. A Resistance under its maximum raises its own; Armour raises the Physical one.',
       action: null,
       slot: null,
     });

@@ -400,7 +400,10 @@
       ),
       // How the build scales, where that is not the obvious way: said once, here, naming what does it.
       b && b.signals && b.signals.list.length
-        ? h('ul', { class: 'signals-said' }, b.signals.list.map((sig) => h('li', null, sig.say)))
+        ? h('ul', { class: 'signals-said' },
+            b.signals.list.map((sig) => h('li', null, sig.say)),
+            // Hand-set weights, or a guide's, are left as they are: said, so the lines above are not taken for more than they are.
+            b.signals.applied ? null : h('li', { class: 'muted' }, 'The stat weights in use are your own (or a guide’s), so Rook has not changed them for this.'))
         : null,
       l.open.build && b && b.signals && b.signals.unread ? h('p', { class: 'muted small' }, b.signals.unread) : null,
       l.open.build && b ? h('p', { class: 'muted small' }, buildText) : null,
