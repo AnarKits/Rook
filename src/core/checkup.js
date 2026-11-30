@@ -198,6 +198,34 @@ function checkup(o) {
     });
   }
 
+  // The Life flask against the tier the level allows: a fix that costs gold at a vendor, not orbs.
+  {
+    const tiers = Array.isArray(o && o.flaskTiers) ? o.flaskTiers.filter((t) => t && typeof t.name === 'string' && Number.isFinite(t.level)) : [];
+    const flask = Array.isArray(o && o.flasks) ? o.flasks.find((f) => f && /life flask/i.test(String(f.baseType || ''))) : null;
+    // (A Magic flask's name carries its affixes round the tier; a Unique one is its own thing, not judged by tier.)
+    const unique = Boolean(flask && /unique/i.test(String(flask.rarity || '')));
+    const have = flask && !unique ? tiers.findIndex((t) => new RegExp(`\\b${t.name} Life Flask\\b`, 'i').test(String(flask.baseType))) : -1;
+    let best = -1;
+    if (level !== null) tiers.forEach((t, i) => { if (t.level <= level) best = i; });
+    const judged = have >= 0 && best >= 0;
+    const behind = judged && have < best;
+    const a = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+    lines.push({
+      id: 'flask',
+      label: 'Life flask',
+      pass: judged ? !behind : null,
+      want: best >= 0 ? `${tiers[best].name}, from level ${tiers[best].level}` : 'the newest your level allows',
+      text: unique ? 'A Unique flask: Rook does not judge those by their size.'
+        : !judged ? unknown
+        : behind ? `Yours is ${a(tiers[have].name)} ${tiers[have].name} Life Flask; from level ${tiers[best].level} you can use ${a(tiers[best].name)} ${tiers[best].name} one.`
+        : `${tiers[have].name} Life Flask: the newest your level allows.`,
+      why: 'A newer flask gives back more Life each time you drink.',
+      fix: 'A vendor in town usually sells the newer one, for gold: no orbs needed.',
+      action: behind ? 'get a newer Life flask' : null,
+      slot: null,
+    });
+  }
+
   return {
     lines,
     next: lines.find((l) => l.pass === false) || null,

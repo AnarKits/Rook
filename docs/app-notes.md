@@ -1,4 +1,4 @@
-# Rook app — v0.33.0 (2026-11-29)
+# Rook app — v0.34.0 (2026-11-30)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -26,6 +26,15 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 ## EXPERIMENT 0.31.0-hud.1 (branch experiment-hud, 29 Nov 2026): Rook only on screen when called
 
 Ryan: the overlay should work like Overwolf's, one key combination to open it and the same to hide it, with what was open kept. `settings.presence` is `call` (default on this branch) or `always`. The page puts `hud-mode` on the root from the setting, `hud-open` when the overlay is up (`UI.setHud`, set by `UI.summon` and by any `UI.openPanel`), and `hud-peek` while a line of Rook's is showing (crow.js `_show` / `_removeLine`). CSS hides the crow, card, window and notices when `hud-mode` and neither of the other two. The overlay's window is never hidden. `UI.summon` in this mode opens the last window (or the Gear checker) without the card, and on the second press closes everything. Not merged to `main`; fetched by `try-hud.bat`. Bump the `-hud.N` version with every push.
+
+## 0.34.0 (30 Nov 2026): the Quiet stage, a once-only offer, the Life flask
+
+- `data/overlay-presets.json`: a `quiet` preset (Standard's `show`, `alerts: answers`, `chattiness: quiet`), `chattiness: normal` on the other three, and `offers` (`from`, `to`, `copies`, `firstTrade`). `_presetSets(id, voice)` sets chattiness only when the player picks a stage (`applyPreset`), not when settings are read at start-up.
+- `Session.copies` (saved) counts items shown, ever. `_stageOffer()` returns the stage to offer when the player is on `from`, has shown `copies` items and (where asked) has `settings.tradeIntro === false`; `onClipboardText` makes the offer only when Rook has nothing of his own to say about the item and no craft is under way, and after the item's own event (the plain note still shows). `_stageOffered(to)` records `settings.offered` (asked once) and `settings.offerPending` only when the brain really spoke (not at silent); `state.stageOffer` (`_pendingOffer()`) shows it in Settings until a preset is applied or `dismissNotice('stage:…')`. An offer with `line: "more"` uses crow line `stageOfferMore` (same category `stageOffer`). Crow event `stageOffer` (kind ask, button action `preset-<id>`, handled in `UI.handleAction`).
+- Check-up line `flask`: the build file's Life flask (`build.other`, by base type name) against `data/leveling.json` `flasks` for the level; unknown without a file or with a name not in the list. The tier is matched anywhere in the name (Magic flasks); a Unique flask is not judged.
+- Review fixes before release: `chattiness` is governed by presets (`_governed`, `_presetFor`; `hush()` too), so loudness changed by hand makes the preset `custom`; `preset-` actions accept digits and hyphens.
+- 316 tests.
+
 ## 0.33.0 (29 Nov 2026): the one next thing, and Price it
 
 - `Session._whatNow()` gives `state.whatNow {kind, text, why, button, open}`: `start` (no build), `killer` (a kind picked, counted and not at its maximum), `checklist` (the checklist's next, else the check-up's), `upgrade` (a search has found one), `none`. One sentence each. Rook's card shows it first (`.card-now`) with a button that opens the place.

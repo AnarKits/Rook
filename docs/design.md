@@ -49,7 +49,7 @@ Rook changes jobs; he is not outgrown. Three stages, offered when he notices pro
 
 1. **Teach** (today's Simple): one thing at a time, every term explained, every suggestion with its reason.
 2. **Assist** (Standard): the answer without the lesson.
-3. **Quiet**: he speaks only when something is wrong (a gate tripped, a Resistance about to drop, a clear upgrade copied).
+3. **Quiet**: he speaks only when something is wrong (a gate tripped, a Resistance about to drop, a clear upgrade copied). Built in 0.34.0 as a preset, with the offer of each next stage made once (`data/overlay-presets.json`, `offers`).
 
 The durable core for experienced players is the engine: gates, the upgrade search, the crafting coach's next
 step, pricing, the campaign's permanent rewards. Every league resets characters, every patch changes rules, and

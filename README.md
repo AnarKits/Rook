@@ -22,7 +22,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.33.0-hud.3)
+## THIS IS AN EXPERIMENT (0.34.0-hud.4)
 
 This copy of Rook tries one idea: **Rook is only on screen when you call him.** It is fetched by `try-hud.bat` into its own folder and is not the Rook that `update.bat` gives you.
 
@@ -32,6 +32,16 @@ This copy of Rook tries one idea: **Rook is only on screen when you call him.** 
 - It shares your settings and character with your usual Rook. Run one of the two at a time.
 
 What to look at first: after putting him away and calling him back a few times with the game running, **can you still click his buttons?** An old note says hiding the whole overlay once left it unclickable; this experiment hides only what is drawn, never the window, to avoid that.
+
+## What changed in 0.34.0
+
+- **Rook grows quieter as you get better, when you say so.** There is a fourth choice under "How much Rook shows": **Quiet**, for players who know the game. He shows what Standard shows, and speaks only when it matters: a clear upgrade, a piece that would switch something off, a question after several deaths. Everything else waits until you look.
+- **He offers the next stage once, and never switches by himself.** On Simple, after you have shown him forty items and finished your first trade (or put the walkthrough away), he asks: "You seem to have the hang of this: want to see the numbers too?" with a button for Standard. On Standard, after a hundred and fifty items, he asks whether to say less, with a button for Quiet. The item you copied still gets its own answer first. Say nothing and nothing changes; he does not ask again, but the offer waits in Settings under "How much Rook shows" until you take it or say no thanks. The numbers are in `data/overlay-presets.json`.
+- **How much he says is part of a stage.** Change his loudness by hand (or hush him) and Settings shows "Custom", as it does for any other switch a stage sets.
+- **Your Life flask is in the check-up.** If your build file shows a Life flask a tier or more behind what your level allows, Rook says so: "Yours is a Medium Life Flask; from level 23 you can use a Giant one." The fix costs gold at a vendor, not orbs. A Magic flask is read by the size in its name; a Unique one is not judged. Without a build file he does not judge it.
+
+Choosing a stage sets how much Rook says of his own accord; a loudness you set yourself under Settings, Advanced is kept until you choose a stage again.
+
 ## What changed in 0.33.0
 
 - **Rook always has one answer to "what now?"** His card opens with it: "Next: Fill your empty Off Hand. Anything worn there is a gain, and cheap at a low level." with a button that takes you there. It follows what has happened: with no character yet it is "Tell Rook about your character"; a craft under way comes first; then the fix for what you have said keeps killing you; otherwise the checklist's next step; then an upgrade a search already found; and with nothing to fix, how to put him to use. From typed numbers, with nothing failing, he asks to be shown the gear he has not seen, and does not say all is well. He does not claim an upgrade over a piece he has never seen.
