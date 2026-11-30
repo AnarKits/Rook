@@ -198,6 +198,30 @@ function checkup(o) {
     });
   }
 
+  // The Life flask against the tier the level allows: a fix that costs gold at a vendor, not orbs.
+  {
+    const tiers = Array.isArray(o && o.flaskTiers) ? o.flaskTiers.filter((t) => t && typeof t.name === 'string' && Number.isFinite(t.level)) : [];
+    const flask = Array.isArray(o && o.flasks) ? o.flasks.find((f) => f && /life flask/i.test(String(f.baseType || ''))) : null;
+    const have = flask ? tiers.findIndex((t) => new RegExp(`^${t.name}\\b`, 'i').test(String(flask.baseType))) : -1;
+    let best = -1;
+    if (level !== null) tiers.forEach((t, i) => { if (t.level <= level) best = i; });
+    const judged = have >= 0 && best >= 0;
+    const behind = judged && have < best;
+    lines.push({
+      id: 'flask',
+      label: 'Life flask',
+      pass: judged ? !behind : null,
+      want: best >= 0 ? `${tiers[best].name}, from level ${tiers[best].level}` : 'the newest your level allows',
+      text: !judged ? unknown
+        : behind ? `Yours is a ${flask.baseType}; from level ${tiers[best].level} you can use a ${tiers[best].name} one.`
+        : `${flask.baseType}: the newest your level allows.`,
+      why: 'A newer flask gives back more Life each time you drink.',
+      fix: 'A vendor in town usually sells the newer one, for gold: no orbs needed.',
+      action: behind ? 'get a newer Life flask' : null,
+      slot: null,
+    });
+  }
+
   return {
     lines,
     next: lines.find((l) => l.pass === false) || null,

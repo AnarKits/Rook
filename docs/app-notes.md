@@ -1,4 +1,4 @@
-# Rook app — v0.33.0 (2026-11-29)
+# Rook app — v0.34.0 (2026-11-30)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -22,6 +22,13 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: Modifier weights exist only as community estimates (Craft of Exile from trade listings; poe2db / Krakenbul's Prohibited Library spreadsheets from recombinators). Ryan chose not to ask for permission: no weights for now.
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
+
+## 0.34.0 (30 Nov 2026): the Quiet stage, a once-only offer, the Life flask
+
+- `data/overlay-presets.json`: a `quiet` preset (Standard's `show`, `alerts: answers`, `chattiness: quiet`), `chattiness: normal` on the other three, and `offers` (`from`, `to`, `copies`, `firstTrade`). `_presetSets(id, voice)` sets chattiness only when the player picks a stage (`applyPreset`), not when settings are read at start-up.
+- `Session.copies` (saved) counts items shown, ever. `_stageOffer()` returns the stage to offer when the player is on `from`, has shown `copies` items and (where asked) has `settings.tradeIntro === false`; it records `settings.offered` so it is asked once. `onClipboardText` makes the offer only when Rook has nothing of his own to say about the item and no craft is under way. Crow event `stageOffer` (kind ask, button action `preset-<id>`, handled in `UI.handleAction`).
+- Check-up line `flask`: the build file's Life flask (`build.other`, by base type name) against `data/leveling.json` `flasks` for the level; unknown without a file or with a name not in the list.
+- 316 tests.
 
 ## 0.33.0 (29 Nov 2026): the one next thing, and Price it
 

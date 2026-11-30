@@ -333,6 +333,8 @@ class Session {
     this.guide = null;
     this.guideSource = null;
     this.keep = saved.keep && typeof saved.keep === 'object' ? { ...saved.keep } : {};
+    // How many items the player has shown Rook, ever: what he goes by when offering to say less.
+    this.copies = Number.isFinite(saved.copies) && saved.copies > 0 ? Math.floor(saved.copies) : 0;
     // What the player says keeps killing them (data/killers.json), and where Rook has already asked.
     this.killer = saved.killer && typeof saved.killer.kind === 'string' && this._killerKind(saved.killer.kind) ? { kind: saved.killer.kind, at: Number(saved.killer.at) || 0 } : null;
     this.areaDeaths = { code: null, n: 0, asked: false };
@@ -401,6 +403,7 @@ class Session {
       guides: { at: this.guideAt, list: this.guideList },
       switchSaid: this.switchSaid,
       keep: this.keep,
+      copies: this.copies,
       killer: this.killer,
       dismissed: [...this.brain.dismissed],
       zonesSeen: this.zonesSeen,
@@ -1599,7 +1602,7 @@ class Session {
     return { alerts: settings.alerts, tidy: settings.tidy !== false, show };
   }
 
-  _presetSets(id) {
+  _presetSets(id, voice) {
     const preset = this._presets().find((x) => x.id === id);
     if (!preset) return false;
     const sets = preset.sets;
@@ -1609,15 +1612,39 @@ class Session {
       ...this.settings,
       ...(ALERTS.includes(sets.alerts) ? { alerts: sets.alerts } : {}),
       ...(typeof sets.tidy === 'boolean' ? { tidy: sets.tidy } : {}),
+      // How much he says of his own accord goes with the stage: Quiet is quiet, the others put his voice back.
+      // (Only when the player picks a stage: settings read at start-up keep the loudness they were saved with.)
+      ...(voice && ['quiet', 'normal', 'chatty'].includes(sets.chattiness) ? { chattiness: sets.chattiness } : {}),
       show,
       preset: preset.id,
     };
     return true;
   }
 
+  /**
+   * The stages (docs/design.md, "Staying useful as the player improves"): Rook offers the next one, once, when he
+   * has seen enough of the player's play, and never switches by himself. What "enough" is, is data.
+   * @returns {{to: string, name: string}|null} the stage to offer now, already marked as offered
+   */
+  _stageOffer() {
+    const offers = this.data.overlayPresets && Array.isArray(this.data.overlayPresets.offers) ? this.data.overlayPresets.offers : [];
+    const offered = Array.isArray(this.settings.offered) ? this.settings.offered : [];
+    for (const offer of offers) {
+      if (!offer || offer.from !== this.settings.preset || offered.includes(offer.to)) continue;
+      const preset = this._presets().find((x) => x.id === offer.to);
+      if (!preset) continue;
+      if (!(Number.isFinite(offer.copies) && this.copies >= offer.copies)) continue;
+      if (offer.firstTrade && this.settings.tradeIntro !== false) continue;
+      this.settings = { ...this.settings, offered: [...offered, offer.to].slice(-10) };
+      this._save();
+      return { to: preset.id, name: preset.name };
+    }
+    return null;
+  }
+
   /** Put a preset in force. Everything it does not govern (hotkeys, the league, Rook's look) is left alone. */
   applyPreset(id) {
-    if (!this._presetSets(String(id || ''))) throw userError('That preset does not exist.');
+    if (!this._presetSets(String(id || ''), true)) throw userError('That preset does not exist.');
     this.brain.setSettings(this.settings);
     this._save();
     this._changed();
@@ -1979,6 +2006,9 @@ class Session {
         elementalShifted: (() => { const p = this._penalty(); return Boolean(p && (p.unknown || p.pob !== p.game)); })(),
         // Chaos Inoculation: Life is 1 and Chaos damage does nothing, so neither is asked for.
         noLife: this._hasSignal('no-life') || Number(this._buildStats().Life) === 1,
+        // Flasks in the build file (they are not gear, so they sit apart), against the tiers each level allows.
+        flasks: this.build.other ? Object.values(this.build.other).filter((it) => it && /flask/i.test(`${it.itemClass || ''} ${it.baseType || ''}`)) : null,
+        flaskTiers: this.data.leveling && Array.isArray(this.data.leveling.flasks) ? this.data.leveling.flasks : null,
       });
     }
     return result;
@@ -2047,6 +2077,7 @@ class Session {
     this.lastItem = item;
     this._trackCraft(item);
     this.clip = { ...this.clip, count: this.clip.count + 1, at: this.now(), name: describeItem(item), problem: null };
+    this.copies += 1;
 
     const slots = candidateSlots(item.itemClass);
     let comparison = null;
@@ -2150,6 +2181,12 @@ class Session {
       // (For a slot he has not seen, the two sentences about showing him give way to the one about pricing.)
       if (what && what.kind === 'price' && unseen) note = `Rook has not seen your ${slotLabel}. ${what.title}.`;
       else if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
+    }
+
+    // With nothing of his own to say about this item, and enough seen, he may offer the next stage (once).
+    if (!actions.length && !this.coach.active) {
+      const offer = this._stageOffer();
+      if (offer) actions = this.brain.handle({ type: 'stageOffer', to: offer.to, name: offer.name });
     }
 
     this._changed();

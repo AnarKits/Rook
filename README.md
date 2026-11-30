@@ -22,6 +22,14 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.34.0
+
+- **Rook grows quieter as you get better, when you say so.** There is a fourth choice under "How much Rook shows": **Quiet**, for players who know the game. He shows what Standard shows, and speaks only when it matters: a clear upgrade, a piece that would switch something off, a question after several deaths. Everything else waits until you look.
+- **He offers the next stage once, and never switches by himself.** On Simple, after you have shown him forty items and finished your first trade (or put the walkthrough away), he asks: "You seem to have the hang of this: want me to say less?" with a button for Standard. On Standard, after a hundred and fifty items, he offers Quiet the same way. Say nothing and nothing changes; he does not ask again. The numbers are in `data/overlay-presets.json`.
+- **Your Life flask is in the check-up.** If your build file shows a Life flask a tier or more behind what your level allows, Rook says so: "Yours is a Medium Life Flask; from level 23 you can use a Giant one." The fix costs gold at a vendor, not orbs. Without a build file he does not judge it.
+
+Choosing a stage sets how much Rook says of his own accord; a loudness you set yourself under Settings, Advanced is kept until you choose a stage again.
+
 ## What changed in 0.33.0
 
 - **Rook always has one answer to "what now?"** His card opens with it: "Next: Fill your empty Off Hand. Anything worn there is a gain, and cheap at a low level." with a button that takes you there. It follows what has happened: with no character yet it is "Tell Rook about your character"; a craft under way comes first; then the fix for what you have said keeps killing you; otherwise the checklist's next step; then an upgrade a search already found; and with nothing to fix, how to put him to use. From typed numbers, with nothing failing, he asks to be shown the gear he has not seen, and does not say all is well. He does not claim an upgrade over a piece he has never seen.

@@ -278,6 +278,13 @@ class CrowBrain {
         break;
       }
 
+      case 'stageOffer': {
+        // An offer to say less, made once; the player decides. Short of silent, whatever the loudness.
+        if (level === LEVELS.silent) break;
+        out.push(...this._notice(this._say('stageOffer', { name: event.name }, { kind: 'ask', buttons: [{ label: `Switch to ${event.name}`, action: `preset-${event.to}` }] }), { subject: `stage:${event.to}`, weight: 3, prompted: true }));
+        break;
+      }
+
       case 'killerAsk': {
         // Quest-style, once for the place: a question with a way to answer it.
         if (level < LEVELS.quiet) break;
