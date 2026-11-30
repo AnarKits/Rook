@@ -33,6 +33,9 @@
     "stageOffer": [
       "You hardly need things explained now: shall I say less? ({name})"
     ],
+    "stageOfferMore": [
+      "You know your way round now: shall I show the numbers too? ({name})"
+    ],
     "killerAsk": [
       "Death {n} in this place: tell me what's killing you and I'll say what to fix."
     ],
@@ -140,6 +143,9 @@
     ],
     "stageOffer": [
       "You seem to have the hang of this: want me to say less? ({name})"
+    ],
+    "stageOfferMore": [
+      "You seem to have the hang of this: want to see the numbers too? ({name})"
     ],
     "killerAsk": [
       "That's {n} deaths here: tell me what keeps killing you and I'll find a fix."

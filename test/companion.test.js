@@ -4380,14 +4380,44 @@ test('0.34.0 stages: a Quiet preset, and Rook offers the next stage once when he
   assert.deepEqual(offer.buttons.map((b) => b.action), ['preset-standard']);
   assert.equal(offer.kind, 'ask');
   assert.ok(saved().settings.offered.includes('standard'));
+  // (0.34.0 review) The item still gets its own plain answer, first; the offer comes after it and does not stand in for it.
+  const itemAt = events.findIndex((e) => e.type === 'item');
+  const offerAt = events.findIndex((e) => e.type === 'crow' && e.actions.some((a) => a.category === 'stageOffer'));
+  assert.ok(itemAt >= 0 && offerAt > itemAt);
+  assert.equal(events[itemAt].spoken, false, 'the plain note about the item still shows');
+  assert.ok(events[itemAt].ack.text);
+  // Simple to Standard shows more, so the question is about numbers, not about saying less.
+  assert.doesNotMatch(offer.text, /say less/i);
+  assert.match(offer.text, /numbers/i);
+  // The offer waits in Settings until it is answered, so a mark that was never read is not lost.
+  assert.deepEqual(session.getState().stageOffer, { to: 'standard', name: 'Standard' });
+  assert.equal(saved().settings.offerPending, 'standard');
   for (let i = 0; i < 5; i += 1) assert.ok(!copy().includes('stageOffer'), 'asked once, never again');
   assert.equal(session.getState().settings.preset, 'simple', 'he never switches by himself');
+  session.dismissNotice('stage:standard');
+  assert.equal(session.getState().stageOffer, null, 'waved away: gone from Settings too');
+  // Silent: nothing is said, so nothing is used up; he asks once he may speak again.
+  {
+    const mute = makeSession();
+    mute.session.start(); mute.session.importSample(); mute.session.setSettings({ tradeIntro: false });
+    mute.session.settings = { ...mute.session.settings, chattiness: 'silent' };
+    mute.session.brain.setSettings(mute.session.settings);
+    for (let i = 0; i < 45; i += 1) { mute.events.length = 0; mute.session.onClipboardText(fx.MAGIC_ONE_MOD); assert.ok(!crowSays(mute.events).includes('stageOffer')); }
+    assert.ok(!(mute.saved().settings.offered || []).includes('standard'), 'an offer nobody saw is not counted as made');
+    assert.equal(mute.session.getState().stageOffer, null);
+    mute.session.settings = { ...mute.session.settings, chattiness: 'normal' };
+    mute.session.brain.setSettings(mute.session.settings);
+    mute.events.length = 0; mute.session.onClipboardText(fx.MAGIC_ONE_MOD);
+    assert.ok(crowSays(mute.events).includes('stageOffer'));
+  }
 
   // Taken up: Standard. Much later, Quiet is offered the same way.
   session.applyPreset('standard');
   for (let i = 0; i < 200; i += 1) copy();
   assert.ok(saved().settings.offered.includes('quiet'));
+  assert.deepEqual(session.getState().stageOffer, { to: 'quiet', name: 'Quiet' });
   session.applyPreset('quiet');
+  assert.equal(session.getState().stageOffer, null, 'answered');
   state = session.getState();
   assert.equal(state.settings.preset, 'quiet');
   assert.equal(state.settings.chattiness, 'quiet', 'in Quiet he speaks only when it matters');
@@ -4395,6 +4425,19 @@ test('0.34.0 stages: a Quiet preset, and Rook offers the next stage once when he
   // Back to Simple puts his voice back.
   session.applyPreset('simple');
   assert.equal(session.getState().settings.chattiness, 'normal');
+  // (0.34.0 review) How much he says is part of a stage: changed by hand, the name no longer fits.
+  session.applyPreset('standard');
+  session.setSettings({ chattiness: 'chatty' });
+  assert.equal(session.getState().settings.preset, 'custom');
+  session.setSettings({ chattiness: 'normal' });
+  assert.equal(session.getState().settings.preset, 'standard');
+  session.applyPreset('quiet');
+  session.setSettings({ chattiness: 'chatty' });
+  assert.equal(session.getState().settings.preset, 'custom', 'Quiet and chatty is not Quiet');
+  session.applyPreset('simple');
+  session.hush();
+  assert.equal(session.getState().settings.preset, 'custom', 'hushed by hand');
+  session.applyPreset('simple');
   // A player on Full, or with settings of their own, is never offered a stage.
   const full = makeSession();
   full.session.start(); full.session.importSample(); full.session.applyPreset('full'); full.session.setSettings({ tradeIntro: false });
@@ -4416,6 +4459,16 @@ test('0.34.0 check-up: a Life flask a tier or more behind what the level allows 
   assert.equal(run([], 23).pass, null);
   assert.equal(run(undefined, 23).pass, null);
   assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Odd Life Flask' }], 23).pass, null, 'a name Rook does not know: not judged');
+  // (0.34.0 review) A Magic flask carries its affixes in its name; a Unique one is not judged by its tier; "an" before a vowel.
+  line = run([{ itemClass: 'Life Flasks', rarity: 'Magic', baseType: 'Seething Medium Life Flask of the Doctor' }], 23);
+  assert.equal(line.pass, false);
+  assert.equal(run([{ itemClass: 'Life Flasks', rarity: 'Magic', baseType: 'Seething Giant Life Flask of the Doctor' }], 23).pass, true);
+  line = run([{ itemClass: 'Life Flasks', rarity: 'Unique', name: 'Odd One', baseType: 'Medium Life Flask' }], 60);
+  assert.equal(line.pass, null);
+  assert.equal(line.action, null);
+  assert.match(line.text, /Unique/);
+  line = run([{ itemClass: 'Life Flasks', baseType: 'Lesser Life Flask' }], 90);
+  assert.doesNotMatch(`${line.text} ${line.want}`, /\ba [AEIOU]/);
   // In the session the line is there, and unknown when the build file carries no flask.
   const { session } = makeSession();
   session.start(); session.importSample();

@@ -422,6 +422,15 @@
         sizeSection(s),
         h('h3', { class: 'section-title' }, 'How much Rook shows'),
         choice('How much Rook shows', options, custom ? 'custom' : s.preset, pick),
+        // An offer Rook made and nobody answered waits here, so a mark that was never read is not lost.
+        state.stageOffer && !asking
+          ? h('div', { class: 'box' },
+              h('p', null, `Rook thinks you are ready for ${state.stageOffer.name}. He will not switch by himself.`),
+              h('div', { class: 'row' },
+                h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('preset.apply', state.stageOffer.to) }, `Switch to ${state.stageOffer.name}`),
+                h('button', { class: 'link', type: 'button', onclick: () => UI.run('notice.dismiss', `stage:${state.stageOffer.to}`) }, 'No thanks'),
+              ))
+          : null,
         asking
           ? h('div', { class: 'box box-warn' },
               h('p', null, `Switch to ${asking.name}? That replaces the set-up you made by hand.`),

@@ -279,9 +279,10 @@ class CrowBrain {
       }
 
       case 'stageOffer': {
-        // An offer to say less, made once; the player decides. Short of silent, whatever the loudness.
+        // An offer of the next stage, made once; the player decides. Short of silent, whatever the loudness.
+        // (Two questions: one stage shows more, the other has him say less.)
         if (level === LEVELS.silent) break;
-        out.push(...this._notice(this._say('stageOffer', { name: event.name }, { kind: 'ask', buttons: [{ label: `Switch to ${event.name}`, action: `preset-${event.to}` }] }), { subject: `stage:${event.to}`, weight: 3, prompted: true }));
+        out.push(...this._notice(this._say('stageOffer', { name: event.name }, { text: event.line === 'more' ? this._line('stageOfferMore', { name: event.name }) : null, kind: 'ask', buttons: [{ label: `Switch to ${event.name}`, action: `preset-${event.to}` }] }), { subject: `stage:${event.to}`, weight: 3, prompted: true }));
         break;
       }
 

@@ -1356,6 +1356,7 @@ class Session {
       start: this._start(),
       // The one next thing, for Rook's card: what to do now, why, and where.
       whatNow: this._whatNow(),
+      stageOffer: this._pendingOffer(),
       // What keeps killing the player: the kinds to pick from, and what Rook says about the one picked.
       killer: this._killerView(),
       level: this._level(),
@@ -1555,11 +1556,7 @@ class Session {
     if ('orbPrices' in p) next.orbPrices = cleanOrbPrices({ ...this.settings.orbPrices, ...(p.orbPrices && typeof p.orbPrices === 'object' && !Array.isArray(p.orbPrices) ? p.orbPrices : {}) }, this.data.orbPrices);
     // A setting a preset governs, changed by hand: the player is on their own set-up now.
     next.preset = this.settings.preset;
-    if (!p._preset && ('alerts' in p || 'tidy' in p || p.show)) {
-      const governed = this._governed(next);
-      const match = this._presets().find((x) => JSON.stringify(this._governed({ ...next, ...x.sets, show: { ...next.show, ...(x.sets.show || {}) } })) === JSON.stringify(governed));
-      next.preset = match ? match.id : 'custom';
-    }
+    if (!p._preset && ('alerts' in p || 'tidy' in p || 'chattiness' in p || p.show)) next.preset = this._presetFor(next);
     delete next._preset;
     if ('uniquesAfterFit' in p && typeof p.uniquesAfterFit !== 'boolean') next.uniquesAfterFit = this.settings.uniquesAfterFit !== false;
     const uniquesMoved = next.uniquesAfterFit !== (this.settings.uniquesAfterFit !== false);
@@ -1599,7 +1596,14 @@ class Session {
   _governed(settings) {
     const show = {};
     for (const x of this._presets()) for (const key of Object.keys(x.sets.show || {})) show[key] = Boolean(settings.show && settings.show[key]);
-    return { alerts: settings.alerts, tidy: settings.tidy !== false, show };
+    return { alerts: settings.alerts, tidy: settings.tidy !== false, chattiness: settings.chattiness, show };
+  }
+
+  /** The preset these settings amount to, or 'custom' when the player has made a set-up of their own. */
+  _presetFor(settings) {
+    const governed = JSON.stringify(this._governed(settings));
+    const match = this._presets().find((x) => JSON.stringify(this._governed({ ...settings, ...x.sets, show: { ...settings.show, ...(x.sets.show || {}) } })) === governed);
+    return match ? match.id : 'custom';
   }
 
   _presetSets(id, voice) {
@@ -1624,7 +1628,7 @@ class Session {
   /**
    * The stages (docs/design.md, "Staying useful as the player improves"): Rook offers the next one, once, when he
    * has seen enough of the player's play, and never switches by himself. What "enough" is, is data.
-   * @returns {{to: string, name: string}|null} the stage to offer now, already marked as offered
+   * @returns {{to: string, name: string, line: string}|null} the stage to offer now (not yet marked: see _stageOffered)
    */
   _stageOffer() {
     const offers = this.data.overlayPresets && Array.isArray(this.data.overlayPresets.offers) ? this.data.overlayPresets.offers : [];
@@ -1635,16 +1639,30 @@ class Session {
       if (!preset) continue;
       if (!(Number.isFinite(offer.copies) && this.copies >= offer.copies)) continue;
       if (offer.firstTrade && this.settings.tradeIntro !== false) continue;
-      this.settings = { ...this.settings, offered: [...offered, offer.to].slice(-10) };
-      this._save();
-      return { to: preset.id, name: preset.name };
+      return { to: preset.id, name: preset.name, line: offer.line === 'more' ? 'more' : 'less' };
     }
     return null;
+  }
+
+  /** The offer was really put to the player: it is not made again, and it waits in Settings until it is answered. */
+  _stageOffered(to) {
+    const offered = Array.isArray(this.settings.offered) ? this.settings.offered : [];
+    this.settings = { ...this.settings, offered: [...offered, to].slice(-10), offerPending: to };
+    this._save();
+  }
+
+  /** An offer made and not yet answered, for Settings (a mark on Rook that was never read does not outlast a restart). */
+  _pendingOffer() {
+    const to = this.settings.offerPending;
+    if (typeof to !== 'string' || to === this.settings.preset) return null;
+    const preset = this._presets().find((x) => x.id === to);
+    return preset ? { to: preset.id, name: preset.name } : null;
   }
 
   /** Put a preset in force. Everything it does not govern (hotkeys, the league, Rook's look) is left alone. */
   applyPreset(id) {
     if (!this._presetSets(String(id || ''), true)) throw userError('That preset does not exist.');
+    if (this.settings.offerPending) this.settings = { ...this.settings, offerPending: null }; // any choice of stage answers the offer
     this.brain.setSettings(this.settings);
     this._save();
     this._changed();
@@ -1654,6 +1672,10 @@ class Session {
   /** The player waved one of Rook's questions away. */
   dismissNotice(subject) {
     this.brain.dismiss(subject);
+    if (/^stage:/.test(String(subject)) && this.settings.offerPending) {
+      this.settings = { ...this.settings, offerPending: null };
+      this._changed();
+    }
     this._save();
   }
 
@@ -2035,6 +2057,7 @@ class Session {
   hush() {
     const actions = this.brain.handle({ type: 'hush' });
     this.settings = { ...this.settings, chattiness: 'quiet' };
+    this.settings.preset = this._presetFor(this.settings);
     this._save();
     this._changed();
     this._crow(actions);
@@ -2183,12 +2206,6 @@ class Session {
       else if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
     }
 
-    // With nothing of his own to say about this item, and enough seen, he may offer the next stage (once).
-    if (!actions.length && !this.coach.active) {
-      const offer = this._stageOffer();
-      if (offer) actions = this.brain.handle({ type: 'stageOffer', to: offer.to, name: offer.name });
-    }
-
     this._changed();
     this._crow(actions, cursor);
     // When Rook says nothing aloud, a short note still shows the copy landed.
@@ -2198,6 +2215,17 @@ class Session {
       ack: { title: item.name || item.baseType || 'Item', sub: [item.rarity, item.itemClass].filter(Boolean).join(' '), text: note, tone },
       cursor: cursor || null,
     });
+    // With nothing of his own to say about this item, and enough seen, he may offer the next stage (once). It comes
+    // after the item's own answer and never instead of it, and counts as made only if he really put it.
+    if (!actions.length && !this.coach.active) {
+      const offer = this._stageOffer();
+      const asked = offer ? this.brain.handle({ type: 'stageOffer', to: offer.to, name: offer.name, line: offer.line }) : [];
+      if (asked.length) {
+        this._stageOffered(offer.to);
+        this._changed();
+        this._crow(asked);
+      }
+    }
     return true;
   }
 

@@ -1,5 +1,5 @@
 {
-  "about": "Presets for how much of Rook is shown. Each is a name, who it is for, and the settings it sets: 'alerts' (answers: a line of text only for replies to what you did, everything else a mark; line: every note as a line of text; mark: marks only), 'tidy', and the 'show' switches. Add or change a preset here; no code changes. A player who alters any of these settings by hand is on 'Custom'. A preset may also set \"chattiness\" (how much Rook says of his own accord: quiet, normal or chatty). \"offers\": Rook offers the next stage once, never switching by himself, when a player on \"from\" has shown him \"copies\" items and, where \"firstTrade\" is true, has finished or put away the first-trade walkthrough.",
+  "about": "Presets for how much of Rook is shown. Each is a name, who it is for, and the settings it sets: 'alerts' (answers: a line of text only for replies to what you did, everything else a mark; line: every note as a line of text; mark: marks only), 'tidy', and the 'show' switches. Add or change a preset here; no code changes. A player who alters any of these settings by hand is on 'Custom'. A preset may also set \"chattiness\" (how much Rook says of his own accord: quiet, normal or chatty). \"offers\": Rook offers the next stage once, never switching by himself, when a player on \"from\" has shown him \"copies\" items and, where \"firstTrade\" is true, has finished or put away the first-trade walkthrough. \"line\": \"more\" asks whether to show the numbers too (the stage shows more); without it he asks whether to say less.",
   "presets": [
     {
       "id": "simple",
@@ -82,6 +82,7 @@
     {
       "from": "simple",
       "to": "standard",
+      "line": "more",
       "copies": 40,
       "firstTrade": true
     },
