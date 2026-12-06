@@ -210,20 +210,20 @@ function checkup(o) {
     const judged = have >= 0 && best >= 0;
     const behind = judged && have < best;
     const a = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
-    lines.push({
-      id: 'flask',
-      label: 'Life flask',
-      pass: judged ? !behind : null,
-      want: best >= 0 ? `${tiers[best].name}, from level ${tiers[best].level}` : 'the newest your level allows',
-      text: unique ? 'A Unique flask: Rook does not judge those by their size.'
-        : !judged ? unknown
-        : behind ? `Yours is ${a(tiers[have].name)} ${tiers[have].name} Life Flask; from level ${tiers[best].level} you can use ${a(tiers[best].name)} ${tiers[best].name} one.`
-        : `${tiers[have].name} Life Flask: the newest your level allows.`,
-      why: 'A newer flask gives back more Life each time you drink.',
-      fix: 'A vendor in town usually sells the newer one, for gold: no orbs needed.',
-      action: behind ? 'get a newer Life flask' : null,
-      slot: null,
-    });
+    // Said only when there is something to do: a flask that is fine, unknown or Unique takes no room in the list.
+    if (behind) {
+      lines.push({
+        id: 'flask',
+        label: 'Life flask',
+        pass: false,
+        want: `${tiers[best].name}, from level ${tiers[best].level}`,
+        text: `Yours is ${a(tiers[have].name)} ${tiers[have].name} Life Flask; you can use ${a(tiers[best].name)} ${tiers[best].name} one now.`,
+        why: 'A newer flask gives back more Life each time you drink.',
+        fix: 'A vendor in town usually sells it, for gold.',
+        action: 'get a newer Life flask',
+        slot: null,
+      });
+    }
   }
 
   return {

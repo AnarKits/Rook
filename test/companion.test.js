@@ -641,7 +641,7 @@ test('session: what the character is short of counts first, in the scores, the s
   assert.ok(points.every((p) => Array.isArray(p.fits) && typeof p.after === 'boolean'));
   assert.ok(points.some((p) => p.fits.some((f) => f.kind === 'synergy' && /Life you are short of/.test(f.text))));
   const cu = state.checklist.checkup;
-  assert.deepEqual(cu.lines.map((line) => line.id), ['attributes', 'spirit', 'mana', 'accuracy', 'chaos', 'wearable', 'maxhit', 'flask']);
+  assert.deepEqual(cu.lines.map((line) => line.id), ['attributes', 'spirit', 'mana', 'accuracy', 'chaos', 'wearable', 'maxhit']);
   assert.equal(cu.lines.find((line) => line.id === 'chaos').pass, true, 'Chaos Resistance 11% of the 0% asked for after the acts');
   assert.equal(state.settings.uniquesAfterFit, true);
   session.setSettings({ uniquesAfterFit: 'no' });
@@ -4450,27 +4450,27 @@ test('0.34.0 check-up: a Life flask a tier or more behind what the level allows 
   const run = (flasks, level) => checkup({ stats: {}, level, data: checklistData.checkup, worn: () => null, slots: [], flasks, flaskTiers: tiers }).lines.find((l) => l.id === 'flask');
   let line = run([{ itemClass: 'Life Flasks', baseType: 'Medium Life Flask' }], 23);
   assert.equal(line.pass, false);
-  assert.match(line.text, /Medium Life Flask.*from level 23.*Giant/);
+  assert.match(line.text, /Medium Life Flask.*Giant/);
   assert.match(line.fix, /vendor/);
   assert.doesNotMatch(line.fix, /Exalted|orb to/i);
-  assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Giant Life Flask' }], 23).pass, true);
-  assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Giant Life Flask' }], 29).pass, true, 'the newest it can use');
-  assert.equal(run([{ itemClass: 'Mana Flasks', baseType: 'Lesser Mana Flask' }], 23).pass, null, 'no Life flask seen: not judged');
-  assert.equal(run([], 23).pass, null);
-  assert.equal(run(undefined, 23).pass, null);
-  assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Odd Life Flask' }], 23).pass, null, 'a name Rook does not know: not judged');
-  // (0.34.0 review) A Magic flask carries its affixes in its name; a Unique one is not judged by its tier; "an" before a vowel.
+  // (0.35.0) Only said when there is something to do: a flask that is fine, unknown or Unique takes no room.
+  assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Giant Life Flask' }], 23), undefined);
+  assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Giant Life Flask' }], 29), undefined, 'the newest it can use');
+  assert.equal(run([{ itemClass: 'Mana Flasks', baseType: 'Lesser Mana Flask' }], 23), undefined, 'no Life flask seen: not judged');
+  assert.equal(run([], 23), undefined);
+  assert.equal(run(undefined, 23), undefined);
+  assert.equal(run([{ itemClass: 'Life Flasks', baseType: 'Odd Life Flask' }], 23), undefined, 'a name Rook does not know: not judged');
+  // A Magic flask carries its affixes in its name; a Unique one is not judged by its tier; "an" before a vowel.
   line = run([{ itemClass: 'Life Flasks', rarity: 'Magic', baseType: 'Seething Medium Life Flask of the Doctor' }], 23);
   assert.equal(line.pass, false);
-  assert.equal(run([{ itemClass: 'Life Flasks', rarity: 'Magic', baseType: 'Seething Giant Life Flask of the Doctor' }], 23).pass, true);
-  line = run([{ itemClass: 'Life Flasks', rarity: 'Unique', name: 'Odd One', baseType: 'Medium Life Flask' }], 60);
-  assert.equal(line.pass, null);
-  assert.equal(line.action, null);
-  assert.match(line.text, /Unique/);
+  assert.equal(run([{ itemClass: 'Life Flasks', rarity: 'Magic', baseType: 'Seething Giant Life Flask of the Doctor' }], 23), undefined);
+  assert.equal(run([{ itemClass: 'Life Flasks', rarity: 'Unique', name: 'Odd One', baseType: 'Medium Life Flask' }], 60), undefined);
   line = run([{ itemClass: 'Life Flasks', baseType: 'Lesser Life Flask' }], 90);
   assert.doesNotMatch(`${line.text} ${line.want}`, /\ba [AEIOU]/);
-  // In the session the line is there, and unknown when the build file carries no flask.
+  // One sentence and the fix; no second line of reasons.
+  assert.ok(line.text.length < 90);
+  // In the session the line is absent when the build file carries no flask.
   const { session } = makeSession();
   session.start(); session.importSample();
-  assert.ok(session.getState().checklist.checkup.lines.some((l) => l.id === 'flask'));
+  assert.ok(!session.getState().checklist.checkup.lines.some((l) => l.id === 'flask'));
 });
