@@ -582,6 +582,8 @@
       );
       this.lineEl = el;
       this.stage.appendChild(el);
+      // Put away, he shows himself for as long as what he says is up, then goes again.
+      document.documentElement.classList.add('hud-peek');
       this._placeAttached();
 
       const ttl = clamp(Number(line.ttl) || 2600 + String(line.text).length * 42, 3000, 7500);
@@ -611,6 +613,7 @@
 
     _removeLine() {
       clearTimeout(this.lineTimer);
+      document.documentElement.classList.remove('hud-peek');
       if (this.lineEl && this.lineEl.parentNode) this.lineEl.parentNode.removeChild(this.lineEl);
       this.lineEl = null;
     }
@@ -629,6 +632,8 @@
     openCard(opts) {
       const o = opts || {};
       if (this.dragging) return;
+      // Resting the pointer on him while he peeks brings the overlay up, so his card can be used.
+      if (UI.hudMode && UI.hudMode() && !UI.hudOpen()) UI.setHud(true);
       if (this.away) this._comeHome();
       this.stir();
       this.awake = true;

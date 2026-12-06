@@ -1275,7 +1275,7 @@ function sanitiseSettings(patch) {
   if (p.tradeIntro === false) out.tradeIntro = false;
   if (typeof p.setupDone === 'boolean') out.setupDone = p.setupDone;
   if (p.uiScale === 'auto' || (typeof p.uiScale === 'number' && p.uiScale >= 0.5 && p.uiScale <= 3)) out.uiScale = p.uiScale;
-  for (const key of ['frame', 'surface', 'contrast', 'skin']) if (typeof p[key] === 'string' && p[key].length <= 10) out[key] = p[key];
+  for (const key of ['frame', 'surface', 'contrast', 'skin', 'presence']) if (typeof p[key] === 'string' && p[key].length <= 10) out[key] = p[key];
   if (Array.isArray(p.setupMarks)) out.setupMarks = p.setupMarks.filter((m) => typeof m === 'string' && m.length <= 20).slice(0, 10);
   if (p.show && typeof p.show === 'object') {
     out.show = {};
