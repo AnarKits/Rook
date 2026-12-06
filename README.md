@@ -22,6 +22,13 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.35.0
+
+- **Rook is only on screen when you call him.** The experiment is now the real thing. **Shift+Tab** brings Rook and his window up as you left them (the same window, tab and slot); **Shift+Tab again** puts everything away, and nothing of his is on screen. While put away he shows himself for a few seconds when he has something to say (an item you copied, a question after several deaths); rest the pointer on him then and the overlay comes up. To have him perched all the time as before: Settings, Window, "Rook on screen: Always".
+- **The one next thing follows you between windows.** If the thing most worth doing is in the other window (a craft under way while you are in the Gear checker, say), a "Next:" line at the top says so, with a button to go there.
+- **Less about flasks.** The Life flask line in the check-up shows only when your flask is behind what your level allows, in one sentence. A flask that is fine, unknown or Unique takes no room.
+- `try-hud.bat` is gone (its experiment is in). If you have a `rook-hud` folder beside Rook's, you can delete it.
+
 ## What changed in 0.34.0
 
 - **Rook grows quieter as you get better, when you say so.** There is a fourth choice under "How much Rook shows": **Quiet**, for players who know the game. He shows what Standard shows, and speaks only when it matters: a clear upgrade, a piece that would switch something off, a question after several deaths. Everything else waits until you look.

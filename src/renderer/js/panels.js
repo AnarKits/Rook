@@ -82,6 +82,14 @@
         back ? h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.openPanel(back.id) }, `‹ Back to ${back.label}`) : null,
         h('h2', { class: 'page-title' }, panel.def.title)));
     }
+    // Called up as an overlay, Rook's card is not the first thing seen: when the one next thing lives in another
+    // window, this one says so at its top. (Where it lives here, the page already leads with it: not said twice.)
+    const now = UI.state && UI.state.whatNow;
+    if (UI.hudMode() && now && now.text && now.button && now.open && now.open.panel !== panel.id && (panel.id === 'gear' || panel.id === 'coach')) {
+      panel.body.appendChild(h('div', { class: `card-now panel-now card-now-${now.kind}` },
+        h('p', { class: 'card-now-text' }, h('strong', null, 'Next: '), now.text),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.openPanel(now.open.panel, now.open.local || null) }, now.button)));
+    }
     try {
       panel.def.render(panel.body, UI.state, panel);
     } catch (err) {
@@ -139,6 +147,7 @@
    * @param {object} [local] where on the page to go (a tab, a slot); the rest is as the player left it
    */
   UI.openPanel = function openPanel(id, local) {
+    if (UI.hudMode && UI.hudMode()) UI.setHud(true); // a window asked for (by a key, a button of his, a new install) brings the overlay up
     if (current && current.id === id) {
       if (local) Object.assign(current.local, local);
       // A window asked for with a slot named has had its slot picked (the Gear checker's Simple page waits for that).
@@ -257,7 +266,30 @@
    * that was last showing comes back where it was left. With either up: both
    * are put away, and the window is remembered for next time.
    */
+  /** Whether the overlay is up, when Rook is only on screen when called (settings.presence 'call'). */
+  UI.hudMode = () => document.documentElement.classList.contains('hud-mode');
+  UI.setHud = function setHud(open) {
+    document.documentElement.classList.toggle('hud-open', Boolean(open));
+    if (open && UI.crow && UI.crow._placeAttached) UI.crow._placeAttached();
+  };
+  UI.hudOpen = () => document.documentElement.classList.contains('hud-open');
+
   UI.summon = function summon() {
+    // Called up and put away with one key: everything of Rook's shows, or nothing does. What was open comes
+    // back as it was left (the same window, tab and slot), so the game can be looked at and Rook returned to.
+    if (UI.hudMode()) {
+      if (UI.hudOpen()) {
+        if (UI.stopTyping) UI.stopTyping();
+        UI.crow._settle();
+        UI.crow._removeLine(); // put away means nothing left on screen, a line he was saying included
+        if (current) UI.closePanel(current.id);
+        UI.setHud(false);
+        return;
+      }
+      UI.setHud(true);
+      UI.openPanel(last || 'gear');
+      return;
+    }
     if (UI.crow.cardEl || current) {
       if (UI.stopTyping) UI.stopTyping(); // a text field in use never keeps the window up
       UI.crow._settle();

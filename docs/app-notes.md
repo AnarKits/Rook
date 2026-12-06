@@ -23,6 +23,17 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.35.0 (6 Dec 2026): the called-up overlay is in; the flask line trimmed
+
+- Ryan, 6 Dec 2026: "transfer the ideas from the experimental branch over to the main branch". `experiment-hud` is merged; `try-hud.bat` removed. The "Next:" line (`state.whatNow`) is drawn at the top of the Gear checker or Crafting coach when `hud-mode` is on and the next thing opens the other window (`render()` in `panels.js`, class `panel-now`); where it lives in the window showing, the page already leads with it.
+- Check-up line `flask` is pushed only when the flask is behind (no pass or unknown line).
+- Experiment under way on `experiment-pob`: Path of Building's engine as a child process (see that branch's `experiments/pob-engine/README.md`). Not on `main` until it has run on Ryan's PC.
+
+### How the called-up overlay works (first built as experiment 0.31.0-hud.1, 29 Nov 2026)
+
+
+Ryan: the overlay should work like Overwolf's, one key combination to open it and the same to hide it, with what was open kept. `settings.presence` is `call` (default on this branch) or `always`. The page puts `hud-mode` on the root from the setting, `hud-open` when the overlay is up (`UI.setHud`, set by `UI.summon` and by any `UI.openPanel`), and `hud-peek` while a line of Rook's is showing (crow.js `_show` / `_removeLine`). CSS hides the crow, card, window and notices when `hud-mode` and neither of the other two. The overlay's window is never hidden. `UI.summon` in this mode opens the last window (or the Gear checker) without the card, and on the second press closes everything. Not merged to `main`; fetched by `try-hud.bat`. Bump the `-hud.N` version with every push.
+
 ## 0.34.0 (30 Nov 2026): the Quiet stage, a once-only offer, the Life flask
 
 - `data/overlay-presets.json`: a `quiet` preset (Standard's `show`, `alerts: answers`, `chattiness: quiet`), `chattiness: normal` on the other three, and `offers` (`from`, `to`, `copies`, `firstTrade`). `_presetSets(id, voice)` sets chattiness only when the player picks a stage (`applyPreset`), not when settings are read at start-up.

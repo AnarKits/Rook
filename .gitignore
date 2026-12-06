@@ -8,3 +8,4 @@ Thumbs.db
 # Research working notes (the finished report is copied into docs/ when adopted)
 research_notes/
 reports/
+.claude/worktrees/

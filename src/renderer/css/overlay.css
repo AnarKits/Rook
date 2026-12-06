@@ -4821,6 +4821,15 @@ details.more[open] > summary {
   color: var(--ember);
 }
 
+/* ---- 0.35.0: Rook only on screen when called.
+   What is drawn is hidden; the overlay's window itself never is (docs/field-notes.md). */
+
+.hud-mode:not(.hud-open):not(.hud-peek) .crow,
+.hud-mode:not(.hud-open):not(.hud-peek) .crow-zone,
+.hud-mode:not(.hud-open) .card,
+.hud-mode:not(.hud-open) .panel,
+.hud-mode:not(.hud-open) #notices {
+  display: none !important;
 /* ---- 0.32.0: how the build scales, said once under the Build line */
 
 .signals-said {
@@ -4867,4 +4876,10 @@ details.more[open] > summary {
 
 .card-now-none {
   border-left-color: var(--line-strong, var(--line));
+}
+
+/* ---- 0.35.0: the one next thing leads the window when Rook is called up as an overlay */
+
+.panel-now {
+  margin: 0 0 10px;
 }
