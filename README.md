@@ -22,6 +22,10 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.35.1
+
+- New: `try-pob.bat`. It fetches an experiment into its own folder (`rook-pob`, beside Rook's; your usual Rook is not changed): **Path of Building's own calculator inside Rook.** With a build imported from Path of Building, copy an item and the Compare tab adds one sentence such as "For your build: 9% more damage, 4% less survival (Path of Building's numbers)". It is a bigger download (about 40 MB). The calculator is a small helper program (`luajit.exe`) that starts when you copy an item and stops after two minutes with nothing asked. What to tell us: does the sentence appear, how long after copying, does Windows or antivirus complain about `luajit.exe`, and how much memory "luajit" uses in Task Manager.
+
 ## What changed in 0.35.0
 
 - **Rook is only on screen when you call him.** The experiment is now the real thing. **Shift+Tab** brings Rook and his window up as you left them (the same window, tab and slot); **Shift+Tab again** puts everything away, and nothing of his is on screen. While put away he shows himself for a few seconds when he has something to say (an item you copied, a question after several deaths); rest the pointer on him then and the overlay comes up. To have him perched all the time as before: Settings, Window, "Rook on screen: Always".

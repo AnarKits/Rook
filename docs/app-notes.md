@@ -23,6 +23,10 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.35.1 (6 Dec 2026): try-pob.bat
+
+- `try-pob.bat` on `main` fetches `experiment-pob` (0.35.0-pob.1) into `..\rook-pob`. That branch carries Path of Building's engine (`engine/pob`, 34 MB, MIT), a `luajit.exe` built from the LuaJIT commit Path of Building pins (`engine/win/BUILD.md`), `src/main/pob-engine.js` (child process, started on a copy, stopped after 120 s idle, about 250 MB while up) and `src/core/engine-verdict.js` (the one sentence). Run under Wine and on Linux; not yet on Windows.
+
 ## 0.35.0 (6 Dec 2026): the called-up overlay is in; the flask line trimmed
 
 - Ryan, 6 Dec 2026: "transfer the ideas from the experimental branch over to the main branch". `experiment-hud` is merged; `try-hud.bat` removed. The "Next:" line (`state.whatNow`) is drawn at the top of the Gear checker or Crafting coach when `hud-mode` is on and the next thing opens the other window (`render()` in `panels.js`, class `panel-now`); where it lives in the window showing, the page already leads with it.
