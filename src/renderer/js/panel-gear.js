@@ -1654,6 +1654,10 @@
       cmp && cmp.survival && cmp.survival.length
         ? h('ul', { class: 'survival' }, cmp.survival.map((line) => h('li', { class: line.tone === 'gain' ? 'gain' : 'loss' }, line.text)))
         : null,
+      // EXPERIMENT (0.35.0-pob.1): what Path of Building's own calculator makes of it, for a build that came from there.
+      cmp && cmp.engine && cmp.engine.text
+        ? h('p', { class: `engine-says ${cmp.engine.tone === 'gain' ? 'gain' : cmp.engine.tone === 'loss' ? 'loss' : ''}`, role: 'status' }, cmp.engine.text)
+        : null,
       cmp && cmp.totals && cmp.totals.length
         ? h('ul', { class: 'totals' }, cmp.totals.map((t) =>
             h('li', { class: t.after > t.now ? 'gain' : t.after < t.now ? 'loss' : 'muted' }, `${t.label}: ${t.now}% now, ${t.after}% with this on (maximum ${t.cap}%)`)))

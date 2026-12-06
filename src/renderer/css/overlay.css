@@ -4883,3 +4883,9 @@ details.more[open] > summary {
 .panel-now {
   margin: 0 0 10px;
 }
+
+/* EXPERIMENT (0.35.0-pob.1): the one sentence from Path of Building's calculator, on the Compare tab. */
+.engine-says {
+  margin: 6px 0;
+  font-size: 0.95em;
+}

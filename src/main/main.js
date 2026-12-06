@@ -26,6 +26,7 @@ const path = require('path');
 const { Session } = require('../core/session');
 const { JsonStore } = require('./store');
 const { LogWatcher, findLog } = require('./log-watcher');
+const { PobEngine, askAfterCopy, keepBuildXml, restoreBuildXml } = require('./pob-engine');
 const { ClipboardWatcher } = require('./clipboard-watcher');
 const { CopyKey } = require('./copy-key');
 const { BuildWatcher, candidateBuildDirs, listBuilds, readBuildFile, buildName } = require('./build-watcher');
@@ -48,6 +49,10 @@ const offeredBuilds = new Set(); // build files this app itself listed or the pl
 let typing = false;
 let tray = null;
 let session = null;
+// Path of Building's calculator, as a helper program beside Rook (EXPERIMENT 0.35.0-pob.1; src/main/pob-engine.js).
+let pobEngine = null;
+let pobBuildFile = null;
+const pobBuildState = { key: null };
 let stateStore = null;
 let statsStore = null;
 let logWatcher = null;
@@ -1327,6 +1332,8 @@ function registerIpc() {
     if (!handler) return { ok: false, error: `Unknown command: ${command}` };
     try {
       const value = await handler(payload);
+      // (A build code just imported, or a build forgotten: keep or drop its XML for the calculator.)
+      if (pobBuildFile) keepBuildXml({ session, file: pobBuildFile, state: pobBuildState, log: logLine });
       return { ok: true, value: value === undefined ? null : value };
     } catch (err) {
       if (err && (err.userFacing || err.name === 'TradeError')) return { ok: false, error: err.message };
@@ -1418,6 +1425,12 @@ function boot() {
     version: app.getVersion(),
   });
   for (const problem of session.recipeProblems) logLine(`recipes.json: ${problem}`);
+  // Not started here: only when the first item is copied against a build from Path of Building.
+  let engineSettings = null;
+  try { engineSettings = readData('engine.json'); } catch (err) { logLine(`engine.json: ${err.message}`); }
+  pobEngine = new PobEngine({ root: ROOT, spawn: require('child_process').spawn, log: logLine, settings: engineSettings });
+  pobBuildFile = path.join(userData, 'pob-build.xml');
+  restoreBuildXml({ session, file: pobBuildFile, state: pobBuildState, log: logLine });
   forgetSpotifySignIn(userData);
 
   Menu.setApplicationMenu(null);
@@ -1445,6 +1458,8 @@ function boot() {
     try {
       session.onClipboardText(text, cursorInWindow());
       logLine(`Item read from the clipboard: ${session.clip.name || 'unnamed'}.`);
+      // Path of Building's own numbers for it, a moment later, when the build came from Path of Building.
+      askAfterCopy({ session, engine: pobEngine, log: logLine });
     } catch (err) {
       logLine(`Item could not be read: ${err.stack || err}`);
     }
@@ -1570,6 +1585,7 @@ if (!app.requestSingleInstanceLock()) {
     if (logWatcher) logWatcher.stop();
     if (clipboardWatcher) clipboardWatcher.stop();
     if (buildWatcher) buildWatcher.stop();
+    if (pobEngine) pobEngine.stop();
     flushStores();
   });
   app.whenReady().then(boot).catch((err) => {

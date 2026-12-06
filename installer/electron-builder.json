@@ -9,6 +9,7 @@
     "src/**",
     "data/**",
     "assets/**",
+    "engine/**",
     "package.json",
     "README.md"
   ],

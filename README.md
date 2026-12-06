@@ -14,6 +14,8 @@ What the licence does not cover:
 
 - **Path of Exile 2 and everything from it** (names, Modifier and item data, the look of the game) belongs to Grinding Gear Games. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 - **Path of Building's data** (`data/crafting.json`, `data/gems.json`) is under the MIT licence of the Path of Building community.
+- **Path of Building's calculator** (`engine/pob/`, in this experiment only): the part of Path of Building Community's PoE2 program that does the sums, copied unchanged, under its MIT licence (`engine/pob/LICENSE.md`, which also covers the small Lua libraries inside it).
+- **LuaJIT** (`engine/win/luajit.exe`), the program that runs it: Copyright (C) 2005-2026 Mike Pall, MIT licence (`engine/win/LuaJIT-COPYRIGHT.txt`). Built from its unchanged source; `engine/win/BUILD.md` says how.
 - **The Alegreya typefaces** (`src/renderer/fonts/`) are under the SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`).
 
 ## Getting a newer Rook
@@ -21,6 +23,21 @@ What the licence does not cover:
 Double-click `update.bat` in Rook's folder (close Rook first). It downloads the newest source from Rook's page on GitHub (github.com/AnarKits/rook), copies it over what is there, and starts Rook. Your settings live in `%APPDATA%\Rook` and are not touched; a file in `data\` that you changed by hand is replaced. It runs only when you double-click it: Rook never looks for updates by himself. New on 28 November 2026 and not yet run on a real PC.
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
+
+## THIS IS AN EXPERIMENT (0.35.0-pob.1)
+
+This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
+
+- **What it does.** When your build came from Path of Building (your saved build file, or a build code) and you copy an item that fits a slot, the Compare tab gains one sentence a moment later, for example: "For your build: 9% more damage, 4% less survival (Path of Building's numbers)." Damage is your build's main skill; survival is how much of a beating the whole character takes before dying, with Life, Energy Shield, Resistances, Armour and Evasion all counted. Under 1% is "no real change". Nothing else in Rook changes.
+- **How.** Rook carries his own copy of Path of Building's calculator (about 34 MB in the `engine` folder) and a small program that runs it, `luajit.exe`. It starts the first time it is needed and stops by itself after two minutes with nothing to do. It uses no internet, and it never reads or changes your own Path of Building.
+- **When there is no sentence.** With numbers you typed in (no passive tree, no skills), with no build, for an item Path of Building cannot read, or whenever a number is not sound, Rook says nothing extra. He does not guess.
+- **To try it:** double-click `try-pob.bat` (it fetches this experiment into `rook-pob` and starts it). Follow your saved build from Path of Building in the Gear checker, hover an item in the game, press **Ctrl+D**, and open the Compare tab. Look for the sentence that starts "For your build".
+- **What to report back:**
+  1. Does the sentence appear? If not, the reason is in `rook.log` (tray icon, Open the data folder): the lines that start "Path of Building engine".
+  2. How long after copying does it appear? (The first copy should take about three seconds; later ones should be near instant.)
+  3. Does Windows or your antivirus complain about `luajit.exe`?
+  4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
+  5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
 
 ## What changed in 0.35.0
 
@@ -982,5 +999,8 @@ test/          the tests
 `src/core/session.js` is the place to start reading: everything flows through it. When and how Rook speaks is `src/core/crow-brain.js`; where things may be drawn is `src/renderer/js/layout.js`. Trade links are made in `src/core/trade-client.js`; saved builds are found and followed in `src/main/build-watcher.js`.
 
 ## Credits
+
+In the experiment 0.35.0-pob.1, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
+
 
 File and request formats were worked out with the help of open-source projects that already handle them: Exiled Exchange 2 and Awakened PoE Trade (item text, log lines, trade requests) and Path of Building (build codes, saved builds, the form of trade site links, item text). The value-against-price graph, shared weights and the worth of an empty Modifier are ideas from arevtur. The Resistance maximum, best buys for a budget, the value breakdown and the weights tools come from the project's own earlier lookup tool. Database links go to poe2db.tw. No code from any of them is included. Trade stat ids and stat wording come from the trade site's own stat list.

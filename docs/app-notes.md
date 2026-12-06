@@ -1,4 +1,4 @@
-# Rook app — v0.34.0 (2026-11-30)
+# Rook app — v0.35.0-pob.1 (2026-12-06, the experiment-pob branch; main is 0.35.0)
 
 Copied from the claude.ai Project "Rook" (doc "Rook app notes") when the project moved to Claude Code on 25 Nov 2026. Keep this file current from now on.
 
@@ -27,7 +27,20 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 
 - Ryan, 6 Dec 2026: "transfer the ideas from the experimental branch over to the main branch". `experiment-hud` is merged; `try-hud.bat` removed. The "Next:" line (`state.whatNow`) is drawn at the top of the Gear checker or Crafting coach when `hud-mode` is on and the next thing opens the other window (`render()` in `panels.js`, class `panel-now`); where it lives in the window showing, the page already leads with it.
 - Check-up line `flask` is pushed only when the flask is behind (no pass or unknown line).
-- Experiment under way on `experiment-pob`: Path of Building's engine as a child process (see that branch's `experiments/pob-engine/README.md`). Not on `main` until it has run on Ryan's PC.
+- Experiment under way on `experiment-pob`: Path of Building's engine as a child process. Not on `main` until it has run on Ryan's PC.
+
+## 0.35.0-pob.1 (6 Dec 2026, branch `experiment-pob` only): Path of Building's numbers for a copied item
+
+- One visible thing: on the Compare tab, "For your build: 9% more damage, 4% less survival (Path of Building's numbers)." (`comparison.engine`, drawn in `panel-gear.js`.) Only for a build from a file or a code; never for typed numbers or the sample.
+- `engine/pob/`: Path of Building 0.23.1's calculation code and data, made by `node scripts/bundle-pob-engine.js <checkout>` (1,003 files, 34 MB, no pictures, newest tree only). `engine/VERSION.json` says which. Re-run it after each Path of Building release; the LuaJIT build must follow the commit Path of Building pins (its source uses LuaJIT's 2026 syntax).
+- `engine/win/luajit.exe`: LuaJIT at that commit, cross-built with mingw (`engine/win/BUILD.md`), 572 KB, needs only KERNEL32 and msvcrt. Run under Wine here with the whole engine; **not yet run on real Windows.**
+- `engine/driver.lua` (Lua side: JSON lines; `load`, `compare`), `src/main/pob-engine.js` (keeper: starts on first need, one question at a time, time limits, one restart after a crash, idle stop from `data/engine.json`, never throws; also `askAfterCopy`, and `pob-build.xml` in the data folder so a build code's XML survives a restart), `src/core/engine-verdict.js` (the sentence), session: `engineRequest()`, `setEngineVerdict()`, `engineBuild()`, `restoreEngineBuild()`.
+- Figures: damage is PoB's `FullDPS` when the build has one, else `CombinedDPS`; survival is `TotalEHP`. Both must be sound or nothing is shown. The build must have passives and at least one skill group.
+- What the player says they wear (`overrides`) is put on inside the engine as well (as `itemTextForPob` text), so the baseline is the character Rook knows.
+- Slot: the one Rook compared with, except a two-handed weapon Rook weighed against the off hand goes in the main hand (the sentence then says "in place of your Main Hand"), and a one-hander beside a two-hander is not asked. **Found on the way, not fixed here:** Rook's own `pickComparison` weighs a copied bow against an empty Off Hand when a bow is worn.
+- The game's advanced copy text (`+8(7-10)%`) is read correctly by Path of Building (it keeps the range and the roll's place in it; the value used is 8). Tested.
+- Measured on Linux (same on the Windows program under Wine): start 2.4 to 3.2 s; build read 0.5 s; a comparison about 10 ms; resident memory about 250 MB while running, flat over 300 comparisons; the process exits on idle. Nothing is written to disk by the engine (checked with strace in the spike, and by the test that lists `engine/` before and after).
+- Not carried by the installer yet beyond `"engine/**"` in `installer/electron-builder.json` (not built).
 
 ### How the called-up overlay works (first built as experiment 0.31.0-hud.1, 29 Nov 2026)
 

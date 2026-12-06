@@ -1,5 +1,8 @@
 'use strict';
 
+// The shell is tested without Path of Building's calculator (test/pob-engine.test.js has that).
+delete process.env.ROOK_LUAJIT;
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

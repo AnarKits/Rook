@@ -1,0 +1,7 @@
+{
+  "comment": "Path of Building's calculator beside Rook (src/main/pob-engine.js). It is started when first needed and stopped after idleStopSeconds with nothing asked, so its memory is given back. The other figures are how long Rook waits before giving up on it.",
+  "idleStopSeconds": 120,
+  "startTimeoutSeconds": 45,
+  "loadTimeoutSeconds": 30,
+  "compareTimeoutSeconds": 15
+}

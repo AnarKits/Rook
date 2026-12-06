@@ -1,0 +1,9 @@
+{
+  "pathOfBuilding": "0.23.1",
+  "passiveTree": "0_5",
+  "luajitCommit": "2460b3ff93a1c955de3d62cfc825de7d68dc272e",
+  "bundled": "2026-12-06",
+  "files": 1003,
+  "megabytes": 32.1,
+  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 (MIT)"
+}

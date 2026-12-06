@@ -13,8 +13,10 @@
 
 const { parseItemText, describeItem } = require('./item-parser');
 const { parseLine, LogTracker, actOfCode } = require('./log-parser');
-const { importBuild, importBuildXml } = require('./pob-import');
+const crypto = require('node:crypto');
+const { importBuild, importBuildXml, decodePobCode } = require('./pob-import');
 const { itemTextForPob } = require('./item-text');
+const { engineSentence } = require('./engine-verdict');
 const { suggestWeights, detectStyle, resistSummary, RESIST_CAP, CAPPED, ELEMENTS } = require('./stat-weights');
 const { quiverBoost, compareItems, pickComparison, scoreItem, resistRoom, needRoom, splitGain, sumStat, hasDefences, hasDps } = require('./upgrade-score');
 const { lookupsFor } = require('./lookup');
@@ -299,6 +301,13 @@ class Session {
     // Where the build came from: { kind: 'file', path, name, at } while a saved
     // Path of Building file is being followed, { kind: 'code', at } for a pasted code.
     this.buildSource = saved.buildSource || null;
+    // The build as Path of Building wrote it, for Path of Building's own calculator (src/main/pob-engine.js).
+    // Held in memory only; state.json keeps just a short mark of which build it was (engineKey).
+    this.engineXml = null;
+    this.engineKey = typeof saved.engineKey === 'string' ? saved.engineKey : null;
+    this.engineAsk = null;
+    this.engineSeq = 0;
+    this.lastItemText = null;
     this.weightsCustom = Boolean(saved.weightsCustom); // the player has changed a weight by hand
     this.pendingBuild = null; // a build code seen on the clipboard, waiting for a yes
     this.lastBuildKey = null;
@@ -394,6 +403,7 @@ class Session {
       settings: this.settings,
       build: this.build,
       buildSource: this.buildSource,
+      engineKey: this.engineKey,
       weightsCustom: this.weightsCustom,
       weights: this.weights,
       style: this.style,
@@ -2103,6 +2113,8 @@ class Session {
     }
     if (!item) return false;
     this.lastItem = item;
+    this.lastItemText = String(text);
+    this.engineAsk = null;
     this._trackCraft(item);
     this.clip = { ...this.clip, count: this.clip.count + 1, at: this.now(), name: describeItem(item), problem: null };
     this.copies += 1;
@@ -2147,6 +2159,8 @@ class Session {
     this.lastComparison = comparison;
     this.lastSlot = slot;
     this.lastUnseen = unseen;
+    // Path of Building's calculator is asked about the same item against the same slot (the shell does the asking).
+    if (comparison && slot && this.engineXml && !this.coach.active) this.engineAsk = { copyId: ++this.engineSeq, slot };
     const slotLabel = slot ? SLOT_BY_KEY[slot].label : '';
     // An item priced in a Merchant's Tab or a stash carries its price in a note.
     const price = parsePriceNote(item.note);
@@ -2546,8 +2560,9 @@ class Session {
    * character) is gentler: weights the player set by hand are kept, and so
    * are items they told Rook they are wearing.
    */
-  _applyBuild(build, source) {
+  _applyBuild(build, source, xml) {
     const old = this.build;
+    this._setEngineBuild(xml);
     const sameFile = Boolean(source && this.buildSource && source.kind === 'file' && this.buildSource.kind === 'file' && source.path === this.buildSource.path);
     const sameCharacter = Boolean(
       old && old.character && build.character &&
@@ -2628,6 +2643,79 @@ class Session {
     return { slots: Object.keys(build.equipped).length, warnings: build.warnings, update, gearChanged, ...(restored ? { weightsRestored: true } : {}) };
   }
 
+  // ------------------------------------------- Path of Building's calculator
+
+  _setEngineBuild(xml) {
+    this.engineXml = typeof xml === 'string' && xml.trim() ? xml : null;
+    this.engineKey = this.engineXml ? engineKeyOf(this.engineXml) : null;
+    this.engineAsk = null;
+  }
+
+  /** The build's XML for the calculator, with its mark: for the shell to keep across a restart. Null for a typed or sample build. */
+  engineBuild() {
+    return this.engineXml ? { key: this.engineKey, xml: this.engineXml } : null;
+  }
+
+  /** After a restart: take back the XML of the build already held, if it is that build's. */
+  restoreEngineBuild(xml) {
+    const text = typeof xml === 'string' ? xml : '';
+    const from = this.buildSource && this.buildSource.kind;
+    if (!this.build || this.build.typed || (from !== 'code' && from !== 'file') || !this.engineKey || !text.trim() || engineKeyOf(text) !== this.engineKey) return false;
+    this.engineXml = text;
+    return true;
+  }
+
+  /** What the player has told Rook they wear in place of what the build file says, as text Path of Building reads. */
+  _engineWorn() {
+    return GEAR_SLOTS.filter((s) => this.overrides[s.key]).map((s) => ({ slot: s.pob, item: itemTextForPob(this.overrides[s.key]) }));
+  }
+
+  /**
+   * The slot the calculator tries the copied item in. It is the slot Rook compared it with, except for a
+   * weapon Rook weighed against the off hand: one that takes both hands can only go in the main hand, and a
+   * one-handed weapon cannot go beside a weapon that takes both (then nothing is asked).
+   */
+  _engineSlot(slotKey) {
+    const info = classInfo(this.lastItem && this.lastItem.itemClass);
+    if (slotKey === 'weapon2' && info && info.family === 'weapon') {
+      if (info.twoHanded) return 'weapon1';
+      const main = this._mainHandInfo();
+      if (main && main.twoHanded) return null;
+    }
+    return slotKey;
+  }
+
+  /**
+   * What to ask Path of Building's calculator about the item last copied, or null when there is nothing to ask:
+   * no build from Path of Building, nothing worn to compare with, or the Crafting coach has the item.
+   * @returns {{copyId: number, key: string, xml: string, worn: {slot: string, item: string}[], item: string, slot: string}|null}
+   */
+  engineRequest() {
+    const ask = this.engineAsk;
+    if (!ask || !this.engineXml || !this.lastComparison || !this.lastItemText || !SLOT_BY_KEY[ask.slot]) return null;
+    const slot = this._engineSlot(ask.slot);
+    if (!slot) return null;
+    const worn = this._engineWorn();
+    return { copyId: ask.copyId, key: `${this.engineKey}|${engineKeyOf(JSON.stringify(worn))}`, xml: this.engineXml, worn, item: this.lastItemText, slot: SLOT_BY_KEY[slot].pob };
+  }
+
+  /**
+   * The calculator's answer for a request. Dropped when it is no longer about the item on show (another item
+   * was copied, the build changed, what is worn changed), or when a number in it is not sound.
+   * @returns {boolean} whether a sentence was put on the Compare tab
+   */
+  setEngineVerdict(copyId, key, result) {
+    const now = this.engineRequest();
+    if (!now || now.copyId !== copyId || now.key !== key) return false;
+    // Where the calculator's slot is not the one Rook's own verdict is about, the sentence names it.
+    const slot = this._engineSlot(this.engineAsk.slot);
+    const sentence = engineSentence(result, slot !== this.engineAsk.slot ? { inPlaceOf: SLOT_BY_KEY[slot].label } : {});
+    if (!sentence) return false;
+    this.lastComparison.engine = { text: sentence.text, tone: sentence.tone };
+    this._changed();
+    return true;
+  }
+
   /** Import a Path of Building code. */
   importBuild(code) {
     let build;
@@ -2637,7 +2725,7 @@ class Session {
       throw userError(err.message);
     }
     this.lastBuildKey = buildKey(code);
-    return this._applyBuild(build, { kind: 'code' });
+    return this._applyBuild(build, { kind: 'code' }, engineXmlOf(code));
   }
 
   /**
@@ -2696,7 +2784,7 @@ class Session {
       throw userError(err.message);
     }
     // savedAt: when the file itself was last written, where the shell could tell.
-    const result = this._applyBuild(build, { kind: 'file', path: file.path, name: file.name, ...(Number.isFinite(file.savedAt) ? { savedAt: file.savedAt } : {}) });
+    const result = this._applyBuild(build, { kind: 'file', path: file.path, name: file.name, ...(Number.isFinite(file.savedAt) ? { savedAt: file.savedAt } : {}) }, String(xml || '').replace(/^\uFEFF/, ''));
     if (opts.announce) {
       this.emit({
         type: 'item',
@@ -2786,6 +2874,7 @@ class Session {
   }
 
   forgetBuild() {
+    this._setEngineBuild(null);
     this._stashWeights();
     this.weightHistory = [];
     this.build = null;
@@ -3876,6 +3965,20 @@ class Session {
 }
 
 /** Enough of a build code to tell it from another without keeping it. */
+/** A short mark of a text: tells one build's XML from another's without keeping it. */
+function engineKeyOf(text) {
+  return crypto.createHash('sha1').update(String(text)).digest('hex').slice(0, 16);
+}
+
+/** The XML inside a build code (or the XML itself, pasted). Null if it cannot be unpacked: the import has said why. */
+function engineXmlOf(code) {
+  try {
+    return decodePobCode(code);
+  } catch (_) {
+    return null;
+  }
+}
+
 function buildKey(code) {
   const text = String(code || '').replace(/\s+/g, '');
   return `${text.length}:${text.slice(0, 32)}:${text.slice(-32)}`;
