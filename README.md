@@ -22,6 +22,10 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.35.2
+
+- **A two-handed weapon is compared with your main hand.** Copying a bow (or any two-hander) while your off hand was empty could have Rook weigh it against the empty off hand, which made anything look like a gain. He now weighs it against the weapon you hold. Only a character already holding two-handers in both hands has one weighed for the off hand.
+
 ## What changed in 0.35.1
 
 - New: `try-pob.bat`. It fetches an experiment into its own folder (`rook-pob`, beside Rook's; your usual Rook is not changed): **Path of Building's own calculator inside Rook.** With a build imported from Path of Building, copy an item and the Compare tab adds one sentence such as "For your build: 9% more damage, 4% less survival (Path of Building's numbers)". It is a bigger download (about 40 MB). The calculator is a small helper program (`luajit.exe`) that starts when you copy an item and stops after two minutes with nothing asked. What to tell us: does the sentence appear, how long after copying, does Windows or antivirus complain about `luajit.exe`, and how much memory "luajit" uses in Task Manager.

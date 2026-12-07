@@ -4174,9 +4174,10 @@ test('0.30.0 keep or sell: a copied item gets a verdict on what to do with it, i
   assert.equal(r.what.kind, 'leave');
   assert.match(r.what.what, /Transmutation Shards/);
   assert.doesNotMatch(r.note, /Not for you/);
-  // A weapon judged against an empty Off Hand is not told "wear it".
+  // (0.35.2) A two-handed weapon is judged against the Main Hand, not an empty Off Hand: here it is no better than the bow.
   r = copy(fx.MACE_MAGIC_ADVANCED);
-  assert.equal(r.what, null);
+  assert.equal(r.what.kind, 'leave');
+  assert.match(r.what.why, /Main Hand/);
   for (const text of [fx.GLOVES_UPGRADE_PLAIN, fx.UNIQUE_BELT, fx.MAGIC_ONE_MOD]) {
     const w = copy(text).what;
     assert.doesNotMatch(`${w.title} ${w.why} ${w.what}`, /\d+ (Exalted|Divine|Chaos)/, 'never a price');
@@ -4473,4 +4474,21 @@ test('0.34.0 check-up: a Life flask a tier or more behind what the level allows 
   const { session } = makeSession();
   session.start(); session.importSample();
   assert.ok(!session.getState().checklist.checkup.lines.some((l) => l.id === 'flask'));
+});
+
+test('0.35.2: a two-handed weapon is weighed against the main hand, never an empty off hand', () => {
+  const { candidateSlots } = require('../src/core/slots');
+  assert.deepEqual(candidateSlots('Bows'), ['weapon1', 'weapon2'], 'asked without the gear, both hands are named as before');
+  assert.deepEqual(candidateSlots('Bows', { weapon1: { itemClass: 'Bows' }, weapon2: null }), ['weapon1']);
+  assert.deepEqual(candidateSlots('Bows', { weapon1: { itemClass: 'Bows' }, weapon2: { itemClass: 'Quivers' } }), ['weapon1']);
+  // Two two-handers worn at once (a passive allows it): the off hand is then a place for one.
+  assert.deepEqual(candidateSlots('Two Hand Maces', { weapon1: { itemClass: 'Two Hand Maces' }, weapon2: { itemClass: 'Two Hand Maces' } }), ['weapon1', 'weapon2']);
+  assert.deepEqual(candidateSlots('Wands', { weapon1: { itemClass: 'Wands' }, weapon2: null }), ['weapon1', 'weapon2'], 'a one-hander is untouched');
+  const { session } = makeSession();
+  session.start();
+  session.importSample();
+  assert.equal(session._equipped('weapon2'), null, 'the sample wears a bow and nothing in the off hand');
+  assert.equal(session._equipped('weapon1').itemClass, 'Bows');
+  session.onClipboardText(fx.BOW_ADVANCED);
+  assert.equal(session.lastSlot, 'weapon1');
 });

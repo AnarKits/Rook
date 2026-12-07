@@ -2107,7 +2107,7 @@ class Session {
     this.clip = { ...this.clip, count: this.clip.count + 1, at: this.now(), name: describeItem(item), problem: null };
     this.copies += 1;
 
-    const slots = candidateSlots(item.itemClass);
+    const slots = candidateSlots(item.itemClass, this.build ? this._equippedMap() : null);
     let comparison = null;
     let slot = null;
     // From typed numbers Rook knows only the gear shown to him. An item for a slot he has not seen is not
@@ -2340,7 +2340,7 @@ class Session {
     const item = this.lastItem;
     // (While the Crafting coach is working on an item, what to do with it is the coach's to say.)
     if (!item || !this.build || this.coach.active) return null;
-    const slots = candidateSlots(item.itemClass);
+    const slots = candidateSlots(item.itemClass, this.build ? this._equippedMap() : null);
     if (!slots.length) return null;
     // The very piece that is worn (copied to show Rook, or to look at it): nothing to do with it.
     const same = (a, b) => Boolean(a && b) && a.name === b.name && a.baseType === b.baseType && JSON.stringify((a.mods || []).map((g) => g.lines.map((l) => [l.key, l.value]))) === JSON.stringify((b.mods || []).map((g) => g.lines.map((l) => [l.key, l.value])));
