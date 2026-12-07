@@ -27,6 +27,14 @@ const src = fs.readFileSync(file, 'utf8');
 
 const gems = {};
 const supports = [];
+// The game's own id for each gem ("Metadata/Items/Gems/SkillGemIceNova"), which is how the game's build files
+// (.build, src/core/build-plan.js) name a skill or a support. Kept without the part they all share.
+const ID_PREFIX = 'Metadata/Items/Gems/';
+const ids = {};
+const noteId = (block, name) => {
+  const gameId = (block.match(/\n\t\tgameId = "([^"]+)"/) || [])[1];
+  if (gameId && !(gameId in ids)) ids[gameId] = name;
+};
 // Each gem is one block: ["Metadata/..."] = { name = "...", tags = { a = true, ... }, gemType = "...", ... },
 for (const block of src.split(/\n\t\["/).slice(1)) {
   const name = (block.match(/\n\t\tname = "([^"]+)"/) || [])[1];
@@ -36,9 +44,11 @@ for (const block of src.split(/\n\t\["/).slice(1)) {
   if (!name || !type) continue;
   if (type === 'Support' || tags.includes('support')) {
     if (!supports.includes(name)) supports.push(name);
+    noteId(block, name);
     continue;
   }
   if (!tags.includes('grants_active_skill')) continue;
+  noteId(block, name);
   const keep = tags.filter((t) => !['grants_active_skill', 'strength', 'dexterity', 'intelligence'].includes(t)).sort();
   // The same skill can be listed more than once (variants): their tags are put together.
   gems[name] = { type: gems[name] ? gems[name].type : type, tags: [...new Set([...(gems[name] ? gems[name].tags : []), ...keep])].sort() };
@@ -50,7 +60,11 @@ const out = {
   made: new Date().toISOString().slice(0, 10),
   gems: Object.fromEntries(Object.entries(gems).sort(([a], [b]) => a.localeCompare(b))),
   supports: supports.sort(),
+  // gem id in the game -> its name above (a skill or a support); "idPrefix" is the start they share, left off each key
+  idPrefix: Object.keys(ids).every((id) => id.startsWith(ID_PREFIX)) ? ID_PREFIX : '',
+  ids: {},
 };
+out.ids = Object.fromEntries(Object.entries(ids).map(([id, name]) => [id.slice(out.idPrefix.length), name]).sort(([a], [b]) => a.localeCompare(b)));
 const target = path.join(__dirname, '..', 'data', 'gems.json');
 fs.writeFileSync(target, `${JSON.stringify(out)}\n`);
-console.log(`wrote ${target}: ${Object.keys(out.gems).length} skills, ${out.supports.length} supports`);
+console.log(`wrote ${target}: ${Object.keys(out.gems).length} skills, ${out.supports.length} supports, ${Object.keys(out.ids).length} ids`);

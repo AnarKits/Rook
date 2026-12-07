@@ -13,7 +13,7 @@ Copyright (C) 2026 AnarKits and the Rook contributors. Rook comes with no warran
 What the licence does not cover:
 
 - **Path of Exile 2 and everything from it** (names, Modifier and item data, the look of the game) belongs to Grinding Gear Games. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
-- **Path of Building's data** (`data/crafting.json`, `data/gems.json`) is under the MIT licence of the Path of Building community.
+- **Path of Building's data** (`data/crafting.json`, `data/gems.json`, `data/book.json`) is under the MIT licence of the Path of Building community.
 - **The Alegreya typefaces** (`src/renderer/fonts/`) are under the SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`).
 
 ## Getting a newer Rook
@@ -21,6 +21,14 @@ What the licence does not cover:
 Double-click `update.bat` in Rook's folder (close Rook first). It downloads the newest source from Rook's page on GitHub (github.com/AnarKits/rook), copies it over what is there, and starts Rook. Your settings live in `%APPDATA%\Rook` and are not touched; a file in `data\` that you changed by hand is replaced. It runs only when you double-click it: Rook never looks for updates by himself. New on 28 November 2026 and not yet run on a real PC.
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
+
+## What changed in 0.36.0
+
+- **Rook reads the build you follow in game.** Since patch 0.5 the game has its own Build Planner, and guide sites (and Path of Building) can hand you a build file for it. Press **Use the build I follow in game** (Getting started, step 2; or Gear checker, Build), pick the file, and Rook knows the build you are following: its skills, its planned passives, and what its author wrote about each gear slot. No Path of Building needed.
+- **What he does with it.** He names the build ("Following: Archmage Spark Stormweaver, by …"), takes its main damage skill and sets the stat weights for it, and spots a build that scales off something unusual: for a Mana-stacking plan, Mana counts as damage and he says which gem and passive make it so. In the Gear checker each slot shows the author's own note: "From the build you follow: …".
+- **It is the plan, not your character.** Rook never takes Life, Resistances or any number from the file, and never says you have a passive or skill because the plan lists it: he says "the build you follow". Where the plan later takes something that would make a stat worthless (Chaos Inoculation, say), he tells you and leaves your weights alone, because he cannot know when you take it. Weights you set by hand are never changed. If you also use Path of Building, that still says what your character has, and the build file only adds the slot notes.
+- **Read only, and only when you ask.** Rook looks in Documents, My Games, Path of Exile 2, BuildPlanner when you press the button, reads the one file you pick, once, and never changes or writes anything there. If the file is newer than Rook's data he says so and leaves out what he does not know.
+- Not yet run on a real PC over the live game.
 
 ## What changed in 0.35.2
 
@@ -854,11 +862,12 @@ The pictures on the slots are Rook's own pixel drawings (`src/renderer/js/icons.
 
 He contacts one site, pathofexile.com, and one other only if you ask: pobb.in for the one build you hand him a pobb.in link to as a guide (once this copy of Rook has a contact to send with the request). He fetches nothing from poe.ninja. The sign-in window is the one place another site can appear: the sign-in service you pick on the official login page. Database pages on poe2db.tw and the donation page open in your browser when you press their buttons; Rook does not fetch them.
 
-He reads four things:
+He reads five things:
 
 - **The clipboard**, a few times a second, looking for item text that the game's own Ctrl+C or Ctrl+Alt+C put there, or a build code that Path of Building's Copy button put there. Anything else on the clipboard is ignored and never stored. A build code is only looked at closely enough to offer it; it is kept until you answer and never written to disk unless you import it. (With "Notice the same item copied twice" switched on in Settings, he also empties the clipboard after reading an item. It is off unless you turn it on.)
 - **Client.txt**, the log the game writes (area changes, level-ups, deaths, reward lines).
 - **The build file Path of Building saves**, if you choose to follow one. Read only.
+- **A build file of the game's own Build Planner** (`.build`, in Documents, My Games, Path of Exile 2, BuildPlanner), only the one you pick, once, when you pick it. Read only; the folder is looked in only when you press the button.
 - **The official trade site**, only when you start a search.
 
 He writes to the clipboard only when you press a button that says Copy (a whisper, an item, a link, or the vendor search). There is one exception, and it is off unless you switch it on: "Notice the same item copied twice" (Settings, Copying items) empties the clipboard after Rook has read an item from it.

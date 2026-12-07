@@ -457,12 +457,38 @@
       return true;
     },
     'build.pick': cannot,
+    // The build followed in the game's own Build Planner: two sample files, read by the app's own code when the fixtures were made.
+    'plan.files': () => clone(fx.planFiles),
+    'plan.use': (file) => {
+      if (!fx.plans[file]) throw new Error('Choose the build from the list, or use “Choose a file”.');
+      planPath = file;
+      if (!(state.build && !state.build.typed)) rememberWeights();
+      layPlan();
+      pushState();
+      return { plan: true, name: state.plan.name, mainSkill: state.plan.mainSkill, weighted: state.plan.leads };
+    },
+    'plan.pick': cannot,
+    'plan.forget': () => {
+      if (!state.plan) return false;
+      const led = state.plan.leads;
+      planPath = null;
+      state.plan = null;
+      for (const slot of state.slots) slot.planNote = null;
+      if (led) {
+        const base = clone(state.build ? fx.scenes.typed : fx.scenes.fresh);
+        Object.assign(state, { style: base.style, weights: base.weights, weightRows: base.weightRows, weightNotes: base.weightNotes, links: base.links });
+        if (state.build && base.build) state.build.signals = base.build.signals;
+      }
+      pushState();
+      return true;
+    },
     'build.forget': () => {
       const keep = { settings: state.settings, trade: state.trade };
       state = clone(fx.scenes.fresh);
       state.settings = keep.settings;
       state.trade.auth = keep.trade.auth;
       state.trade.budget = keep.trade.budget;
+      layPlan();
       pushState();
     },
     'weights.undo': () => {
@@ -494,6 +520,7 @@
       state.build.character.level = n(p.level);
       Object.assign(state.build.stats, { Life: n(p.life), FireResist: n(p.fire), ColdResist: n(p.cold), LightningResist: n(p.lightning) });
       state.build.typed = { at: Date.now() };
+      layPlan();
       pushState();
     },
     'weights.set': (p) => {
@@ -661,6 +688,23 @@
     }
   }
 
+  // The build file followed in game, if one was chosen: laid over whatever build the preview shows.
+  let planPath = null;
+  function layPlan() {
+    const found = planPath ? fx.plans[planPath] : null;
+    if (!found) return;
+    const pob = Boolean(state.build && !state.build.typed);
+    const parts = clone(state.build ? found.typed : found.fresh);
+    for (const slot of state.slots) slot.planNote = parts.notes[slot.key] || null;
+    if (pob) {
+      // Path of Building says what the character has: the plan only adds its notes.
+      state.plan = { ...parts.plan, leads: false, mainSkill: null, signals: null };
+      return;
+    }
+    Object.assign(state, { plan: parts.plan, style: parts.style, weights: parts.weights, weightRows: parts.weightRows, weightNotes: parts.weightNotes, links: parts.links });
+    if (state.build && parts.signals) state.build.signals = parts.signals;
+  }
+
   function loadBuild(kind, file) {
     const keep = { settings: state.settings, auth: state.trade.auth, budget: state.trade.budget, clip: state.clip, where: state.where, support: state.support };
     const update = Boolean(state.build);
@@ -676,6 +720,7 @@
     state.build.source = kind === 'file' && file ? { kind: 'file', path: file.path, name: file.name, at: Date.now() } : { kind: kind === 'sample' ? 'sample' : 'code', at: Date.now() };
     weightHistory = [];
     applyGuide();
+    layPlan();
     pushState();
     return { slots: 9, warnings: [], update, gearChanged: !update };
   }

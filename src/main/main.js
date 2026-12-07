@@ -29,6 +29,7 @@ const { LogWatcher, findLog } = require('./log-watcher');
 const { ClipboardWatcher } = require('./clipboard-watcher');
 const { CopyKey } = require('./copy-key');
 const { BuildWatcher, candidateBuildDirs, listBuilds, readBuildFile, buildName } = require('./build-watcher');
+const { plannerDirs, listPlans, readPlanFile, planName } = require('./plan-files');
 const { clipboardKind } = require('../core/clipboard-kind');
 const { lookupUrl, LOOKUP_ROOT } = require('../core/lookup');
 
@@ -45,6 +46,7 @@ let tradeUrl = null; // the page the trade window was last asked to show
 let travelAt = 0; // when a listing was last opened in order to travel to the seller
 let buildWatcher = null;
 const offeredBuilds = new Set(); // build files this app itself listed or the player picked
+const offeredPlans = new Set(); // the game's own build files (.build) this app listed or the player picked
 let typing = false;
 let tray = null;
 let session = null;
@@ -797,6 +799,34 @@ async function savedBuilds() {
   return { dir: dirs[0] || null, files: [] };
 }
 
+/**
+ * The game's own build files (Documents, My Games, Path of Exile 2, BuildPlanner), newest first. Looked for only
+ * when the page asks (the player opened the list): nothing here runs on a timer, and nothing is ever written there.
+ */
+async function plannerFiles() {
+  const dirs = plannerDirs(documentsDirs());
+  for (const dir of dirs) {
+    const files = await listPlans(dir);
+    if (!files.length) continue;
+    for (const f of files) offeredPlans.add(f.path);
+    return { dir, files: files.slice(0, 40).map((f) => ({ path: f.path, name: f.name, folder: f.folder, at: f.at })) };
+  }
+  return { dir: dirs[0] || null, files: [] };
+}
+
+/** Read one of the game's build files, once, as the build the player follows. */
+async function usePlan(file) {
+  let text;
+  try {
+    text = await readPlanFile(file);
+  } catch (err) {
+    throw userError(err.message);
+  }
+  const result = session.importPlan(text, { name: planName(file) });
+  logLine(`Read the game's build file ${file}`);
+  return result;
+}
+
 /** Read a saved build now, and keep reading it whenever Path of Building saves it. */
 async function followBuild(file) {
   let xml;
@@ -1098,6 +1128,27 @@ const commands = {
     offeredBuilds.add(result.filePaths[0]);
     return followBuild(result.filePaths[0]);
   },
+  // The build followed in the game's own Build Planner: listed when asked, read once when chosen, never changed.
+  'plan.files': () => plannerFiles(),
+  'plan.use': (file) => {
+    const chosen = String(file || '');
+    // Only a file this app listed itself, or one the player picked in a file dialog, is read.
+    if (!offeredPlans.has(chosen)) throw userError('Choose the build from the list, or use “Choose a file”.');
+    return usePlan(chosen);
+  },
+  'plan.pick': async () => {
+    const dirs = plannerDirs(documentsDirs()).filter((dir) => fs.existsSync(dir));
+    const result = await withDialog(() => dialog.showOpenDialog({
+      title: 'Choose a build file from the game’s Build Planner',
+      defaultPath: dirs[0],
+      properties: ['openFile'],
+      filters: [{ name: 'Path of Exile 2 build files', extensions: ['build'] }],
+    }));
+    if (result.canceled || !result.filePaths.length) return null;
+    offeredPlans.add(result.filePaths[0]);
+    return usePlan(result.filePaths[0]);
+  },
+  'plan.forget': () => session.forgetPlan(),
   'build.resync': () => {
     const source = session.buildSource;
     if (!source || source.kind !== 'file') throw userError('Rook is not following a saved build.');

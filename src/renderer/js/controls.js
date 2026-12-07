@@ -221,6 +221,76 @@
     );
   };
 
+  /**
+   * "Use the build I follow in game": the build files of the game's own Build Planner, found when the button is
+   * pressed (never before, never on a timer), and one read when it is chosen. Kept beside the page, like the typed
+   * numbers, so it is the same in Getting started and in the Gear checker.
+   * @param {object} state
+   * @param {() => void} redraw
+   */
+  UI.planPicker = function planPicker(state, redraw) {
+    const d = (UI.planDraft = UI.planDraft || { open: false, files: null, error: null, busy: false });
+    const plan = state.plan;
+    const look = async () => {
+      d.open = true;
+      d.busy = true;
+      d.error = null;
+      redraw();
+      try {
+        const found = await UI.call('plan.files');
+        d.files = (found && found.files) || [];
+      } catch (err) {
+        d.files = [];
+        d.error = (err && err.message) || 'Rook could not look in the folder.';
+      }
+      d.busy = false;
+      redraw();
+    };
+    const use = async (command, path) => {
+      d.busy = true;
+      d.error = null;
+      redraw();
+      try {
+        const r = await UI.call(command, path);
+        if (r) { d.open = false; d.files = null; }
+      } catch (err) {
+        d.error = (err && err.message) || 'That file could not be read.';
+      }
+      d.busy = false;
+      redraw();
+    };
+    const files = d.files || [];
+    return h('div', { class: 'followed-pick' },
+      plan
+        ? h('p', { class: 'box box-ok' }, `${plan.title}.`, plan.leads && plan.mainSkill ? ` Rook takes ${plan.mainSkill} for its main skill.` : '', plan.leads ? '' : ' Path of Building says what your character has; this adds the author’s notes on each slot.')
+        : null,
+      plan && plan.stale ? h('p', { class: 'muted small' }, plan.stale) : null,
+      d.open
+        ? [
+            h('p', { class: 'small' }, 'A build file from a guide site, the kind the game’s own Build Planner shows. Rook reads it once and never changes it. It is the plan, not your character.'),
+            d.busy && !d.files
+              ? h('p', { class: 'muted small' }, 'Looking in the Build Planner’s folder.')
+              : files.length
+                ? h('ul', { class: 'files' }, files.slice(0, 5).map((f) =>
+                    h('li', null, h('button', { class: 'file', type: 'button', disabled: Boolean(d.busy), onclick: () => use('plan.use', f.path) },
+                      h('span', { class: 'file-name' }, f.name),
+                      h('span', { class: 'file-when' }, [f.folder || null, `saved ${UI.ago(f.at)}`].filter(Boolean).join(', ')),
+                    ))))
+                : h('p', { class: 'muted small' }, 'No build files in Documents, My Games, Path of Exile 2, BuildPlanner. Most guide sites can export one (look for “Export to game” or a .build download); put it in that folder.'),
+            d.error ? h('p', { class: 'box box-warn', role: 'alert' }, d.error) : null,
+            h('div', { class: 'row' },
+              h('button', { class: 'link', type: 'button', disabled: Boolean(d.busy), onclick: () => use('plan.pick') }, 'Choose a file'),
+              h('button', { class: 'link', type: 'button', disabled: Boolean(d.busy), onclick: look }, 'Look again'),
+              h('button', { class: 'link', type: 'button', onclick: () => { d.open = false; redraw(); } }, 'Close'),
+            ),
+          ]
+        : h('div', { class: 'row' },
+            h('button', { class: plan ? 'link' : 'btn btn-small', type: 'button', onclick: look }, plan ? 'Follow another build file' : 'Use the build I follow in game'),
+            plan ? h('button', { class: 'link', type: 'button', onclick: async () => { await UI.run('plan.forget'); redraw(); } }, 'Stop following it') : null,
+          ),
+    );
+  };
+
   /** A label on the left, a control on the right, and an optional line of help under the control. */
   UI.fieldRow = function fieldRow(label, control, hint) {
     return h('div', { class: 'field-row' },

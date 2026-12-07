@@ -4883,3 +4883,14 @@ details.more[open] > summary {
 .panel-now {
   margin: 0 0 10px;
 }
+
+/* ---- 0.36.0: the build followed in game (a .build file): the picker, the line under the Build line, the author's note on a slot */
+
+.followed-pick { display: grid; gap: 6px; }
+.followed-line { margin: 0; }
+.followed-note {
+  margin: 4px 0 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--mark, var(--teal));
+  overflow-wrap: anywhere;
+}

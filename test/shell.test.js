@@ -11,6 +11,7 @@ const { JsonStore } = require('../src/main/store');
 const { LogWatcher, candidateLogPaths } = require('../src/main/log-watcher');
 const { ClipboardWatcher } = require('../src/main/clipboard-watcher');
 const { BuildWatcher, candidateBuildDirs, listBuilds, readBuildFile, buildName } = require('../src/main/build-watcher');
+const { plannerDirs, listPlans, readPlanFile, planName } = require('../src/main/plan-files');
 const { encodePobCode } = require('../src/core/pob-import');
 const { unpackQuery } = require('../src/core/trade-client');
 const { makeFakeElectron } = require('./fake-electron');
@@ -738,6 +739,48 @@ test('shell: boots, opens a click-through window and answers commands', async ()
     await invoke('build.forget');
   }
   assert.equal((await invoke('build.pick')).value, null, 'cancelling the file dialog changes nothing');
+  // The game's own build files: listed only when asked, read once when chosen, and only from that list or a file dialog.
+  {
+    const planner = path.join(userData, 'My Games', 'Path of Exile 2', 'BuildPlanner');
+    const found = (await invoke('plan.files')).value;
+    assert.deepEqual([found.dir, found.files], [planner, []], 'none there yet; the folder is found from Documents, not from a user name');
+    fs.mkdirSync(path.join(planner, 'Maxroll'), { recursive: true });
+    const sample = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8');
+    fs.writeFileSync(path.join(planner, 'Lightning Arrow Deadeye [0.5].build'), sample('lightning-arrow-deadeye.build'));
+    fs.utimesSync(path.join(planner, 'Lightning Arrow Deadeye [0.5].build'), new Date(Date.now() - 86_400_000), new Date(Date.now() - 86_400_000));
+    fs.writeFileSync(path.join(planner, 'Maxroll', 'Archmage Spark.build'), sample('archmage-spark-stormweaver.build'));
+    fs.writeFileSync(path.join(planner, 'broken.BUILD'), '{ not json');
+    fs.utimesSync(path.join(planner, 'broken.BUILD'), new Date(Date.now() - 2 * 86_400_000), new Date(Date.now() - 2 * 86_400_000));
+    fs.writeFileSync(path.join(planner, 'readme.txt'), 'not a build');
+    const before = fs.readdirSync(planner).map((n) => [n, fs.statSync(path.join(planner, n)).mtimeMs]);
+    const files = (await invoke('plan.files')).value.files;
+    assert.deepEqual(files.map((f) => [f.name, f.folder]), [['Archmage Spark', 'Maxroll'], ['Lightning Arrow Deadeye [0.5]', ''], ['broken', '']], 'newest first, sub-folders included, build files only');
+    assert.match((await invoke('plan.use', path.join(userData, 'state.json'))).error, /Choose the build from the list/, 'the page cannot make Rook read any file it likes');
+    assert.match((await invoke('plan.use', path.join(planner, 'readme.txt'))).error, /Choose the build from the list/);
+    assert.match((await invoke('plan.use', files[2].path)).error, /not JSON/, 'a file that is not a build is refused in plain words');
+    assert.equal((await invoke('state')).value.plan, null);
+    const used = await invoke('plan.use', files[0].path);
+    assert.deepEqual([used.ok, used.value.name, used.value.mainSkill, used.value.weighted], [true, 'Archmage Spark Stormweaver', 'Spark', true]);
+    let now = (await invoke('state')).value;
+    assert.equal(now.plan.title, 'Following: Archmage Spark Stormweaver, by Ilse Quill');
+    assert.equal(now.build, null, 'a plan is not a character');
+    assert.equal(now.style, 'spell');
+    assert.equal(now.slots.find((sl) => sl.key === 'helmet').planNote, 'Mana and Intelligence');
+    // A file picked in the system's dialog is read too; one that is not a .build file is not, wherever it came from.
+    assert.equal((await invoke('plan.pick')).value, null, 'cancelling the file dialog changes nothing');
+    electron.dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path.join(planner, 'readme.txt')] });
+    assert.match((await invoke('plan.pick')).error, /not a build file from the game/);
+    electron.dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [files[1].path] });
+    assert.equal((await invoke('plan.pick')).value.mainSkill, 'Lightning Arrow');
+    electron.dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] });
+    now = (await invoke('state')).value;
+    assert.equal(now.plan.name, 'Lightning Arrow Deadeye - League Start');
+    assert.equal(now.style, 'attack');
+    // Rook only reads: the folder is as it was, to the file and the time.
+    assert.deepEqual(fs.readdirSync(planner).map((n) => [n, fs.statSync(path.join(planner, n)).mtimeMs]), before);
+    assert.equal((await invoke('plan.forget')).value, true);
+    assert.equal((await invoke('state')).value.plan, null);
+  }
   // A made-up build to look around with.
   const sample = await invoke('build.sample');
   assert.equal(sample.value.slots, 9);
@@ -905,4 +948,24 @@ test('clipboard watcher: reads a clipboard that answers with a promise of the te
   assert.equal(await watcher.check(), false, 'the same text twice is reported once');
   assert.deepEqual(got, [['item', fx.RING_ADVANCED.length], ['item', fx.RING_ADVANCED.length]]);
   watcher.stop();
+});
+
+test('plan files: the Build Planner folder is found under Documents, and a file is read with care', async () => {
+  const docs = tmp();
+  assert.deepEqual(plannerDirs([docs, null, docs]), [path.join(docs, 'My Games', 'Path of Exile 2', 'BuildPlanner')]);
+  assert.deepEqual(plannerDirs(null), []);
+  const dir = plannerDirs([docs])[0];
+  assert.deepEqual(await listPlans(dir), [], 'no folder: nothing found, nothing made');
+  assert.equal(fs.existsSync(dir), false, 'Rook does not make the game\'s folder');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'A.build'), '{"name":"A"}');
+  fs.mkdirSync(path.join(dir, 'Folder.build'));
+  assert.deepEqual((await listPlans(dir)).map((f) => f.name), ['A']);
+  assert.equal(planName(path.join(dir, 'My Build [0.5].build')), 'My Build [0.5]');
+  assert.equal(await readPlanFile(path.join(dir, 'A.build')), '{"name":"A"}');
+  await assert.rejects(readPlanFile(path.join(dir, 'gone.build')), /not there any more/);
+  await assert.rejects(readPlanFile(path.join(dir, 'Folder.build')), /a folder/);
+  await assert.rejects(readPlanFile(path.join(docs, 'state.json')), /ends in \.build/);
+  fs.writeFileSync(path.join(dir, 'huge.build'), Buffer.alloc(2 * 1024 * 1024 + 1, 32));
+  await assert.rejects(readPlanFile(path.join(dir, 'huge.build')), /too large/);
 });

@@ -38,6 +38,7 @@ const { RateLimiter } = require('./rate-limiter');
 const { rankListings, highlightDeals, defaultTiers, buildMatrix, planJoint, parsePriceNote, formatPrice, priceInBase, currencyName } = require('./price-matrix');
 const { needsFor, needsConfig, MOVE_KEY } = require('./needs');
 const { mainSkillOf } = require('./main-skill');
+const { parseBuildPlan, cleanPlan, planMain, planNote, planTitle, planStale } = require('./build-plan');
 const { advise, validateRecipes, suggestRecipe, coachVerdict } = require('./crafting-engine');
 const { LevelingGuide } = require('./leveling');
 const { CrowBrain } = require('./crow-brain');
@@ -328,6 +329,14 @@ class Session {
     delete this.settings.game;
     this.brain = new CrowBrain({ lines: this.data.lines, settings: this.settings, now: this.now, random: deps.random, dismissed: saved.dismissed });
     this.weightsFromGuide = Boolean(saved.weightsFromGuide);
+    // The build the player follows in the game's own Build Planner (a .build file, src/core/build-plan.js): a plan,
+    // never the character. Kept small: names and node numbers, not the file. A state file is put right as it is read.
+    this.plan = (() => {
+      const plan = cleanPlan(saved.plan, { gems: this.data.gems, book: this.data.book });
+      if (!plan) return null;
+      const file = saved.plan && typeof saved.plan.file === 'string' ? saved.plan.file.slice(0, 120) : null;
+      return { ...plan, file, at: Number.isFinite(saved.plan.at) ? saved.plan.at : null };
+    })();
     this.slotUse = saved.slotUse && typeof saved.slotUse === 'object' ? { ...saved.slotUse } : {}; // the player's say on a slot: true used, false not used
     // Per character: the furthest part of the campaign Rook has seen it in. The Resistance penalty never comes back.
     this.stageReached = saved.stageReached && typeof saved.stageReached === 'object' && !Array.isArray(saved.stageReached) ? { ...saved.stageReached } : {};
@@ -416,6 +425,7 @@ class Session {
       craft: this.craft && this.craft.orbs.length ? { item: this.craft.item, orbs: this.craft.orbs, atLeast: this.craft.atLeast, at: this.craft.at || this.now() } : null,
       slotUse: this.slotUse,
       weightsFromGuide: Boolean(this.weightsFromGuide),
+      plan: this.plan,
     });
   }
 
@@ -920,7 +930,21 @@ class Session {
 
   /** The build's main skill as Path of Building names it, with its tags from the gem list; null when it names none Rook knows. */
   _mainSkill() {
-    return this.build ? mainSkillOf(this.build.mainSkill, this.data.gems) : null;
+    if (this.build && !this.build.typed) return mainSkillOf(this.build.mainSkill, this.data.gems);
+    // No Path of Building: the build followed in game names the skills, and Rook takes the likeliest for the main one.
+    const main = this._planMain();
+    const skill = main ? mainSkillOf({ name: main.name }, this.data.gems) : null;
+    return skill ? { ...skill, from: 'plan', style: main.style } : null;
+  }
+
+  /** Whether the build followed in game (a plan) is what Rook goes by for skills and passives: only without Path of Building. */
+  _planLeads() {
+    return Boolean(this.plan && (!this.build || this.build.typed));
+  }
+
+  /** The plan's main skill and how it deals damage, while the plan leads; else null. */
+  _planMain() {
+    return this._planLeads() ? planMain(this.plan, this.data.gems, this._level()) : null;
   }
 
   /** The build's own damage stats: the ones its way of dealing damage gives weight to, that the player has not put to nothing. */
@@ -1023,14 +1047,23 @@ class Session {
 
   _resetWeights(style, save = true) {
     const equipped = this._equippedMap();
-    const pseudoBuild = { equipped: Object.fromEntries(Object.entries(equipped).filter(([, v]) => v)), stats: this._buildStats(), mainSkill: this._mainSkill() };
+    const main = this._mainSkill();
+    const pseudoBuild = { equipped: Object.fromEntries(Object.entries(equipped).filter(([, v]) => v)), stats: this._buildStats(), mainSkill: main };
+    // Asked for a style, that is the one. Else the build followed in game says how it deals damage, where it leads.
+    const planStyle = !style && main && main.from === 'plan' && this.data.presets.styles[main.style] ? main.style : null;
+    if (planStyle) style = planStyle;
     const suggestion = suggestWeights(this.data.presets, pseudoBuild, { ...(style ? { style } : {}), capAware: this.settings.capResists !== false, short: this._shortResists(), focus: this.killer && this._killerKind(this.killer.kind) ? this._killerKind(this.killer.kind).focus : null });
     // How the build scales when it is not the obvious way (a gem, passive or item that makes one stat count
     // as another): applied on top of the suggestion, and said, as a judgement.
     const scaled = this._signals(suggestion.weights, suggestion.style);
     this.weights = scaled.weights;
     this.style = suggestion.style;
-    this.weightNotes = [...suggestion.notes, ...scaled.signals.map((sig) => `${sig.say} A judgement: Rook cannot size it.`)];
+    this.weightNotes = [
+      ...(planStyle ? [`Rook takes ${main.name} for the main skill of the build you follow in game (the damage skill with the most supports): a judgement. If that is wrong, pick how you deal damage yourself.`] : []),
+      ...suggestion.notes,
+      ...scaled.signals.map((sig) => `${sig.say} A judgement: Rook cannot size it.`),
+      ...scaled.held.map((sig) => sig.say),
+    ];
     this.weightsFromGuide = false;
     this._fillWeightDefaults();
     // A group stays linked only while its stats share one weight. The
@@ -1336,6 +1369,8 @@ class Session {
       glossary: this.data.glossary && Array.isArray(this.data.glossary.terms) ? this.data.glossary.terms : [],
       presets: this._presets().map((x) => ({ id: x.id, name: x.name, for: x.for || '', blurb: x.blurb || '' })),
       guide: this._guideView(),
+      // The build followed in the game's own Build Planner: a plan, worded as "the build you follow", never as the character.
+      plan: this._planView(),
       support: this._support(),
       log: { ...this.log, area, character, deaths: this.tracker.deaths },
       clip: { ...this.clip },
@@ -1385,6 +1420,8 @@ class Session {
           // where that value comes from, biggest share first
           parts: scored ? scored.parts.slice(0, 8).map((p) => ({ label: p.label, value: p.value, of: p.of === undefined ? null : p.of, weight: p.weight, points: p.points })) : [],
           source: this.overrides[s.key] ? 'copied in game' : item ? 'Path of Building' : null,
+          // what the author of the build followed in game wrote for this slot: one plain line, theirs, not Rook's
+          planNote: planNote(this.plan, s.key, level),
           // kept: its item is not offered up for an upgrade (see _lock); choice is the player's own say, if any
           kept: (() => { const lock = this._lock(s.key); return lock ? { name: lock.name, source: lock.source, held: lock.held, unique: lock.unique } : null; })(),
           choice: s.key in this.keep ? this.keep[s.key] : null,
@@ -2238,13 +2275,28 @@ class Session {
 
   /** What the build has that a signal rule could match: its passives (by the book), its gems, its worn items' lines. */
   _signalSources() {
-    if (!this.build) return { sources: [], unread: null };
+    const lead = this._planLeads();
+    if (!this.build && !lead) return { sources: [], unread: null, planned: new Set() };
     const sources = [];
     let unread = null;
     // (Gems first: where a gem and a passive do the same thing, the gem is the one the player knows by name.)
-    for (const name of Array.isArray(this.build.gems) ? this.build.gems : []) sources.push({ kind: 'gem', name });
+    for (const name of this.build && Array.isArray(this.build.gems) ? this.build.gems : []) sources.push({ kind: 'gem', name });
     const book = this.data.book;
-    const tree = this.build.tree;
+    // The build followed in game, where there is no Path of Building to say what the character has: its gems and
+    // its passives are a plan. They are marked so, to be said as "the build you follow" and never as the character's.
+    const planned = new Set();
+    if (lead) {
+      const add = (source) => { planned.add(`${source.kind}:${source.name}`); sources.push(source); };
+      for (const skill of this.plan.skills) {
+        add({ kind: 'gem', name: skill.name });
+        for (const name of skill.supports) add({ kind: 'gem', name });
+      }
+      for (const id of this.plan.passives) {
+        const node = book && book.nodes ? book.nodes[id] : null;
+        if (node && Array.isArray(node.stats)) for (const text of node.stats) add({ kind: 'passive', name: node.name, text });
+      }
+    }
+    const tree = this.build ? this.build.tree : null;
     if (tree && Array.isArray(tree.nodes) && tree.nodes.length) {
       // The numbers mean something only for the tree they were saved for.
       if (book && book.nodes && tree.version && book.treeVersion === tree.version) {
@@ -2260,20 +2312,107 @@ class Session {
       const item = this._equipped(slot.key);
       for (const stat of (item && item.stats) || []) if (typeof stat.text === 'string') sources.push({ kind: 'item', name: item.name || item.baseType || slot.label, text: stat.text });
     }
-    return { sources, unread };
+    return { sources, unread, planned };
   }
 
   /**
    * The signals found on the build, and the weights with them applied.
-   * @returns {{weights: Record<string, number>, signals: Array<{id: string, say: string}>, unread: string|null}}
+   * @returns {{weights: Record<string, number>, signals: Array<{id: string, say: string, planned?: boolean}>, held: Array<{id: string, say: string}>, unread: string|null}}
+   *   held: what the build followed in game does later that would put a stat to nothing or turn one into another.
+   *   Rook cannot tell when the character takes it, so the weights are left alone and it is only said.
    */
   _signals(weights, style) {
     const rules = this.data.signals && Array.isArray(this.data.signals.rules) ? this.data.signals.rules : [];
-    const { sources, unread } = this._signalSources();
-    if (!rules.length || !sources.length) return { weights: { ...(weights || {}) }, signals: [], unread };
+    const { sources, unread, planned } = this._signalSources();
+    if (!rules.length || !sources.length) return { weights: { ...(weights || {}) }, signals: [], held: [], unread };
     // A rule for spells (Archmage, "Spell Damage per…") holds only for a build of spells: the style is the one the weights were suggested for.
-    const applied = applySignals(weights || {}, findSignals(sources, rules, { style: style === undefined ? this.style : style }), rules);
-    return { weights: applied.weights, signals: applied.signals.map((sig) => ({ id: sig.id, say: sig.say })), unread };
+    const hits = findSignals(sources, rules, { style: style === undefined ? this.style : style });
+    // From the plan alone: nothing on the character itself (a worn item) sets the rule off.
+    const fromPlan = (hit) => planned.size > 0 && hit.sources.every((s) => planned.has(`${s.kind}:${s.name}`));
+    const lowers = (hit) => { const rule = rules.find((r) => r && r.id === hit.id); return Boolean(rule && ((Array.isArray(rule.zero) && rule.zero.length) || (Array.isArray(rule.fold) && rule.fold.length))); };
+    const later = hits.filter((hit) => fromPlan(hit) && lowers(hit));
+    const now = hits.filter((hit) => !later.includes(hit));
+    const applied = applySignals(weights || {}, now, rules);
+    const signals = applied.signals.map((sig, i) => (fromPlan(now[i])
+      ? { id: sig.id, say: `In the build you follow: ${sig.say.replace(' for you', '')}`, planned: true }
+      : { id: sig.id, say: sig.say }));
+    const held = applySignals({}, later, rules).signals.map((sig) => ({ id: sig.id, say: `Later in the build you follow: ${sig.say} Rook has left your weights as they are for it: he cannot tell when you take it.` }));
+    return { weights: applied.weights, signals, held, unread };
+  }
+
+  // ------------------------------------------------- the build followed in game
+
+  /**
+   * Take a build file of the game's own Build Planner (.build) as the build the player follows.
+   * It is a plan: Rook reads names from it and no numbers. With Path of Building's build loaded it only adds
+   * the author's notes on slots; without, it also says which skill the damage weights are fitted to and how
+   * the build scales. Weights set by hand, and a guide's, are left as they are.
+   * @param {string} text the file's contents
+   * @param {{name?: string}} [file]
+   */
+  importPlan(text, file) {
+    const fileName = file && typeof file.name === 'string' ? file.name.slice(0, 120) : null;
+    let plan;
+    try {
+      plan = parseBuildPlan(text, { gems: this.data.gems, book: this.data.book, fileName: fileName || '' });
+    } catch (err) {
+      throw userError(err.message);
+    }
+    this.plan = { ...plan, file: fileName, at: this.now() };
+    const weighted = this._planReweigh();
+    this._save();
+    this._changed();
+    const main = this._planMain();
+    return { plan: true, name: plan.name, skills: plan.skills.length, passives: plan.passives.length, notes: Object.keys(plan.slotNotes).length, mainSkill: main ? main.name : null, weighted, stale: planStale(plan) };
+  }
+
+  /** Stop following the build file. What it set (the main skill, how the build scales) goes with it. */
+  forgetPlan() {
+    if (!this.plan) return false;
+    const led = this._planLeads();
+    this.plan = null;
+    if (led) this._planReweigh(true);
+    this._save();
+    this._changed();
+    return true;
+  }
+
+  /** The plan came or went: suggest the weights again, unless they are the player's own or a guide's, or the plan does not lead. */
+  _planReweigh(gone) {
+    if (!(gone || this._planLeads()) || this.weightsCustom || (this.guide && this.weightsFromGuide)) return false;
+    this._rememberWeights();
+    // A typed build's own say on how it fights is kept only where the plan names no damage skill.
+    this._resetWeights(gone || !this._planMain() ? this.style : null, false);
+    this._rerankDeals();
+    return true;
+  }
+
+  /** The plan as the page shows it. */
+  _planView() {
+    const plan = this.plan;
+    if (!plan) return null;
+    const leads = this._planLeads();
+    const main = this._planMain();
+    const found = leads ? this._signals(this.weights) : null;
+    const notes = GEAR_SLOTS.filter((s) => planNote(plan, s.key, this._level())).length;
+    return {
+      name: plan.name,
+      author: plan.author || null,
+      title: planTitle(plan),
+      ascendancy: plan.ascendancy,
+      className: plan.className,
+      description: plan.description || null,
+      file: plan.file,
+      at: plan.at,
+      // false while a Path of Building build is loaded: that says what the character has, and the plan only adds its notes
+      leads,
+      mainSkill: main ? main.name : null,
+      skills: plan.skills.slice(0, 12).map((s) => ({ name: s.name, supports: s.supports.slice() })),
+      passives: plan.passives.length,
+      notes,
+      stale: planStale(plan),
+      signals: found ? { list: found.signals.filter((sig) => sig.planned), held: found.held, applied: Object.keys(found.weights).every((key) => found.weights[key] === this.weights[key]) } : null,
+    };
   }
 
   /** Whether a signal holds for the build (Chaos Inoculation's "no-life", say): other parts of Rook read it too. */

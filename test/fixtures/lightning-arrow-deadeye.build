@@ -1,0 +1,87 @@
+{
+  "name": "Lightning Arrow Deadeye - League Start",
+  "ascendancy": "Ranger1",
+  "author": "Wren of the Vale",
+  "description": "Lightning Arrow into Lightning Rods. <b>{Cap your Resistances} before the end of Act 3.",
+  "passives": [
+    { "id": "dexterity1", "weapon_set": 0 },
+    { "id": "dexterity2", "weapon_set": 0 },
+    { "id": "bow4", "weapon_set": 0 },
+    { "id": "bow5", "weapon_set": 0 },
+    { "id": "bow13", "weapon_set": 0, "additional_text": "Take this by level 20." },
+    { "id": "bow14", "weapon_set": 0 },
+    { "id": "lightning39", "weapon_set": 0 },
+    { "id": "ranger_huntress_notable1", "weapon_set": 0 },
+    { "id": "AscendancyRanger1Small1__", "weapon_set": 0 },
+    { "id": "AscendancyRanger1Notable3", "weapon_set": 0 },
+    { "id": "AscendancyRanger1Notable1", "weapon_set": 0 },
+    { "id": "AscendancyRanger1Notable2_1", "weapon_set": 0 }
+  ],
+  "skills": [
+    {
+      "id": "Metadata/Items/Gems/SkillGemLightningArrow",
+      "additional_text": "Level 14",
+      "support_skills": [
+        "Metadata/Items/Gems/SupportGemPrimalArmament",
+        "Metadata/Items/Gems/SupportGemLightningInfusion",
+        { "id": "Metadata/Items/Gems/SupportGemChain", "additional_text": "Swap for <b>{Pierce} on bosses" }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gem/SkillGemLightningRod",
+      "additional_text": "Level 14",
+      "support_skills": [
+        "Metadata/Items/Gems/SupportGemOvercharge",
+        "Metadata/Items/Gems/SupportGemMagnifiedEffect"
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemHeraldOfThunder",
+      "additional_text": "Level 12",
+      "support_skills": [
+        "Metadata/Items/Gems/SupportGemDeadlyHeralds"
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gem/SkillGemWindDancer",
+      "additional_text": "Level 10"
+    }
+  ],
+  "inventory_slots": [
+    {
+      "inventory_id": "Weapon1",
+      "slot_x": 0,
+      "additional_text": "<rgb(255,255,119)>{<b>{Storm Thirst\nAdvanced Shortbow}}\n<rgb(136,136,255)>{Adds 12 to 21 Physical Damage}\n<rgb(136,136,255)>{Adds 3 to 58 Lightning Damage}\n<rgb(136,136,255)>{14% increased Attack Speed}"
+    },
+    {
+      "inventory_id": "Offhand1",
+      "slot_x": 0,
+      "additional_text": "Any quiver with <b>{Attack Speed} and Life"
+    },
+    {
+      "inventory_id": "BodyArmour1",
+      "slot_x": 0,
+      "additional_text": "<green>{Evasion} base. <i>{Life first}, then the Resistance you are short of."
+    },
+    {
+      "inventory_id": "Boots1",
+      "slot_x": 0,
+      "additional_text": "<l>{<gold>{Movement Speed}} above all else."
+    },
+    {
+      "inventory_id": "Ring1",
+      "slot_x": 0,
+      "additional_text": "Lightning damage to Attacks, Life"
+    },
+    {
+      "inventory_id": "Ring2",
+      "slot_x": 0,
+      "additional_text": "Resistances and Mana < 40? Mana on kill"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 2,
+      "additional_text": "Thawing Charm"
+    }
+  ]
+}
