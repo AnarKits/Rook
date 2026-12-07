@@ -81,7 +81,9 @@ function fitToSkill(weights, skill, weaponClass, notes) {
   if (dropped.length && Array.isArray(notes)) {
     const kinds = [...new Set(dropped.map((key) => { const t = levelTags(key); return t ? `levels for ${t.join(' ')} skills` : `${ELEMENT_DAMAGE.exec(key)[1]} damage`; }))];
     const list = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}` : kinds[0];
-    notes.push(skill
+    notes.push(skill && skill.from === 'plan'
+      ? `The build you follow in game looks to deal its damage with ${skill.name}, which gets nothing from ${list}: those are weighted at nothing.`
+      : skill
       ? `Your main skill in Path of Building is ${skill.name}, which gets nothing from ${list}: those are weighted at nothing. If that is not your main skill, set it in Path of Building (the Main Skill box) and save.`
       : `With a ${String(weaponClass).replace(/s$/, '').toLowerCase()} in hand, ${list} are weighted at nothing.`);
   }

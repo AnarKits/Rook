@@ -253,6 +253,9 @@
            h('p', { class: 'muted small' }, 'Path of Building, below, reads your gear and skills too. Set-up takes about ten minutes.')]
         : null,
 
+      h('h3', { class: 'section-title' }, 'The build you follow in game'),
+      UI.planPicker(state, refresh),
+
       h('h3', { class: 'section-title' }, 'Follow a saved build'),
       h('p', { class: 'small' }, 'Rook reads the file Path of Building saves, again each time you save there (Ctrl+S).'),
       h('p', { class: 'small' }, h('button', { class: 'link', type: 'button', onclick: () => UI.openPanel('pob') }, 'New to Path of Building? Set it up step by step')),
@@ -349,9 +352,11 @@
     const signedIn = t.auth && t.auth.signedIn === true;
     const pending = state.pendingBuild;
 
+    const plan = state.plan;
     let buildText;
     if (!b) {
-      buildText = h('span', { class: 'is-missing' }, 'No build yet.');
+      // A build file is a plan, not a character: it is named, and the numbers are still asked for.
+      buildText = plan ? h('span', null, h('strong', null, plan.title), '. Your numbers are not in yet.') : h('span', { class: 'is-missing' }, 'No build yet.');
     } else if (source && source.kind === 'file') {
       buildText = [h('strong', null, who(b) || 'Imported'), `. Following “${source.name}”, read ${UI.ago(source.at) || 'earlier'}.`];
     } else if (b.typed) {
@@ -398,6 +403,15 @@
         forcedBuild ? null : h('button', { class: `btn btn-small${b ? ' btn-quiet' : ' btn-primary'}`, type: 'button', 'aria-expanded': String(Boolean(l.open.build)), onclick: toggle('build') }, l.open.build ? 'Done' : b ? 'Build' : 'Add a build'),
         h('button', { class: 'btn btn-quiet btn-small', type: 'button', 'aria-expanded': String(Boolean(l.open.trade)), onclick: toggle('trade') }, l.open.trade ? 'Done' : 'Trade site'),
       ),
+      // Which build is followed in game, under the character it is followed with.
+      b && plan ? h('p', { class: 'muted small followed-line' }, `${plan.title}.`, plan.leads && plan.mainSkill ? ` Its main skill, as Rook reads it: ${plan.mainSkill}.` : '') : null,
+      // With no character yet, how the build followed scales is still said: as the build's, not the character's.
+      !b && plan && plan.signals && plan.signals.list.length
+        ? h('ul', { class: 'signals-said' },
+            plan.signals.list.map((sig) => h('li', null, sig.say)),
+            plan.signals.applied ? null : h('li', { class: 'muted' }, 'The stat weights in use are your own (or a guide’s), so Rook has not changed them for this.'))
+        : null,
+      l.open.build && plan && plan.signals ? plan.signals.held.map((sig) => h('p', { class: 'muted small' }, sig.say)) : null,
       // How the build scales, where that is not the obvious way: said once, here, naming what does it.
       b && b.signals && b.signals.list.length
         ? h('ul', { class: 'signals-said' },
@@ -1181,6 +1195,7 @@
         ? h('p', { class: 'box box-note' }, h('strong', null, 'Rook has not seen what you wear here. '), `Hover it in game, press ${UI.copyKeys(state)}, then choose “I’m wearing this”. If the slot is empty, search away.`)
         : null,
       worn(state, panel, slot),
+      planNoteLine(slot),
       carryLine(state, slot),
       ...(slot.unused ? [] : searchAndResults(state, panel, slot, result, main.clientWidth)),
     ]);
@@ -1866,6 +1881,11 @@
     return h('p', { class: warn ? 'box box-warn carry' : 'muted small carry' },
       slot.carry.text,
       warn ? ` ${plan.due ? 'You are at the level for that build' : `It takes over in ${plan.away} level${plan.away === 1 ? '' : 's'}`}: think twice before buying for this slot.` : null);
+  }
+
+  /** What the author of the build followed in game wrote for this slot: theirs, said as theirs, in one plain line. */
+  function planNoteLine(slot) {
+    return slot.planNote ? h('p', { class: 'small followed-note' }, h('span', { class: 'muted' }, 'From the build you follow: '), slot.planNote) : null;
   }
 
   /** The plan: the build that takes over next, how far off it is, and which of its pieces are in hand. */

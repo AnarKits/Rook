@@ -111,6 +111,7 @@
         'The resistance penalty from the Configuration tab.',
       ]),
       p('He does not read your passive tree or your skill gems. He judges whether you use attacks, spells or minions from your Main Hand weapon; if he guesses wrong, switch on “The Stat weights tab” in Settings, Advanced, What is shown, and change it there.'),
+      p('No Path of Building? A build file from the game’s own Build Planner (Gear checker, Build, “Use the build I follow in game”) tells him the skills and passives of the build you follow.'),
       tip('He only ever reads the file. He never changes it.'),
     ];
   }

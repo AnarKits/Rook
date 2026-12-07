@@ -29,6 +29,7 @@ const data = {
   killers: require('../data/killers.json'),
   keepSell: require('../data/keep-sell.json'),
   book: require('../data/book.json'),
+  gems: require('../data/gems.json'),
   signals: require('../data/signals.json'),
   checklist: require('../data/checklist.json'),
   vendorSearch: require('../data/vendor-search.json'),
@@ -403,7 +404,28 @@ async function main() {
   // The start without Path of Building: numbers typed from the character sheet.
   session.typeBuild({ level: 22, life: 600, fire: 10, cold: -5, lightning: 30, style: 'attack' });
   fixtures.scenes.typed = snap();
+  // The build followed in the game's own Build Planner (0.36.0): what Rook makes of each of two build files, with
+  // typed numbers and with none. Only what the plan changes is kept, so the preview can lay it over its own state.
+  const PLANNER = 'C:\\Users\\you\\Documents\\My Games\\Path of Exile 2\\BuildPlanner';
+  const PLAN_FILES = [
+    { path: `${PLANNER}\\Lightning Arrow Deadeye [0.5].build`, name: 'Lightning Arrow Deadeye [0.5]', folder: '', at: clock.t - 3 * 3600 * 1000, fixture: 'lightning-arrow-deadeye.build' },
+    { path: `${PLANNER}\\Archmage Spark Stormweaver.build`, name: 'Archmage Spark Stormweaver', folder: '', at: clock.t - 5 * 86400 * 1000, fixture: 'archmage-spark-stormweaver.build' },
+  ];
+  const planParts = () => { const st = snap(); return { plan: st.plan, style: st.style, weights: st.weights, weightRows: st.weightRows, weightNotes: st.weightNotes, links: st.links, notes: Object.fromEntries(st.slots.map((sl) => [sl.key, sl.planNote])), signals: st.build ? st.build.signals : null }; };
+  fixtures.planFiles = { dir: PLANNER, files: PLAN_FILES.map(({ fixture, ...f }) => f) };
+  fixtures.plans = {};
+  for (const f of PLAN_FILES) {
+    const text = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', f.fixture), 'utf8');
+    session.importPlan(text, { name: `${f.name}.build` });
+    fixtures.plans[f.path] = { typed: planParts() };
+  }
   session.forgetBuild();
+  for (const f of PLAN_FILES) {
+    const text = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', f.fixture), 'utf8');
+    session.importPlan(text, { name: `${f.name}.build` });
+    fixtures.plans[f.path].fresh = planParts();
+  }
+  session.forgetPlan();
 
   session.onClipboardText(GLOVES_UPGRADE);
   fixtures.crow.nobuild = said();

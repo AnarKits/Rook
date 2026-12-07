@@ -113,6 +113,8 @@
           ],
       h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.pobOpen)), onclick: () => { l.pobOpen = !l.pobOpen; UI.refreshPanel('start'); } }, l.pobOpen ? 'Hide Path of Building' : 'Or use Path of Building: gear and skills too, about ten minutes'),
       l.pobOpen ? pobStep(state, panel) : null,
+      // Following a guide: the build file the game's own Build Planner shows says which skills and passives it uses.
+      state.build && !typed ? null : UI.planPicker(state, () => UI.refreshPanel('start')),
     ];
   }
 

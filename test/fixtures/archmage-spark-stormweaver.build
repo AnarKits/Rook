@@ -1,0 +1,45 @@
+{
+  "name": "Archmage Spark Stormweaver",
+  "author": "Ilse Quill",
+  "link": "https://example.com/builds/archmage-spark",
+  "description": "Stack Mana. Mana is your damage and your second Life bar.",
+  "ascendancy": "Sorceress1",
+  "passives": [
+    "intelligence10",
+    "intelligence11",
+    "mana1",
+    "mana38",
+    { "id": "mana37", "additional_text": "<b>{Arcane Intensity}: Spell Damage from your Mana" },
+    { "id": "passive_keystone_mind_over_matter", "level_interval": [40, 100] },
+    { "id": "passive_keystone_eldritch_battery__", "level_interval": [60, 100], "additional_text": "<red>{Only once your gear has Energy Shield}" },
+    "AscendancySorceress1Small2",
+    "AscendancySorceress1Notable2",
+    "AscendancySorceress1Notable5"
+  ],
+  "skills": [
+    {
+      "id": "Metadata/Items/Gems/SkillGemSpark",
+      "support_skills": [
+        "Metadata/Items/Gems/SupportGemPierce",
+        "Metadata/Items/Gems/SupportGemAcceleration",
+        "Metadata/Items/Gems/SupportGemLightningPenetration",
+        "Metadata/Items/Gems/SupportGemArcaneSurge"
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemOrbOfStorms",
+      "level_interval": [1, 30],
+      "support_skills": ["Metadata/Items/Gems/SupportGemOvercharge"]
+    },
+    { "id": "Metadata/Items/Gem/SkillGemArchmage", "level_interval": 52, "additional_text": "<gold>{The heart of the build}" },
+    "Metadata/Items/Gem/SkillGemManaRemnants"
+  ],
+  "inventory_slots": [
+    { "inventory_id": "Weapon1", "level_interval": [1, 30], "additional_text": "Any <b>{wand} with Spell Damage" },
+    { "inventory_id": "Weapon1", "level_interval": [31, 100], "additional_text": "Wand: <b>{+ to Level of all Lightning Spell Skills}, Mana" },
+    { "inventory_id": "Offhand1", "additional_text": "Focus with <blue>{maximum Mana}" },
+    { "inventory_id": "Helm1", "additional_text": "<blue>{Mana} and Intelligence" },
+    { "inventory_id": "Amulet1", "unique_name": "Everlasting Gaze" },
+    { "inventory_id": "Belt1", "additional_text": "Mana, <i>{then} Resistances" }
+  ]
+}

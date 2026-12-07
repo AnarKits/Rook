@@ -16,6 +16,8 @@ What the licence does not cover:
 - **Path of Building's data** (`data/crafting.json`, `data/gems.json`) is under the MIT licence of the Path of Building community.
 - **Path of Building's calculator** (`engine/pob/`, in this experiment only): the part of Path of Building Community's PoE2 program that does the sums, copied unchanged, under its MIT licence (`engine/pob/LICENSE.md`, which also covers the small Lua libraries inside it).
 - **LuaJIT** (`engine/win/luajit.exe`), the program that runs it: Copyright (C) 2005-2026 Mike Pall, MIT licence (`engine/win/LuaJIT-COPYRIGHT.txt`). Built from its unchanged source; `engine/win/BUILD.md` says how.
+
+- **Path of Building's data** (`data/crafting.json`, `data/gems.json`, `data/book.json`) is under the MIT licence of the Path of Building community.
 - **The Alegreya typefaces** (`src/renderer/fonts/`) are under the SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`).
 
 ## Getting a newer Rook
@@ -24,7 +26,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.35.2-pob.2)
+## THIS IS AN EXPERIMENT (0.36.0-pob.3)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -38,6 +40,15 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.36.0
+
+- **Rook reads the build you follow in game.** Since patch 0.5 the game has its own Build Planner, and guide sites (and Path of Building) can hand you a build file for it. Press **Use the build I follow in game** (Getting started, step 2; or Gear checker, Build), pick the file, and Rook knows the build you are following: its skills, its planned passives, and what its author wrote about each gear slot. No Path of Building needed.
+- **What he does with it.** He names the build ("Following: Archmage Spark Stormweaver, by …"), takes its main damage skill and sets the stat weights for it, and spots a build that scales off something unusual: for a Mana-stacking plan, Mana counts as damage and he says which gem and passive make it so. In the Gear checker each slot shows the author's own note: "From the build you follow: …".
+- **It is the plan, not your character.** Rook never takes Life, Resistances or any number from the file, and never says you have a passive or skill because the plan lists it: he says "the build you follow". Where the plan later takes something that would make a stat worthless (Chaos Inoculation, say), he tells you and leaves your weights alone, because he cannot know when you take it. Weights you set by hand are never changed. If you also use Path of Building, that still says what your character has, and the build file only adds the slot notes.
+- **Read only, and only when you ask.** Rook looks in Documents, My Games, Path of Exile 2, BuildPlanner when you press the button, reads the one file you pick, once, and never changes or writes anything there. If the file is newer than Rook's data he says so and leaves out what he does not know.
+- Not yet run on a real PC over the live game.
+
 ## What changed in 0.35.2
 
 - **A two-handed weapon is compared with your main hand.** Copying a bow (or any two-hander) while your off hand was empty could have Rook weigh it against the empty off hand, which made anything look like a gain. He now weighs it against the weapon you hold. Only a character already holding two-handers in both hands has one weighed for the off hand.
@@ -870,11 +881,12 @@ The pictures on the slots are Rook's own pixel drawings (`src/renderer/js/icons.
 
 He contacts one site, pathofexile.com, and one other only if you ask: pobb.in for the one build you hand him a pobb.in link to as a guide (once this copy of Rook has a contact to send with the request). He fetches nothing from poe.ninja. The sign-in window is the one place another site can appear: the sign-in service you pick on the official login page. Database pages on poe2db.tw and the donation page open in your browser when you press their buttons; Rook does not fetch them.
 
-He reads four things:
+He reads five things:
 
 - **The clipboard**, a few times a second, looking for item text that the game's own Ctrl+C or Ctrl+Alt+C put there, or a build code that Path of Building's Copy button put there. Anything else on the clipboard is ignored and never stored. A build code is only looked at closely enough to offer it; it is kept until you answer and never written to disk unless you import it. (With "Notice the same item copied twice" switched on in Settings, he also empties the clipboard after reading an item. It is off unless you turn it on.)
 - **Client.txt**, the log the game writes (area changes, level-ups, deaths, reward lines).
 - **The build file Path of Building saves**, if you choose to follow one. Read only.
+- **A build file of the game's own Build Planner** (`.build`, in Documents, My Games, Path of Exile 2, BuildPlanner), only the one you pick, once, when you pick it. Read only; the folder is looked in only when you press the button.
 - **The official trade site**, only when you start a search.
 
 He writes to the clipboard only when you press a button that says Copy (a whisper, an item, a link, or the vendor search). There is one exception, and it is off unless you switch it on: "Notice the same item copied twice" (Settings, Copying items) empties the clipboard after Rook has read an item from it.
@@ -1007,7 +1019,7 @@ test/          the tests
 
 ## Credits
 
-In the experiment 0.35.2-pob.2, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
+In the experiment 0.36.0-pob.3, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
 
 
 File and request formats were worked out with the help of open-source projects that already handle them: Exiled Exchange 2 and Awakened PoE Trade (item text, log lines, trade requests) and Path of Building (build codes, saved builds, the form of trade site links, item text). The value-against-price graph, shared weights and the worth of an empty Modifier are ideas from arevtur. The Resistance maximum, best buys for a budget, the value breakdown and the weights tools come from the project's own earlier lookup tool. Database links go to poe2db.tw. No code from any of them is included. Trade stat ids and stat wording come from the trade site's own stat list.
