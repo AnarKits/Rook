@@ -205,10 +205,10 @@ test('session: a weapon that takes both hands is tried in the main hand; a one-h
   session.importBuildFile(BUILD_XML, { path: 'C:\\builds\\ranger.xml', name: 'ranger' }); // a bow, nothing in the off hand
   session.onClipboardText(fx.BOW_ADVANCED);
   const ask = session.engineRequest();
-  assert.equal(session.getState().lastSlot, 'weapon2', 'Rook weighs it against the empty off hand');
+  assert.equal(session.lastSlot, 'weapon1', '(0.35.2) Rook weighs it against the bow, not the empty off hand');
   assert.equal(ask.slot, 'Weapon 1');
   assert.equal(session.setEngineVerdict(ask.copyId, ask.key, GOOD), true);
-  assert.equal(session.getState().lastComparison.engine.text, 'For your build, in place of your Main Hand: 9% more damage, 4% less survival (Path of Building’s numbers).');
+  assert.equal(session.getState().lastComparison.engine.text, 'For your build: 9% more damage, 4% less survival (Path of Building’s numbers).');
 
   session.onClipboardText(fx.BOW_ADVANCED.replace('Item Class: Bows', 'Item Class: One Hand Maces'));
   assert.equal(session.engineRequest(), null);

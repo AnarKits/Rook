@@ -24,7 +24,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.35.0-pob.1)
+## THIS IS AN EXPERIMENT (0.35.2-pob.2)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -38,6 +38,13 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+## What changed in 0.35.2
+
+- **A two-handed weapon is compared with your main hand.** Copying a bow (or any two-hander) while your off hand was empty could have Rook weigh it against the empty off hand, which made anything look like a gain. He now weighs it against the weapon you hold. Only a character already holding two-handers in both hands has one weighed for the off hand.
+
+## What changed in 0.35.1
+
+- New: `try-pob.bat`. It fetches an experiment into its own folder (`rook-pob`, beside Rook's; your usual Rook is not changed): **Path of Building's own calculator inside Rook.** With a build imported from Path of Building, copy an item and the Compare tab adds one sentence such as "For your build: 9% more damage, 4% less survival (Path of Building's numbers)". It is a bigger download (about 40 MB). The calculator is a small helper program (`luajit.exe`) that starts when you copy an item and stops after two minutes with nothing asked. What to tell us: does the sentence appear, how long after copying, does Windows or antivirus complain about `luajit.exe`, and how much memory "luajit" uses in Task Manager.
 
 ## What changed in 0.35.0
 
@@ -1000,7 +1007,7 @@ test/          the tests
 
 ## Credits
 
-In the experiment 0.35.0-pob.1, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
+In the experiment 0.35.2-pob.2, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
 
 
 File and request formats were worked out with the help of open-source projects that already handle them: Exiled Exchange 2 and Awakened PoE Trade (item text, log lines, trade requests) and Path of Building (build codes, saved builds, the form of trade site links, item text). The value-against-price graph, shared weights and the worth of an empty Modifier are ideas from arevtur. The Resistance maximum, best buys for a budget, the value breakdown and the weights tools come from the project's own earlier lookup tool. Database links go to poe2db.tw. No code from any of them is included. Trade stat ids and stat wording come from the trade site's own stat list.

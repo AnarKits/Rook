@@ -124,10 +124,17 @@ function inferClass(baseType, pobSlotName) {
 }
 
 /** Which gear slots could an item of this class go into? */
-function candidateSlots(itemClass) {
+function candidateSlots(itemClass, equipped) {
   const info = classInfo(itemClass);
   if (!info) return [];
-  return GEAR_SLOTS.filter((s) => s.families.includes(info.family)).map((s) => s.key);
+  let slots = GEAR_SLOTS.filter((s) => s.families.includes(info.family)).map((s) => s.key);
+  // A two-handed weapon goes in the main hand. Only where the character already holds a two-hander in the
+  // off hand too (a passive allows that) is the off hand a place for one. (Asked without the gear: both, as before.)
+  if (equipped && info.twoHanded && slots.includes('weapon1')) {
+    const off = classInfo(equipped.weapon2 && equipped.weapon2.itemClass);
+    if (!(off && off.twoHanded)) slots = slots.filter((key) => key !== 'weapon2');
+  }
+  return slots;
 }
 
 /** Trade category for a slot, given what is equipped there now. */
