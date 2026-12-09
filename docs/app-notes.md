@@ -23,6 +23,12 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.44.0 (9 Dec 2026): the slimmer Gear checker in Simple
+
+- Ryan said yes to the mock-up. `src/renderer/js/gear-slim.js` (pure decisions: which slot is open, which button is the main one), `panel-gear.js`, `test/gear-slim.test.js`. Simple's first view: 1240 px before, 712 px (no scroll) after at 1920x1080; one `.btn-primary` in every state checked. Standard and Full byte-identical.
+- Left: Simple with gear but no build can show two gold buttons ("Add a build" and the slot's); after a search the walkthrough sits between "Search again" and the listings.
+- Decided the same day: PoE Overlay II's ideas skipped; reading sites through an embedded browser dropped; the mailbox later. **Own weights:** Craft of Exile's methods are out (recombinator experiments are manual; bulk trade reading breaks the trade-site limit). The sound way for Rook is an opt-in tally of what orbs actually rolled, seen by the coach between two copies of an item (unbiased, unlike listings); it needs an opt-in, somewhere to send it (possible cost) and many players. Not built; raise it when Rook has users. Until then the coach gives counts, and asking the Prohibited Library is the free route.
+
 ## 0.43.0 (9 Dec 2026): poe.ninja prices by league, worth of a stack, the gear sweep
 
 - **Why the source changed.** Ryan pasted poe.ninja's API page: economy endpoints are for others' use if a desktop app goes through its own middleman, names itself with a contact, and keeps volume reasonable. A test job on GitHub (branches `probe-…`, workflow `probe.yml`, not on `main`) showed poe.ninja answers GitHub's machines, and that 0.42.0's sums from GGG's raw feed were wrong where a pair is thin (Regal 0.167 against 2.89 Exalted; Alchemy 6.4 against 1.6). So `price-feed.js` now reads poe.ninja's exchange overview (`readOverview`: `primaryValue` × `core.rates.exalted`), `makeFile` keeps one list per league with a `thin` list (under five of the item's own worth traded), `overlay` feeds the coach as before (`source: 'published'`), and `worthOf(published, league, name, level)` prices a stackable. File format 2; a 0.42.0 copy ignores it and keeps its shipped prices. `scripts/make-prices.js`: leagues endpoint, 14 categories per league, 1.5 s apart, up to 6 leagues, stops at 403/429; `prices.yml` hourly. Contact in the User-Agent is Rook's issues page until there is a mailbox.

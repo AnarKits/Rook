@@ -27,6 +27,14 @@ An installed Rook looks at that page once each time he starts. If there is a new
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.44.0
+
+- **A slimmer Gear checker in Simple.** The Upgrades tab now opens with one thing to do: Rook's "Next" with its one gold button, the "Coming up" warning, and your gear. It fits the window without scrolling (it was more than half as tall again).
+  - "More: 4 other goals, the full check-up, vendor search" holds the rest, with "What kills you".
+  - A slot's search appears when you press its tile or Rook's Next button, not before; the first-trade steps appear with it, under the search button.
+  - Only one gold button shows at a time.
+  - Standard and Full are unchanged.
+
 ## What changed in 0.43.0
 
 - **Prices now come from poe.ninja, by way of Rook's own page, league by league.** poe.ninja lets tools use its price data if they go through their own middleman rather than calling from players' PCs, say who they are, and keep the volume down. So a job on Rook's GitHub page reads poe.ninja once an hour and republishes one file; your copy of Rook reads only that file, once when he starts. Each league has its own list, and Rook uses only the list for the league you have chosen: a price from Standard is never shown for another league. Thanks to poe.ninja (poe.ninja/poe2/economy).
