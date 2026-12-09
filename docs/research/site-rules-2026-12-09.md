@@ -11,9 +11,9 @@ Before Rook reads from, copies from or links to a site, look it up here. Every f
 | GGG developer docs and terms | Run as a separate program; read log, clipboard, screen once per manual key press; one game action per press | Timers or file-change triggers that send input; touch the game or its files; reverse-engineer undocumented addresses; earn money from GGG's property | Show the "isn't affiliated" notice; identifiable User-Agent on API calls | High | Yes (trade2 page: no) |
 | GGG Currency Exchange feed | Inferred: read hourly currency history for PoE2; it is labelled "Public API" with no scope | Expect live prices (history only, never the current hour) | Rate-limit headers; User-Agent format assumes a registered app | Medium | Yes |
 | GGG character and filter APIs | Nothing today: registration is closed | Use them without a registered app | OAuth | High | Yes |
-| poe.ninja | Read its economy endpoints (currency, stackables, unique prices; PoE2 included) from Rook's own middleman | Call it from players' PCs; touch builds or profiles; replicate the site | About hourly; a User-Agent naming Rook and a contact; keep volume low | High for the API page (owner's paste), privacy page unread | Pasted by owner; API seen answering |
+| poe.ninja | Read its economy endpoints (currency, stackables, unique prices; PoE2 included) from Rook's own middleman | Call it from players' PCs; touch builds or profiles; replicate the site | About hourly; a User-Agent naming Rook and a contact; keep volume low | High for the API page (owner's paste), privacy page read from the owner's paste | Pasted by owner; API seen answering |
 | poe2db.tw | Link; restate facts read by hand | Ship its text, tables or weights (CC BY-NC-SA 3.0) | None stated; no API | Medium | Partly |
-| PoE2 wiki | Link; read by hand in a browser | Automated reading (blocked) | Unknown | Low | No |
+| PoE2 wiki | Link; read by hand in a browser; restate facts with credit | Ship its text or tables (non-commercial licence); automated reading (blocked) | Credit when a fact is restated | Medium (licence from its own footer; Copyrights page unread) | Privacy page pasted by owner |
 | Craft of Exile | Link | Use its data | No terms page; contact by email on About | Medium | Partly |
 | Path of Building PoE2 | Ship code and data files with MIT notice and credit | Claim the game data as anyone's but GGG's | Keep notice | High | Yes |
 | pobb.in | Fetch one build from `/:id/raw` or `/u/:username/:id/raw` | Other addresses | User-Agent naming Rook with contact info | High | Yes |
@@ -75,7 +75,9 @@ Says (pasted text of https://poe.ninja/docs/api):
 
 Seen (test job on GitHub, 9 Dec 2026): all three endpoints answered 200 to a User-Agent naming Rook and his issues page. The exchange overview is `{core: {primary: "divine", rates: {exalted, chaos}, items}, lines: [{id, primaryValue, volumePrimaryValue, …}], items: [{id, name, category}]}`; about 590 named items across the fourteen categories. The unique-item overview for Standard was empty that day.
 
-What Rook does with it (0.43.0): one job on Rook's GitHub page reads the exchange overviews hourly and republishes one file, league by league; players' copies read only that file. Not yet used: unique-item prices. The privacy page was not read.
+What Rook does with it (0.43.0): one job on Rook's GitHub page reads the exchange overviews hourly and republishes one file, league by league; players' copies read only that file. Not yet used: unique-item prices.
+
+Privacy page (https://poe.ninja/privacy, pasted by the owner on 9 Dec 2026; "updated September 21st, 2026"): it is about visitors to the website, not about tools. It says the site is ad-supported through Ezoic, which may collect a visitor's IP address, device and browser details and location for advertising, and that such data has been shared or sold to advertising partners. It says nothing about the API or about tools. What it means for Rook: because players' copies never contact poe.ninja (only Rook's job on GitHub does), none of a player's data reaches poe.ninja or its advertising partners through Rook. That is a second reason, besides poe.ninja's own request, to keep the middleman. Contact given on the page: support@poe.ninja (for a courtesy note once Rook has an address of his own).
 
 ## 3. poe2db.tw
 
@@ -83,9 +85,13 @@ Says (https://poe2db.tw/us/General_disclaimer): "Wikis Content is available unde
 
 Inferred: non-commercial share-alike cannot be mixed into GPL-3.0, so link and restate by hand only. A permissive robots file is not permission to copy.
 
+Privacy page (pasted by the owner on 9 Dec 2026; "Last updated: (2020/9/1)", written for poedb.tw): about visitors only (log data such as IP address and pages visited, Google Analytics, cookies). Nothing about tools, an API or automated reading. Its last line repeats the licence: "Wikis Content is available under CC BY-NC-SA 3.0 unless otherwise noted." So the page changes nothing, and confirms the licence at first hand: Rook may link to poe2db and a person may read it and restate a fact in their own words, with credit; its text and tables may not be shipped inside Rook (GPL lets anyone sell a copy, which "non-commercial" forbids, and "share-alike" would require Rook's data to take poe2db's licence). To do more, the only route is to ask its owner (Reddit: /u/chuanhsing).
+
 ## 4. PoE2 wiki
 
 Could not read: poe2wiki.net and poewiki.net copyright pages both returned an "Access Denied" page from the Anubis bot filter. Licence (CC BY-NC-SA 3.0, from the earlier research and poe2db's statement that it reuses wiki content under it) is second-hand. API and bot policy: unknown.
+
+Privacy page (https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki:Privacy_policy, pasted by the owner on 9 Dec 2026; last edited 20 January 2025): about visitors and editors only ("We only run with essential cookies!"; an email address is needed for an account; "do not sell or rent your personal data"). Nothing about tools, an API, bots or automated reading. Its footer gives the licence at first hand: "Content is available under Creative Commons Attribution-NonCommercial 3.0 Unported unless otherwise noted." The words say Attribution-NonCommercial, but the link behind them goes to the Attribution-NonCommercial-**ShareAlike** 3.0 licence (creativecommons.org/licenses/by-nc-sa/3.0), so the two disagree; Rook treats it as the stricter of the two. Either way it is non-commercial, which GPL-3.0 cannot carry: link, read by hand, restate a fact in Rook's own words with credit; never ship its text or tables, and never read it by program (its bot filter refuses that). The Copyrights page itself is still unread. Contact: the wiki's Discord (linked from its sidebar).
 
 ## 5. Craft of Exile
 
@@ -143,10 +149,10 @@ Inferred: one small price file a day, published as part of Rook's own project an
 |---|---|
 | https://www.pathofexile.com/trade2 | 403 |
 | https://poe.ninja/docs/api | 403 |
-| https://poe.ninja/privacy | 403 |
+| https://poe.ninja/privacy | 403 here; pasted by the owner, see section 2 |
 | https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki:Copyrights | Access Denied (Anubis) |
 | https://www.poewiki.net/wiki/Path_of_Exile_Wiki:Copyrights | Access Denied (Anubis) |
-| https://poe2db.tw/us/Privacy | 404 |
+| https://poe2db.tw/us/Privacy | 404 here; pasted by the owner, see section 3 |
 | https://api.poe2scout.com/swagger | Needs JavaScript; `/openapi.json` 404 |
 | https://www.craftofexile.com/weightings?game=poe2 | Not re-fetched; owner's paste stands |
 | https://maxroll.gg/terms-of-service, https://maxroll.gg/terms | 404 |

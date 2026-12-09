@@ -34,6 +34,7 @@ const scripts = [
     'terms.js',
     'controls.js',
     'panel-coach.js',
+    'gear-slim.js',
     'panel-gear.js',
     'panel-settings.js',
     'panel-start.js',

@@ -495,7 +495,7 @@
     // An offer of Rook's taken up: the stage he named is put in force (it can be changed back in Settings).
     if (typeof action === 'string' && /^preset-[a-z0-9-]{1,30}$/.test(action)) UI.run('preset.apply', action.slice(7));
     // To where the question is asked: the checklist, unfolded, on the Upgrades tab.
-    if (action === 'open-killer') UI.openPanel('gear', { tab: 'find', view: 'slot', checkFold: false });
+    if (action === 'open-killer') UI.openPanel('gear', { tab: 'find', view: 'slot', checkFold: false, checkMore: true }); // (in Simple the question is under "More")
     else if (action === 'open-compare') UI.openPanel('gear', { tab: 'compare' });
     else if (action === 'open-coach') UI.openPanel('coach');
     else if (action === 'open-guide') UI.openPanel('gear', { tab: 'guide' });

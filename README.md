@@ -32,7 +32,7 @@ An installed Rook looks at that page once each time he starts. If there is a new
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.43.0-pob.10)
+## THIS IS AN EXPERIMENT (0.44.0-pob.11)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -46,6 +46,14 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.44.0
+
+- **A slimmer Gear checker in Simple.** The Upgrades tab now opens with one thing to do: Rook's "Next" with its one gold button, the "Coming up" warning, and your gear. It fits the window without scrolling (it was more than half as tall again).
+  - "More: 4 other goals, the full check-up, vendor search" holds the rest, with "What kills you".
+  - A slot's search appears when you press its tile or Rook's Next button, not before; the first-trade steps appear with it, under the search button.
+  - Only one gold button shows at a time.
+  - Standard and Full are unchanged.
 
 ## What changed in 0.43.0
 
