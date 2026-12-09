@@ -50,7 +50,15 @@
     feather: { accent: '#22a6ab', other: '#6f7d83', grid: '#1d2a30', axis: '#2d3f47', surface: '#0e171c', ink: '#ece5d3', muted: '#9fb0a7' },
     exile: { accent: '#c9a565', other: '#7b7468', grid: '#2a251d', axis: '#3d3529', surface: '#131110', ink: '#ebe2cc', muted: '#b5a98f' },
   };
-  const C = new Proxy({}, { get: (_, key) => CHART[document.documentElement.classList.contains('skin-exile') ? 'exile' : 'feather'][key] });
+  // With a hue chosen on the colour wheel (Settings), the chart takes that hue too.
+  const C = new Proxy({}, {
+    get: (_, key) => {
+      const hue = UI.state && UI.state.settings ? UI.state.settings.tint : null;
+      if (!Number.isFinite(hue)) return CHART.exile[key];
+      const { rgb, hex } = UI.theme;
+      return { accent: hex(rgb(hue, 48, 59)), other: hex(rgb(hue, 8, 45)), grid: hex(rgb(hue, 18, 14)), axis: hex(rgb(hue, 19, 20)), surface: hex(rgb(hue, 9, 7)), ink: hex(rgb(hue, 44, 86)), muted: hex(rgb(hue, 20, 63)) }[key];
+    },
+  });
 
   // ---------------------------------------------------------------- helpers
 
@@ -1574,10 +1582,11 @@
     const starting = !state.build && !hasGear;
     UI.append(page, [checklistFold(state, panel)]);
     // Reading a slot's listings, the picture of every slot is one press away instead of a screen's height above them.
-    const reading = !starting && Boolean(state.trade.results[slot.key]) && l.dollOpen !== slot.key;
+    // (0.39.0, Ryan: "Your gear" stays open by default. It is put away only when the player presses "Hide your gear".)
+    const reading = !starting && Boolean(state.trade.results[slot.key]) && l.dollHidden === slot.key;
     if (reading) {
       page.appendChild(h('div', { class: 'row crumb' },
-        h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => { l.dollOpen = slot.key; refresh(); } }, '‹ All slots'),
+        h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => { l.dollHidden = null; refresh(); } }, 'Show your gear'),
         h('span', { class: 'muted small' }, ((n) => `${n} of your slots ${n === 1 ? 'has' : 'have'} an upgrade found.`)(state.slots.filter((s) => s.best).length))));
       page.appendChild(h('div', { class: 'gear-cols is-reading' }, main));
     } else {
@@ -1594,10 +1603,8 @@
     UI.append(main, [tradeIntro(state, panel)]);
     // One thing at a time: in Simple the slot's own section (what is worn, the search) waits until a slot is
     // picked or has listings, so the page opens on the checklist and the picture of the slots.
-    // (The slots say what to do by being buttons; how the search works is behind the "?" beside "Your gear".)
-    if (shows(state, 'scores') || l.slotPicked || state.trade.results[slot.key] || (state.trade.busy && state.trade.progress && state.trade.progress.slot === slot.key)) {
-      slotView(main, state, panel, slot);
-    }
+    // The slot's own section (what is worn there, the search) is open from the start: nothing of "Your gear" is folded away.
+    slotView(main, state, panel, slot);
 
     if (l.reveal) {
       const id = l.reveal;

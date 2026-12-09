@@ -59,7 +59,7 @@ const DEFAULT_SETTINGS = {
   logPath: '',
   rates: { divine: null, chaos: null }, // how many Exalted Orbs one of each is worth
   // summon: bring Rook's card and his last window up, or put them away again
-  hotkeys: { toggleOverlay: 'Alt+Shift+O', summon: 'Shift+Tab', readClipboard: 'Alt+Shift+C', copyRead: 'Ctrl+D' },
+  hotkeys: { toggleOverlay: 'Alt+Shift+O', summon: 'Shift+Tab', readClipboard: 'Alt+Shift+C', copyRead: 'Ctrl+C' },
   clipboardMode: 'one', // 'one': one key of Rook's copies the item and reads it; 'key': the game's copy key, then Rook's key
   perch: { x: 0.045, y: 0.745 }, // where Rook sits, as a fraction of the screen: lower left, under the game's stash and above the Life globe
   clearClipboard: false, // empty the clipboard after reading an item, so copying the same item twice is noticed
@@ -90,7 +90,10 @@ const DEFAULT_SETTINGS = {
   uiScale: 'auto', // how big everything is drawn: 'auto' (by the screen) or one of UI_SCALES
   frame: 'full', // on a wide screen, keep to: full | 21:9 | 16:9 (an area of that shape in the middle)
   surface: 'solid', // the window's background: solid | glass (see-through)
-  skin: 'exile', // the windows' dress: exile | feather
+  skin: 'exile', // the windows' dress: exile | feather (no longer offered since 0.39.0: the colour wheel replaced it)
+  opacity: 98, // how solid the window's background is, in percent (40 to 100); 0.39.0 replaced solid | glass with this
+  tint: null, // the colour scheme: a hue on the colour wheel (0 to 359), or null for Rook's own bronze
+  windowBox: null, // where the player dragged the window and how big they made it, as fractions of the screen ({x, y, w, h}); null: docked at an edge
   // (0.35.0) When Rook is on screen. 'call': only when called with the summon key
   // (and for a moment when he has something to say); 'always': perched at the edge, as before.
   presence: 'call',
@@ -134,6 +137,16 @@ const SWITCH_NEAR = 5;
 const UI_SCALES = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 const FRAMES = ['full', '21:9', '16:9'];
 const SURFACES = ['solid', 'glass'];
+const cleanOpacity = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(40, Math.round(v))) : null);
+const cleanTint = (v) => (Number.isFinite(v) ? ((Math.round(v) % 360) + 360) % 360 : null);
+/** A window's place and size as fractions of the screen: kept on the screen, and never smaller than can be used. */
+function cleanBox(b) {
+  if (!b || typeof b !== 'object' || ![b.x, b.y, b.w, b.h].every(Number.isFinite)) return null;
+  const w = Math.min(1, Math.max(0.12, b.w));
+  const h = Math.min(1, Math.max(0.15, b.h));
+  const round = (n) => Math.round(n * 10000) / 10000;
+  return { x: round(Math.min(1 - w, Math.max(0, b.x))), y: round(Math.min(1 - h, Math.max(0, b.y))), w: round(w), h: round(h) };
+}
 // The windows' dress: 'exile' (dark stone and bronze, to sit beside the game's own windows) or 'feather' (the original teal).
 const SKINS = ['exile', 'feather'];
 const CONTRASTS = ['normal', 'high'];
@@ -263,6 +276,10 @@ class Session {
     // so an old default looks the same as a choice); a player who then picks two keys keeps them.
     if (!CLIPBOARD_MODES.includes(savedSettings.clipboardMode) || savedSettings.oneKey !== 1) this.settings.clipboardMode = DEFAULT_SETTINGS.clipboardMode;
     this.settings.oneKey = 1;
+    // 0.39.0: the copy key is Ctrl+C (Ryan: "ctrl+c should be the copy method"). An install still on the old
+    // default is moved once; a player who then picks Ctrl+D, or any other key, keeps it.
+    if (savedSettings.copyKeyC !== 1 && (!savedSettings.hotkeys || !savedSettings.hotkeys.copyRead || savedSettings.hotkeys.copyRead === 'Ctrl+D')) this.settings.hotkeys.copyRead = DEFAULT_SETTINGS.hotkeys.copyRead;
+    this.settings.copyKeyC = 1;
     // Someone already using Rook before the Getting started guide existed is not sent through it again.
     if (typeof savedSettings.setupDone !== 'boolean') this.settings.setupDone = Boolean(savedSettings.greeted);
     this.settings.setupMarks = cleanSetupMarks(this.settings.setupMarks) || [];
@@ -284,6 +301,12 @@ class Session {
     if (!FRAMES.includes(this.settings.frame)) this.settings.frame = 'full';
     if (!SURFACES.includes(this.settings.surface)) this.settings.surface = 'solid';
     if (!SKINS.includes(this.settings.skin)) this.settings.skin = 'exile';
+    // 0.39.0: see-through became a slider, and the two window styles a colour wheel. What was chosen carries over once.
+    if (!('opacity' in savedSettings) && savedSettings.surface === 'glass') this.settings.opacity = 80;
+    if (!('tint' in savedSettings) && savedSettings.skin === 'feather') this.settings.tint = 183;
+    this.settings.opacity = cleanOpacity(this.settings.opacity) || DEFAULT_SETTINGS.opacity;
+    this.settings.tint = cleanTint(this.settings.tint);
+    this.settings.windowBox = cleanBox(this.settings.windowBox);
     if (!['call', 'always'].includes(this.settings.presence)) this.settings.presence = 'call';
     if (!CONTRASTS.includes(this.settings.contrast)) this.settings.contrast = 'normal';
     // A settings file edited by hand, or written by an older version, is put right as it is read.
@@ -1594,6 +1617,11 @@ class Session {
     if ('frame' in p && !FRAMES.includes(p.frame)) next.frame = this.settings.frame;
     if ('surface' in p && !SURFACES.includes(p.surface)) next.surface = this.settings.surface;
     if ('skin' in p && !SKINS.includes(p.skin)) next.skin = this.settings.skin;
+    if ('opacity' in p) next.opacity = cleanOpacity(p.opacity) || this.settings.opacity;
+    if ('tint' in p) next.tint = cleanTint(p.tint);
+    if ('windowBox' in p) next.windowBox = cleanBox(p.windowBox);
+    // Sent to an edge again, the window gives up the place it was dragged to.
+    if ('dock' in p && !('windowBox' in p)) next.windowBox = null;
     if ('presence' in p && !['call', 'always'].includes(p.presence)) next.presence = this.settings.presence;
     if ('contrast' in p && !CONTRASTS.includes(p.contrast)) next.contrast = this.settings.contrast;
     if ('orbPrices' in p) next.orbPrices = cleanOrbPrices({ ...this.settings.orbPrices, ...(p.orbPrices && typeof p.orbPrices === 'object' && !Array.isArray(p.orbPrices) ? p.orbPrices : {}) }, this.data.orbPrices);

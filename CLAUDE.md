@@ -4,7 +4,7 @@ Rook is a Windows overlay for Path of Exile 2: a pixel-art crow at the edge of t
 
 The owner is Ryan. He has a strong sense of product and economics but little coding experience: explain choices in plain words, lead with the answer, keep replies short, and do the work rather than handing him steps.
 
-Version 0.38.0 (9 Dec 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
+Version 0.39.0 (9 Dec 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
 
 ## How to run, test and build
 
@@ -36,7 +36,7 @@ Ryan accepted a design goal, seven principles and an engine plan on 29 Nov 2026:
 ## Ryan's standing rules (do not break these)
 
 - **Never** read the game's memory, or change game or Path of Building files. Rook reads: the game's `Client.txt` log, what the player copies (Ctrl+C / Ctrl+Alt+C), the build file Path of Building saves, a build file of the game's own Build Planner (`.build`, in Documents\My Games\Path of Exile 2\BuildPlanner: only the one the player picks, read once, never written; approved 6 Dec 2026), and nothing else. A `.build` file is a plan, not the character: no number is taken from it, and its passives and skills are worded as "the build you follow". (Reading the screen on a key press is within GGG's rules, but Ryan shelved it on 28 Nov 2026: keep cost and size down until it is plainly necessary. Do not build it unasked.)
-- **Keys and clicks: one exception** (approved 28 Nov 2026; built in 0.27.0, `src/main/copy-key.js`; Ryan confirmed on 28 Nov 2026 that it and the typed start work over the live game). One Rook key may send the game's own copy key and then read the clipboard once: one press, one action, as GGG's macro rules allow and other overlays do. Nothing else is ever sent to the game.
+- **Keys and clicks: one exception** (approved 28 Nov 2026; built in 0.27.0, `src/main/copy-key.js`; Ryan confirmed on 28 Nov 2026 that it and the typed start work over the live game). One Rook key may send the game's own copy key and then read the clipboard once: one press, one action, as GGG's macro rules allow and other overlays do. Nothing else is ever sent to the game. Since 0.39.0 that key is Ctrl+C by default (Ryan, 9 Dec 2026: "ctrl+c should be the copy method"): in the game Rook answers it with the game's Ctrl+Alt+C; with any other program in front he hands the press back as a plain Ctrl+C, once, so copying elsewhere still works. This is not clipboard watching, which stays removed.
 - **Nothing on a timer** touches the game, the clipboard, the screen or the trade site. No live search, no background refresh. Clipboard watching ("By himself") was removed in 0.28.0; do not bring it back.
 - GGG's rules as read on 28 Nov 2026 (pathofexile.com/developer/docs): separate programs are permitted, not encouraged; screen and clipboard may be read once per manual key press if the player knows what is done with it; a macro must be pressed by hand, do one fixed thing, and one action in the game. The trade search is not a documented address, so using it is outside the written terms (tolerated for every overlay, not permitted): never push it further. New applications for official access (which could read a character directly) are closed; apply if they reopen.
 - The clipboard is written only when the player presses a Copy button (one opt-in exception: "Notice the same item copied twice").
@@ -56,6 +56,7 @@ Ryan accepted a design goal, seven principles and an engine plan on 29 Nov 2026:
   - Scope test: build it only if it helps damage, Life, Resistances, movement speed or spending currency, or one of the new-player moments in `docs/audit-2026-11-27.md`. Music did not pass and was removed in 0.27.0. Stat weights stay; the owner wants them done properly.
   - No new switch without a reason a new player would give.
   - Proof before "done": finished means run on Windows over the live game by Ryan.
+- The window may be dragged anywhere and resized by its corners, has a transparency slider, and takes its colour from a colour wheel (all Ryan, 9 Dec 2026; `settings.windowBox`, `opacity`, `tint`). Docked at an edge is only where it starts. "Your gear" on the Gear checker stays open: do not fold it away again.
 - Keep it modular: presets and looks are data files; advanced switches go under Settings, Advanced. Notices are quest-style marks, never spammy. Green means better, red worse (blue/orange option for colour-blind players).
 - Rook does not correct a number on a guess; a count he cannot be sure of is hedged ("at least") or not shown. A missed count is acceptable; a false one is not. When he cannot give a number he still says what to do, and says it is a judgement.
 

@@ -187,5 +187,43 @@
     return { x: Math.round(x), y: Math.round(y), below };
   }
 
-  return { ROOM, FRAME, NARROW, MARGIN, INVENTORY, strips, frameOf, inPlay, dockSide, dockRect, snapPerch, beside };
+  // ---- A window the player dragged or resized (0.39.0): kept as fractions of the screen, so it survives a
+  // change of size on screen or of monitor. Anywhere on the screen is allowed: the player put it there.
+  const MIN_BOX = { w: 300, h: 220 };
+
+  /** Pixels for a kept box, held on the screen and no smaller than can be used. */
+  function boxRect(screen, box) {
+    const w = Math.round(clamp(box.w * screen.w, Math.min(MIN_BOX.w, screen.w - MARGIN * 2), screen.w - MARGIN * 2));
+    const h = Math.round(clamp(box.h * screen.h, Math.min(MIN_BOX.h, screen.h - MARGIN * 2), screen.h - MARGIN * 2));
+    return { x: Math.round(clamp(box.x * screen.w, MARGIN, screen.w - w - MARGIN)), y: Math.round(clamp(box.y * screen.h, MARGIN, screen.h - h - MARGIN)), w, h };
+  }
+
+  /** The box to keep for a window drawn at these pixels. */
+  function boxOf(screen, rect) {
+    const r = boxRect(screen, { x: rect.x / screen.w, y: rect.y / screen.h, w: rect.w / screen.w, h: rect.h / screen.h });
+    const round = (n) => Math.round(n * 10000) / 10000;
+    return { x: round(r.x / screen.w), y: round(r.y / screen.h), w: round(r.w / screen.w), h: round(r.h / screen.h) };
+  }
+
+  /**
+   * A window's new place while a corner is dragged: that corner follows the pointer and the opposite one stays.
+   * @param {{x: number, y: number, w: number, h: number}} start where the window was when the drag began
+   * @param {string} corner nw | ne | sw | se
+   * @param {{dx: number, dy: number}} by how far the pointer has moved
+   */
+  function resizeRect(start, corner, by, screen) {
+    const minW = Math.min(MIN_BOX.w, screen.w - MARGIN * 2);
+    const minH = Math.min(MIN_BOX.h, screen.h - MARGIN * 2);
+    let x0 = start.x;
+    let y0 = start.y;
+    let x1 = start.x + start.w;
+    let y1 = start.y + start.h;
+    if (corner.includes('w')) x0 = clamp(x0 + by.dx, MARGIN, x1 - minW);
+    else x1 = clamp(x1 + by.dx, x0 + minW, screen.w - MARGIN);
+    if (corner.includes('n')) y0 = clamp(y0 + by.dy, MARGIN, y1 - minH);
+    else y1 = clamp(y1 + by.dy, y0 + minH, screen.h - MARGIN);
+    return { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) };
+  }
+
+  return { ROOM, FRAME, NARROW, MARGIN, INVENTORY, MIN_BOX, strips, frameOf, inPlay, dockSide, dockRect, snapPerch, beside, boxRect, boxOf, resizeRect };
 });

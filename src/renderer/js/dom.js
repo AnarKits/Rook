@@ -70,7 +70,7 @@
     const s = (state && state.settings) || {};
     const key = s.hotkeys && s.hotkeys.readClipboard;
     // The one-key way: his key does both, and always copies with the Prefix and Suffix detail.
-    if (s.clipboardMode === 'one') return (s.hotkeys && s.hotkeys.copyRead) || 'Ctrl+D';
+    if (s.clipboardMode === 'one') return (s.hotkeys && s.hotkeys.copyRead) || 'Ctrl+C';
     return s.clipboardMode === 'key' && key ? `${copy}, then ${key}` : copy;
   };
 

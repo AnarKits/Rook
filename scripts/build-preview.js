@@ -26,6 +26,7 @@ const scripts = [
     'demo.js',
     'bridge.js',
     'layout.js',
+    'theme.js',
     'crow-sprite.js',
     'crow.js',
     'icons.js',

@@ -23,6 +23,18 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.39.0 (9 Dec 2026): Ryan's list after 0.38.0
+
+His words: "Your gear" should stay open by default; windows resizable by the corners; a transparency slider; a colour wheel replacing the window style options; windows moved by holding the left button; the Crafting coach to let you select the mods you want and give the probability and the most reliable method; Ctrl+C as the copy method; "How much Rook shows" above "Size on screen"; the Window options as their own tab in Advanced.
+
+- **Ctrl+C** (`src/main/copy-key.js`, `main.js` `copyAccelerator`, `handBackCopy`). `hotkeys.copyRead` defaults to `Ctrl+C`; `CopyKey.safeKey` allows exactly Ctrl+C (the game is sent Ctrl+Alt+C, another key, so Rook does not hear himself). A registered key is Rook's in every program, so when the helper answers `notgame` and the key is Ctrl+C, main.js unregisters it, asks the helper to `pass` (plain `^c`, once), and registers it again on `passed` (or after 1.5 s). If the helper cannot do it the key stays unregistered and a notice says so: copying elsewhere must not break. The helper is started at launch when the key is Ctrl+C (`warm()`), so the first copy elsewhere is not kept waiting. One-time move: `settings.copyKeyC = 1`. This replaces two older statements: "Rook never listens for Ctrl+C" and "the keys never land in another program". Clipboard watching was NOT brought back. **Not run on Windows:** the hand-back is new and is the thing to check first (copy text in a browser and in Path of Building with Rook running).
+- **Window moved and sized by hand** (`panels.js` `grips`, `place`; `layout.js` `boxRect`, `boxOf`, `resizeRect`; `settings.windowBox` as fractions of the screen). A press on the head that travels 4 px or more is a drag; the tabs and tools keep their clicks. Four corner handles. A free window has a fixed height and its page scrolls inside. Setting `dock` clears the box. This sets aside "never over the middle" for a window the player put there himself.
+- **Transparency** `settings.opacity` (40 to 100, default 98) drives `--panel-alpha`; `surface-glass` is now only a class for "below 95" so the card follows. `surface` is kept in the settings file but no longer offered (glass carried over as 80 once).
+- **Colour wheel** `settings.tint` (hue or null). `src/renderer/js/theme.js` turns one hue into the custom properties, set on the root element by `UI.applyLook` (also called live while dragging). The style sheet's fixed bronze `rgba(196, 158, 98, a)` became `rgba(var(--edge-rgb), a)`. The feather skin is no longer offered (it carried over as hue 183); `skin-exile` is always on. The chart takes the hue too.
+- `UI.slider` and `UI.colourWheel` in `controls.js`: pointer only, tell `onInput` as they move and `onChange` once on release.
+- Gear checker: the slot's section is always drawn and the doll no longer collapses to "All slots" when a slot has listings.
+- Checked in the preview with Playwright (drag, corner resize, back to the edge, wheel, slider). Not run on Ryan's PC.
+
 ## 0.38.0 (9 Dec 2026): the "?" marks, and a lost brace found
 
 Ryan asked for a small question mark beside the major features that shows on hover how to use that part, instead of the sentences under everything, and a pass to make it cleaner.

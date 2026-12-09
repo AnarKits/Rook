@@ -10,6 +10,24 @@
   UI.state = null;
   UI.crow = new UI.Crow(stage);
 
+  /**
+   * How solid the window is and its colour scheme (Settings). Also called while the slider or the wheel is
+   * being dragged, with the value under the pointer, so the change is seen before it is kept.
+   */
+  UI.applyLook = function applyLook(s) {
+    const root = document.documentElement;
+    const solid = Number.isFinite(s.opacity) ? Math.min(100, Math.max(40, s.opacity)) : 98;
+    root.style.setProperty('--panel-alpha', String(solid / 100));
+    root.classList.toggle('surface-glass', solid < 95);
+    // One dress (dark stone, lit edges); the colour wheel turns its hue. No hue is Rook's own bronze.
+    root.classList.add('skin-exile');
+    const vars = UI.theme.vars(s.tint, { contrast: s.contrast });
+    for (const name of UI.theme.NAMES) {
+      if (name in vars) root.style.setProperty(name, vars[name]);
+      else root.style.removeProperty(name);
+    }
+  };
+
   let firstState = true;
   function applyState(state) {
     UI.state = state;
@@ -21,9 +39,7 @@
     // The colours for better and worse: green and red, or blue and orange.
     document.documentElement.classList.toggle('signals-blueorange', s.signals === 'blueorange');
     // The window's background and the contrast: see-through for some, brighter edges and text for TVs.
-    document.documentElement.classList.toggle('surface-glass', s.surface === 'glass');
-    // The windows' dress: dark stone and bronze beside the game's own windows, or the original teal feather.
-    document.documentElement.classList.toggle('skin-exile', s.skin !== 'feather');
+    UI.applyLook(s);
     // Rook as an overlay that is called up and put away. While put away nothing of his is drawn
     // (the window itself is never hidden: see docs/field-notes.md), but for a moment when he has something to say.
     document.documentElement.classList.toggle('hud-mode', s.presence === 'call');

@@ -22,6 +22,18 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.39.0
+
+Ryan's list after trying 0.38.0.
+
+- **Ctrl+C shows Rook an item.** Hover an item in game and press Ctrl+C. Rook answers by pressing the game's own copy-with-details key (Ctrl+Alt+C) once and reading the item, exactly as Ctrl+D did. In every other program Ctrl+C copies as it always has: Rook hands the press straight back. An install still on Ctrl+D is moved to Ctrl+C once; pick any other key in Settings, Advanced, Hotkeys, and it is kept.
+- **Move the window, and resize it.** Hold the left mouse button on the top of Rook's window and drag to move it anywhere. Drag any corner to make it larger or smaller. It stays where you leave it. The ⇄ button (or Settings, Advanced, Window, "Put it back at the edge") returns it to the edge of the screen at its usual size.
+- **A transparency slider.** Settings, Advanced, Window. It replaces Solid / See-through, and stops at 60% so the text stays readable.
+- **A colour wheel.** Settings, "Colour scheme": press or drag on the ring and the windows take that colour as you go. It replaces the two window styles. "Rook's own bronze" puts it back. The button to press next stays ember, and better and worse keep their own colours.
+- **"Your gear" stays open.** The picture of your slots and the slot's own section are on the Gear checker from the start, and no longer fold away when a slot has listings.
+- **Settings in a new order.** "How much Rook shows" comes first, then "Size on screen". The window's options (when Rook is on screen, transparency, contrast, which edge, room at the edges) are together under Advanced, Window.
+- **Pick the Modifiers you want** in the Crafting coach: see below.
+
 ## What changed in 0.38.0
 
 A tidier look: the how-to sentences are behind a small "?".

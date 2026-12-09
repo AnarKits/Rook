@@ -344,7 +344,7 @@ test('shell: boots, opens a click-through window and answers commands', async ()
 
   // Hotkeys: two registered; a bad one is reported to the page.
   // Off Windows the one key cannot work, so the two-key way's read key is registered from the start.
-  assert.deepEqual(Object.keys(electron.globalShortcut.registered).sort(), process.platform === 'win32' ? ['Alt+Shift+O', 'Ctrl+D', 'Shift+Tab'] : ['Alt+Shift+C', 'Alt+Shift+O', 'Shift+Tab']);
+  assert.deepEqual(Object.keys(electron.globalShortcut.registered).sort(), process.platform === 'win32' ? ['Alt+Shift+O', 'Ctrl+C', 'Shift+Tab'] : ['Alt+Shift+C', 'Alt+Shift+O', 'Shift+Tab']);
   electron.globalShortcut.registered['Shift+Tab']();
   assert.equal(types().at(-1), 'summon', 'the summon key tells the page to bring Rook up or put him away');
   electron.globalShortcut.registered['Alt+Shift+O']();
@@ -353,7 +353,7 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   assert.equal(win.visible, true);
   await invoke('settings.set', { hotkeys: { summon: 'Bad+Key', toggleMenu: 'Alt+Shift+R' } });
   assert.equal(types().at(-1), 'notice');
-  assert.deepEqual(Object.keys(electron.globalShortcut.registered).filter((k) => k !== 'Alt+Shift+C' && k !== 'Ctrl+D'), ['Alt+Shift+O'], 'the bad key is not registered; the copy key is beside the point here');
+  assert.deepEqual(Object.keys(electron.globalShortcut.registered).filter((k) => k !== 'Alt+Shift+C' && k !== 'Ctrl+D' && k !== 'Ctrl+C'), ['Alt+Shift+O'], 'the bad key is not registered; the copy key is beside the point here');
   // Two of Rook's own hotkeys on one key: only one of them can work, and the player is told so in those words
   // (not that "another program" has the key). The one already working keeps working.
   await invoke('settings.set', { hotkeys: { summon: 'Alt+Shift+O' } });
@@ -729,7 +729,7 @@ test('shell: boots, opens a click-through window and answers commands', async ()
     await invoke('settings.set', { clipboardMode: 'one' });
     if (process.platform !== 'win32') {
       assert.equal((await invoke('state')).value.settings.clipboardMode, 'key', 'not on offer off Windows');
-      assert.ok(!Object.keys(electron.globalShortcut.registered).includes('Ctrl+D'));
+      assert.ok(!Object.keys(electron.globalShortcut.registered).includes('Ctrl+C'));
     }
     // Numbers typed from the character sheet make a build, and bad ones are refused in plain words.
     const typed = await invoke('build.type', { level: '22', life: '600', fire: '10', cold: '-5', lightning: '30', style: 'attack' });

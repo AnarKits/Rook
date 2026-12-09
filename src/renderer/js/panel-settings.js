@@ -85,30 +85,41 @@
         value: s.frame || 'full',
         onPick: (id) => set({ frame: id }),
       }),
-      h('h3', { class: 'section-title' }, 'Window'),
-      h('div', { class: 'signals' },
-        UI.fieldRow('Rook on screen', UI.segmented({
-          label: 'When Rook is on screen',
-          options: [{ id: 'call', label: 'When I call him' }, { id: 'always', label: 'Always' }],
-          value: s.presence === 'always' ? 'always' : 'call',
-          onPick: (id) => set({ presence: id }),
-        }), s.presence === 'always'
-          ? 'Rook sits at the edge of the screen all the time, as he used to.'
-          : `${(s.hotkeys && s.hotkeys.summon) || 'Shift+Tab'} brings Rook and his window up as you left them; the same key puts them away, and nothing is on screen in between. He shows himself for a moment when he has something to say.`),
-        UI.fieldRow('Background', UI.segmented({
-          label: 'Window background',
-          options: [{ id: 'solid', label: 'Solid' }, { id: 'glass', label: 'See-through' }],
-          value: s.surface || 'solid',
-          onPick: (id) => set({ surface: id }),
-        }), 'See-through shows the game behind Rook’s window.'),
-        UI.fieldRow('Contrast', UI.segmented({
-          label: 'Contrast',
-          options: [{ id: 'normal', label: 'Normal' }, { id: 'high', label: 'High' }],
-          value: s.contrast || 'normal',
-          onPick: (id) => set({ contrast: id }),
-        }), 'High contrast brightens grey text and edges.'),
-      ),
     ];
+  }
+
+  /** The window: when Rook is on screen, how solid the window is, and the contrast. (Advanced, Window.) */
+  function windowRows(s) {
+    const set = (patch) => UI.run('settings.set', patch);
+    return h('div', { class: 'signals' },
+      UI.fieldRow('Rook on screen', UI.segmented({
+        label: 'When Rook is on screen',
+        options: [{ id: 'call', label: 'When I call him' }, { id: 'always', label: 'Always' }],
+        value: s.presence === 'always' ? 'always' : 'call',
+        onPick: (id) => set({ presence: id }),
+      }), s.presence === 'always'
+        ? 'Rook sits at the edge of the screen all the time, as he used to.'
+        : `${(s.hotkeys && s.hotkeys.summon) || 'Shift+Tab'} brings Rook and his window up as you left them; the same key puts them away, and nothing is on screen in between. He shows himself for a moment when he has something to say.`),
+      UI.fieldRow('Transparency', UI.slider({
+        label: 'How see-through the window is',
+        value: 100 - (Number.isFinite(s.opacity) ? s.opacity : 98),
+        min: 0,
+        max: 60,
+        step: 2,
+        unit: '%',
+        onInput: (v) => UI.applyLook({ ...s, opacity: 100 - v }),
+        onChange: (v) => set({ opacity: 100 - v }),
+      }), 'Drag to the right and the game shows through Rook’s window. It stops at 60%, where his text is still readable.'),
+      UI.fieldRow('Contrast', UI.segmented({
+        label: 'Contrast',
+        options: [{ id: 'normal', label: 'Normal' }, { id: 'high', label: 'High' }],
+        value: s.contrast || 'normal',
+        onPick: (id) => set({ contrast: id }),
+      }), 'High contrast brightens grey text and edges.'),
+      UI.fieldRow('Place and size', h('div', { class: 'row' },
+        h('button', { class: 'btn btn-quiet btn-small', type: 'button', disabled: !s.windowBox, onclick: () => set({ windowBox: null }) }, 'Put it back at the edge'),
+      ), 'Hold the left mouse button on the top of Rook’s window to move it, or on one of its corners to make it larger or smaller. It stays where you leave it. This button, or ⇄ on the window, puts it back at the edge of the screen at its usual size.'),
+    );
   }
 
   function choice(name, options, current, onPick) {
@@ -137,7 +148,7 @@
     { id: 'detail', title: 'What is shown', hint: 'Values, the graph, tabs and pages, each on its own switch', sections: ['What is shown'] },
     { id: 'vendor', title: 'Vendor search', hint: 'The search Rook copies for vendors, and your own', sections: ['Vendor search'] },
     { id: 'rook', title: 'Rook', hint: 'Size, alerts, how much he talks, when he wakes', sections: ['Rook', 'How he tells you things', 'How much he talks', 'His manner', 'When he answers the pointer'] },
-    { id: 'window', title: 'His window', hint: 'Which edge, how wide, put away out of town', sections: ['His window'] },
+    { id: 'window', title: 'Window', hint: 'Called up or always there, transparency, which edge, put away out of town', sections: ['Window'] },
     { id: 'keys', title: 'Hotkeys', hint: 'Bring Rook up, hide everything', sections: ['Hotkeys'] },
     { id: 'game', title: 'Game and build', hint: 'Copying items, Path of Building, the game log', sections: ['Copying items', 'Path of Building', 'Game log'] },
     { id: 'trade', title: 'Trade site', hint: 'Sign in, where listings open, stat list', sections: ['Trade site account', 'Trade site data'] },
@@ -302,7 +313,8 @@
         choice('When he answers the pointer', WAKE, WAKE.some((w) => w.id === s.wake) ? s.wake : 'auto', (id) => UI.run('settings.set', { wake: id })),
         state.where === 'unknown' ? h('p', { class: 'muted small' }, 'Rook tells town from elsewhere by the game log. Until the log has said where you are, he waits for a rest.') : null,
 
-        h('h3', { class: 'section-title' }, 'His window'),
+        h('h3', { class: 'section-title' }, 'Window'),
+        windowRows(s),
         UI.fieldRow('Opens on', UI.segmented({ label: 'The edge Rook’s window opens on', options: DOCK, value: DOCK.some((d) => d.id === s.dock) ? s.dock : 'auto', onPick: (id) => UI.dockTo(id) })),
         UI.fieldRow('Room at the edges', UI.segmented({ label: 'How much of each screen edge Rook may use', options: ROOM, value: ROOM.some((r) => r.id === s.room) ? s.room : 'regular', onPick: (id) => UI.run('settings.set', { room: id }) }),
           `${(ROOM.find((r) => r.id === s.room) || ROOM[1]).hint} Rook and his window keep to those strips; the middle is left to the game.`),
@@ -322,7 +334,7 @@
           onPick: (id) => UI.run('settings.set', { clipboardMode: id }),
         }), s.clipboardMode === 'key'
           ? `Copy an item in game (Ctrl+Alt+C), then press ${(s.hotkeys && s.hotkeys.readClipboard) || 'his key'}. Use this if the one key does nothing on your PC.`
-          : `Hover an item and press ${(s.hotkeys && s.hotkeys.copyRead) || 'Ctrl+D'}. Rook presses the game’s own copy key for you, once, and reads the item. Change the key under Hotkeys.`),
+          : `Hover an item and press ${(s.hotkeys && s.hotkeys.copyRead) || 'Ctrl+C'}. Rook presses the game’s own copy-with-details key for you, once, and reads the item. In any other program the same keys copy as they always do. Change the key under Hotkeys.`),
         UI.toggle({
           label: 'Notice the same item copied twice',
           hint: 'Empties the clipboard once Rook has read an item. Leave this off if you paste items into Path of Building or other tools.',
@@ -372,7 +384,7 @@
           h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('log.auto') }, 'Look in the usual places'),
         ),
 
-        UI.heading('Hotkeys', 'The first one brings up Rook’s card and the window you last had open, exactly as you left it; press it again and both are put away. Pick combinations the game does not use. Rook never listens for Ctrl+C or Ctrl+Alt+C: those belong to the game.'),
+        UI.heading('Hotkeys', 'The first one brings up Rook’s card and the window you last had open, exactly as you left it; press it again and both are put away. Pick combinations the game does not use. The copy key may be Ctrl+C: in the game Rook answers it by pressing the game’s own Ctrl+Alt+C once, and in every other program he hands it straight back, so it copies as usual. Ctrl+Alt+C itself stays the game’s.'),
         HOTKEYS.map((def) => hotkeyRow(state, panel, def)),
         /^Shift\+Tab$/i.test(state.settings.hotkeys.summon || '') ? h('p', { class: 'muted small' }, 'While Rook runs, Shift+Tab is his in every program. Steam’s overlay uses the same keys by default: if you want both, change one of them (Steam: Settings, In Game).') : null,
 
@@ -416,7 +428,6 @@
       const asking = custom && local.replacing ? presets.find((x) => x.id === local.replacing) : null;
       const looks = state.looks || [];
       UI.append(body, [
-        sizeSection(s),
         h('h3', { class: 'section-title' }, 'How much Rook shows'),
         choice('How much Rook shows', options, custom ? 'custom' : s.preset, pick),
         // An offer Rook made and nobody answered waits here, so a mark that was never read is not lost.
@@ -436,19 +447,25 @@
                 h('button', { class: 'link', type: 'button', onclick: () => { local.replacing = null; UI.refreshPanel('settings'); } }, 'Keep mine'),
               ))
           : null,
+        sizeSection(s),
         h('h3', { class: 'section-title' }, 'Rook’s look'),
         h('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Rook’s look' }, looks.map((look) =>
           h('button', { class: `look${s.look === look.id ? ' is-on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(s.look === look.id), title: look.name, onclick: () => UI.run('settings.set', { look: look.id }) },
             UI.sprite.portrait(look.id, 2),
             h('span', { class: 'look-name' }, look.name),
           ))),
-        h('h3', { class: 'section-title' }, 'Window style'),
-        UI.segmented({
-          label: 'Window style',
-          options: [{ id: 'exile', label: 'Stone and bronze', hint: 'Dark stone with bronze edges, to sit beside the game’s own windows' }, { id: 'feather', label: 'Feather teal', hint: 'Rook’s original look' }],
-          value: s.skin === 'feather' ? 'feather' : 'exile',
-          onPick: (id) => UI.run('settings.set', { skin: id }),
-        }),
+        UI.heading('Colour scheme', 'Press or drag on the ring to pick a colour for Rook’s windows: the middle shows it as you go. The button to press next stays ember, and better and worse keep their own colours.'),
+        h('div', { class: 'wheel-row' },
+          UI.colourWheel({
+            label: 'Colour scheme',
+            value: s.tint,
+            onInput: (hue) => UI.applyLook({ ...s, tint: hue }),
+            onChange: (hue) => UI.run('settings.set', { tint: hue }),
+          }),
+          h('div', { class: 'wheel-side' },
+            h('button', { class: 'btn btn-quiet btn-small', type: 'button', disabled: !Number.isFinite(s.tint), onclick: () => UI.run('settings.set', { tint: null }) }, 'Rook’s own bronze'),
+          ),
+        ),
         UI.heading('Colours for better and worse', 'Blue and orange suit players who see green and red as one colour.'),
         h('div', { class: 'signals' },
           UI.segmented({
