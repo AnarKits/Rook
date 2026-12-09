@@ -403,6 +403,8 @@
         forcedBuild ? null : h('button', { class: `btn btn-small${b ? ' btn-quiet' : ' btn-primary'}`, type: 'button', 'aria-expanded': String(Boolean(l.open.build)), onclick: toggle('build') }, l.open.build ? 'Done' : b ? 'Build' : 'Add a build'),
         h('button', { class: 'btn btn-quiet btn-small', type: 'button', 'aria-expanded': String(Boolean(l.open.trade)), onclick: toggle('trade') }, l.open.trade ? 'Done' : 'Trade site'),
       ),
+      // His own lists older than the game: one quiet line, so a missing name is not a mystery.
+      state.dataStale ? h('p', { class: 'muted small' }, state.dataStale.text) : null,
       // Which build is followed in game, under the character it is followed with.
       b && plan ? h('p', { class: 'muted small followed-line' }, `${plan.title}.`, plan.leads && plan.mainSkill ? ` Its main skill, as Rook reads it: ${plan.mainSkill}.` : '') : null,
       // With no character yet, how the build followed scales is still said: as the build's, not the character's.
@@ -1326,7 +1328,7 @@
     if (!k || !k.kinds || !k.kinds.length || !state.build) return null;
     if (!k.picked) {
       return h('div', { class: 'killer-ask' },
-        h('span', { class: 'killer-q' }, 'Dying a lot? What kills you:'),
+        h('span', { class: 'killer-q', title: 'Since 1.0 the game shows a Death Recap when you die.' }, 'Dying a lot? What kills you (the game’s Death Recap says):'),
         h('div', { class: 'killer-kinds', role: 'group', 'aria-label': 'What keeps killing you' },
           k.kinds.map((kind) => h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('killer.set', kind.id) }, kind.label))));
     }

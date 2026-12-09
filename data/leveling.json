@@ -44,9 +44,8 @@
     "act2": "Act 2",
     "act3": "Act 3",
     "act4": "Act 4",
-    "interlude1": "Interlude 1",
-    "interlude2": "Interlude 2",
-    "interlude3": "Interlude 3"
+    "act5": "Act 5",
+    "act6": "Act 6"
   },
   "zones": {
     "G1_2": {
@@ -335,98 +334,9 @@
           ]
         }
       ]
-    },
-    "P1_5": {
-      "name": "Wolvenhold",
-      "rewards": [
-        {
-          "id": "i1-oswin",
-          "what": "Defeat Oswin, the Dread Warden",
-          "reward": "2 Weapon Set Passive Skill Points",
-          "match": [
-            "Weapon Set Passive"
-          ]
-        }
-      ]
-    },
-    "P2_Town": {
-      "name": "The Khari Bazaar",
-      "rewards": [
-        {
-          "id": "i2-risu",
-          "what": "Finish the 'Clearing the Way' quest and talk to Risu",
-          "reward": "2 Weapon Set Passive Skill Points",
-          "match": [
-            "Weapon Set Passive"
-          ]
-        }
-      ]
-    },
-    "P2_1": {
-      "name": "The Khari Crossing",
-      "rewards": [
-        {
-          "id": "i2-molten",
-          "what": "Claim the Molten One's Gift",
-          "reward": "5% increased maximum Life",
-          "match": [
-            "maximum Life"
-          ]
-        }
-      ]
-    },
-    "P2_6": {
-      "name": "Qimah",
-      "rewards": [
-        {
-          "id": "i2-qimah",
-          "what": "Pick one of the seven bonuses (you can come back and change it)",
-          "reward": "A bonus of your choice",
-          "match": []
-        }
-      ]
-    },
-    "P3_Town": {
-      "name": "The Glade",
-      "rewards": [
-        {
-          "id": "i3-siege",
-          "what": "Finish the 'Siege of Oriath' quest, which closes the interlude",
-          "reward": "2 Weapon Set Passive Skill Points",
-          "match": [
-            "Weapon Set Passive"
-          ]
-        }
-      ]
-    },
-    "P3_2": {
-      "name": "Kriar Village",
-      "rewards": [
-        {
-          "id": "i3-lythara",
-          "what": "Defeat Lythara",
-          "reward": "+40 to Spirit",
-          "match": [
-            "Spirit"
-          ]
-        }
-      ]
-    },
-    "P3_4": {
-      "name": "Howling Caves",
-      "rewards": [
-        {
-          "id": "i3-yeti",
-          "what": "Defeat the Yeti",
-          "reward": "2 Weapon Set Passive Skill Points",
-          "match": [
-            "Weapon Set Passive"
-          ]
-        }
-      ]
     }
   },
-  "stagesAbout": "Parts of the campaign with the level a character is around at the end of each. Used to group a build guide's pieces into breakpoints. Approximate, for patch 0.5.5; edit freely, and recheck at 1.0.",
+  "stagesAbout": "Parts of the campaign with the level a character is around at the end of each. Used to group a build guide's pieces into breakpoints. For 1.0.0 (six acts, the Interludes removed, 11 December 2026): the levels for Acts 1 to 4 are from 0.5.5; those for Acts 5 and 6 are estimates from the owner's reading that maps start in the late 60s, to be checked in game. Edit freely.",
   "stages": [
     {
       "id": "act1",
@@ -449,9 +359,14 @@
       "level": 54
     },
     {
-      "id": "interludes",
-      "name": "By the end of the Interludes",
-      "level": 65
+      "id": "act5",
+      "name": "By the end of Act 5",
+      "level": 60
+    },
+    {
+      "id": "act6",
+      "name": "By the end of Act 6",
+      "level": 66
     },
     {
       "id": "endgame",

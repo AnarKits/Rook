@@ -23,7 +23,6 @@ const ELEMENTS = [
 function stageFor(act, level, targets, stages) {
   const has = (id) => Boolean(targets && targets[id]);
   if (act && has(act)) return act;
-  if (act && /^interlude/.test(act) && has('interludes')) return 'interludes';
   if (act === 'maps' && has('endgame')) return 'endgame';
   // Not known from the game's log (or an act with no row yet): go by level.
   if (Number.isFinite(level)) {
@@ -54,7 +53,7 @@ const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinit
  * @param {object|null} o.stats Path of Building's totals for the player's build
  * @param {(slot: string) => object|null} o.worn the item worn in a slot
  * @param {number|null} o.level the character's level
- * @param {string|null} o.act where the character is, from the game's log (act1 ... interlude2, maps)
+ * @param {string|null} o.act where the character is, from the game's log (act1 ... act6, maps)
  * @param {object} o.data contents of data/checklist.json
  * @param {Array<{id: string, name: string, level: number}>} o.stages from data/leveling.json
  * @param {string[]} [o.kept] slots whose item is kept (a key piece of the guide is never called outdated)

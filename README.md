@@ -26,7 +26,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.36.0-pob.3)
+## THIS IS AN EXPERIMENT (0.37.0-pob.4)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -40,6 +40,16 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.37.0
+
+The first part of the 1.0 refresh, from GGG's patch notes (posted 7 December 2026).
+
+- **Six acts, no Interludes.** Rook's campaign now runs Act 1 to Act 6 and then maps. The Interludes, their areas and their rewards are gone from his lists, so he no longer tells you about a reward that does not exist.
+- **Acts 5 and 6 are estimates for now.** The patch notes do not say what a character should have there or where the Resistance penalty steps fall, so Rook goes by your level, as he did in the Interludes, and words it as a reading ("Around level 60"). These will be checked in game.
+- **He says when his data is older than the game.** From the release on 11 December, a line under the Build line reads "Rook's game data is from before 1.0: some passives, gems and modifiers may be missing or changed." It goes away once his lists are refreshed from a Path of Building made for 1.0.
+- **The Death Recap.** Where Rook asks what keeps killing you, he now points at the game's new Death Recap.
+- Still to come when Path of Building has its 1.0 release: the new passive tree, gems, base items and craftable modifiers; and, once seen in game, the new areas' rewards.
 
 ## What changed in 0.36.0
 
@@ -964,7 +974,7 @@ The research notes list what a new release can break. For Rook:
 4. **Lower your budgets** to match.
 5. **Tell me what the trade site does.** The form of its links and the weighted search are as Path of Building's code had them in November 2026. Rook uses the same weighted search Path of Building does (the notes had assumed a newer kind; I checked and kept the one Path of Building sends).
 6. **The vendor search terms need a look** (`data/vendor-search.json`): 1.0 adds base types and two weapon classes, and may change item wording.
-7. **The campaign data needs a pass from me**: `data/leveling.json` covers Acts 1 to 4 and the interludes. poe2db already lists quests for the later acts, which is where the update will come from.
+7. **The campaign data needs a pass from me**: `data/leveling.json` covers Acts 1 to 4 (since 0.37.0 the Interludes are removed; Acts 5 and 6 have no rewards listed yet). poe2db already lists quests for the later acts, which is where the update will come from.
 
 ## Limits and what comes next
 
@@ -1019,7 +1029,7 @@ test/          the tests
 
 ## Credits
 
-In the experiment 0.36.0-pob.3, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
+In the experiment 0.37.0-pob.4, the "For your build" sentence is worked out by Path of Building Community's PoE2 calculator (github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT), run by LuaJIT (luajit.org, Mike Pall, MIT). Both ship unchanged in `engine/`.
 
 
 File and request formats were worked out with the help of open-source projects that already handle them: Exiled Exchange 2 and Awakened PoE Trade (item text, log lines, trade requests) and Path of Building (build codes, saved builds, the form of trade site links, item text). The value-against-price graph, shared weights and the worth of an empty Modifier are ideas from arevtur. The Resistance maximum, best buys for a budget, the value breakdown and the weights tools come from the project's own earlier lookup tool. Database links go to poe2db.tw. No code from any of them is included. Trade stat ids and stat wording come from the trade site's own stat list.

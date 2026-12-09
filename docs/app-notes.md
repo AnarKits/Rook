@@ -25,6 +25,15 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.37.0 (9 Dec 2026): the 1.0 refresh, part one (from the patch notes)
+
+- Patch notes: pathofexile.com/forum/view-thread/4023062 points to pathofexile2.com/community/post/683 (a page drawn by script; read with Playwright). They say: Acts 5 and 6 (24 areas), Interludes removed, "Added the new Death Recap UI", 120+ new base types. They do NOT say: the Resistance penalty schedule over six acts, the new areas' codes or rewards.
+- `data/leveling.json`: `acts` and `stages` are act1..act6, endgame (act5 level 60, act6 level 66: estimates from Ryan's reading that maps start in the late 60s); the seven `P*` interlude zones and their rewards are removed (20 rewards left). An old interlude area code still parses as `interludeN` and is then judged by level.
+- `data/checklist.json`: rows `act5`, `act6` take the place of `interludes` (same figures); `penaltyByLevel: ["act5","act6"]` names the stages where `penaltySteps` (by character level) apply; `resists.js` reads that list instead of the word "interludes".
+- `state.dataStale` (`_dataStale()`): `book.madeAt` / `gems.made` older than a reset in `data/game-version.json` that has happened. **Only re-run the import scripts from a Path of Building made for 1.0**, or the dates will say the lists are fresh when they are not.
+- The Death Recap is named where Rook asks what kills the player (its existence is from the patch notes; that it names the damage is from press coverage of ExileCon, not yet seen by Ryan).
+- To confirm in game after 11 Dec: the penalty after each act; Act 5 and 6 area codes (`G5_…`, `G6_…` assumed, as the parser already reads them) and their permanent rewards; levels at the end of Acts 5 and 6. 327 tests.
+
 ## 0.36.0 (7 Dec 2026): the game's own build files (branch `work-0.36`, not on `main` yet)
 
 - **What.** Rook reads a `.build` file of the game's Build Planner (Documents, My Games, Path of Exile 2, BuildPlanner) as "the build you follow": a plan, never the character. Ryan approved reading them on 6 Dec 2026.
