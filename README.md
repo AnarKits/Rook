@@ -26,7 +26,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.39.0-pob.6)
+## THIS IS AN EXPERIMENT (0.40.0-pob.7)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -40,6 +40,13 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.40.0
+
+- **Smoother scrolling.** Rook's window no longer redraws itself whole on every scrolled frame (a shadow effect was the cause), and it stopped re-measuring its tabs on every turn of the wheel.
+- **Goals, not requirements.** The checklist is now "Goals before Act 3 is over", counted as "1 of 6 met", and a goal not yet met shows an open ring instead of a cross. Its "?" says these are goals for an ordinary build: one made around something else (Energy Shield with 1 Life, a large pool of effective health) can leave a line unmet on purpose.
+- **"Still stuck? Copy a summary" is gone** from under "Copy vendor search".
+- **The Crafting coach says a price once.** Costs are counted in Exalted Orbs, so "3 × Exalted Orb" no longer has "3 Exalted Orbs" beside it. Other orbs still show what they cost, and the total stays. (To hide every cost: Settings, Advanced, What is shown, Crafting costs.)
 
 ## What changed in 0.39.0
 
