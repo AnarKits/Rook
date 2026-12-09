@@ -640,6 +640,14 @@
     'log.auto': cannot,
     'open.trade': cannot,
     'app.quit': cannot,
+    // The preview shows what an offered update looks like; nothing is fetched here.
+    'update.check': () => {
+      state.update = { status: 'available', installed: true, canInstall: true, version: '9.9.0', page: '', problem: null, notes: ['This is what an update looks like: what changed, in a few lines.', 'Nothing is fetched or installed in the preview.'] };
+      pushState();
+      return clone(state.update);
+    },
+    'update.install': cannot,
+    'update.page': cannot,
   };
 
   /** @param {'code'|'file'} kind where the build came from @param {object} [file] the saved build chosen */

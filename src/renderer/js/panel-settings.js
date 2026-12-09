@@ -122,6 +122,39 @@
     );
   }
 
+  /**
+   * A newer Rook. At the top of Settings only when there is one to offer; under About always, with the button
+   * that looks now. Nothing is fetched or installed until "Install it" is pressed.
+   */
+  function updateBox(state, about) {
+    const u = state.update || { status: 'idle' };
+    const skipped = u.version && state.settings.skipVersion === u.version;
+    const offer = u.status === 'available' || u.status === 'downloading' || u.status === 'installing';
+    if (!about && (!offer || skipped)) return null;
+    const look = h('button', { class: 'btn btn-quiet btn-small', type: 'button', disabled: u.status === 'checking', onclick: () => UI.run('update.check') }, u.status === 'checking' ? 'Looking…' : 'Check for a newer Rook');
+    if (!offer) {
+      return h('div', { class: 'row' }, look,
+        u.status === 'current' ? h('span', { class: 'muted small', role: 'status' }, `Rook ${state.version} is the newest.`) : null,
+        u.status === 'failed' ? h('span', { class: 'muted small', role: 'status' }, u.problem) : null);
+    }
+    const busy = u.status !== 'available';
+    return h('div', { class: 'box update-box' },
+      h('p', null, h('strong', null, `Rook ${u.version} is out. `), `You have ${state.version}.`),
+      u.notes && u.notes.length ? h('ul', { class: 'update-notes' }, u.notes.map((n) => h('li', null, n))) : null,
+      u.status === 'downloading' ? h('p', { class: 'small', role: 'status' }, 'Fetching the setup file…') : null,
+      u.status === 'installing' ? h('p', { class: 'small', role: 'status' }, 'Installing: Rook will close and come back.') : null,
+      u.problem ? h('p', { class: 'box box-warn', role: 'alert' }, u.problem) : null,
+      h('div', { class: 'row' },
+        u.canInstall
+          ? h('button', { class: 'btn btn-primary btn-small', type: 'button', disabled: busy, onclick: () => UI.run('update.install') }, 'Install it and restart Rook')
+          : h('span', { class: 'small' }, u.installed ? 'This release has no setup file yet.' : 'Close Rook and double-click update.bat in his folder to get it.'),
+        h('button', { class: 'link', type: 'button', onclick: () => UI.run('update.page') }, 'Read about it on Rook’s page'),
+        about || busy ? null : h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { skipVersion: u.version }) }, 'Skip this one'),
+        UI.help('Rook fetches the setup file from his own page on GitHub, checks it against the checksum published with it, closes, installs and starts again. Your settings are kept. Windows may ask you to allow the setup file, because Rook is not signed by a paid certificate.', 'the update'),
+      ),
+    );
+  }
+
   function choice(name, options, current, onPick) {
     return h('div', { class: 'choices', role: 'radiogroup', 'aria-label': name }, options.map((o) =>
       h('button', { class: `choice${current === o.id ? ' is-on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(current === o.id), onclick: () => onPick(o.id) },
@@ -404,8 +437,23 @@
           : null,
 
         h('h3', { class: 'section-title' }, 'About'),
-        h('p', null, `Rook ${state.version}. He reads four things: items and build codes you copy, the game’s log file, the build file Path of Building saves, and the official trade site when you ask for a search. He never reads the game’s memory, and the only thing he ever presses in the game is its own copy key, once, when you press his (or nothing at all, with “Two keys”). On the trade site he does one thing for you, and only when you press Travel to Hideout: he sends the request that the site’s own button sends. If you give him a pobb.in link as a guide, he fetches that one build from pobb.in, once, when you press the button, at the address pobb.in publishes for tools and with his name on the request. He fetches nothing from poe.ninja. Rook keeps to the terms and stated wishes of the sites and tools he builds on; the README lists each one.`),
+        h('p', null, `Rook ${state.version}. He reads four things: items and build codes you copy, the game’s log file, the build file Path of Building saves, and the official trade site when you ask for a search. He never reads the game’s memory, and the only thing he ever presses in the game is its own copy key, once, when you press his (or nothing at all, with “Two keys”). On the trade site he does one thing for you, and only when you press Travel to Hideout: he sends the request that the site’s own button sends. If you give him a pobb.in link as a guide, he fetches that one build from pobb.in, once, when you press the button, at the address pobb.in publishes for tools and with his name on the request. When he starts he looks once at his own page on GitHub for a newer version (you can switch that off below), and fetches the setup file from there only when you press Install. He fetches nothing from poe.ninja. Rook keeps to the terms and stated wishes of the sites and tools he builds on; the README lists each one.`),
         h('p', { class: 'muted small' }, 'This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.'),
+        updateBox(state, true),
+        UI.toggle({
+          label: 'Look for a newer Rook when he starts',
+          hint: 'One look at Rook’s page on GitHub each time he starts. It sends his version number and nothing about you or the game. Nothing is installed unless you press the button.',
+          checked: s.updates !== false,
+          onChange: (v) => UI.run('settings.set', { updates: v }),
+        }),
+        state.update && state.update.installed
+          ? UI.toggle({
+              label: 'Start Rook when Windows starts',
+              hint: 'He waits out of sight until you call him, as always.',
+              checked: s.startWithWindows === true,
+              onChange: (v) => UI.run('settings.set', { startWithWindows: v }),
+            })
+          : null,
         UI.isDemo ? null : h('div', { class: 'row' }, h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('app.quit') }, 'Quit Rook')),
       ]);
       // What a player meets first: one choice of how much Rook shows, and his look. Every single switch is under Advanced.
@@ -428,6 +476,7 @@
       const asking = custom && local.replacing ? presets.find((x) => x.id === local.replacing) : null;
       const looks = state.looks || [];
       UI.append(body, [
+        updateBox(state, false),
         h('h3', { class: 'section-title' }, 'How much Rook shows'),
         choice('How much Rook shows', options, custom ? 'custom' : s.preset, pick),
         // An offer Rook made and nobody answered waits here, so a mark that was never read is not lost.

@@ -5248,3 +5248,16 @@ details.more[open] > summary {
   contain: layout paint style;
   overscroll-behavior: contain;
 }
+
+/* ---- 0.41.0: a newer Rook, offered in Settings */
+
+.update-box {
+  border-left-color: var(--ember);
+}
+
+.update-notes {
+  list-style: disc;
+  padding-left: 18px;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}

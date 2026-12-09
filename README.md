@@ -20,13 +20,17 @@ What the licence does not cover:
 - **Path of Building's data** (`data/crafting.json`, `data/gems.json`, `data/book.json`) is under the MIT licence of the Path of Building community.
 - **The Alegreya typefaces** (`src/renderer/fonts/`) are under the SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`).
 
-## Getting a newer Rook
+## Getting Rook, and a newer Rook
 
-Double-click `update.bat` in Rook's folder (close Rook first). It downloads the newest source from Rook's page on GitHub (github.com/AnarKits/rook), copies it over what is there, and starts Rook. Your settings live in `%APPDATA%\Rook` and are not touched; a file in `data\` that you changed by hand is replaced. It runs only when you double-click it: Rook never looks for updates by himself. New on 28 November 2026 and not yet run on a real PC.
+**The setup file (the easy way).** On Rook's page on GitHub, open Releases (github.com/AnarKits/Rook/releases), download `Rook-Setup-<version>.exe` and run it. It installs Rook for your Windows account only (no administrator needed), with a desktop and Start Menu shortcut and an entry under "Installed apps" to remove him. Rook is not signed with a paid certificate, so Windows may say "Windows protected your PC": choose "More info", then "Run anyway".
+
+An installed Rook looks at that page once each time he starts. If there is a newer version he says so, and Settings shows what changed with one button: "Install it and restart Rook". He fetches the setup file, checks it against the checksum published with it, closes, installs and comes back. Your settings are kept. "Skip this one" stays quiet until the version after, and the look can be switched off (Settings, About). The tray menu has "Check for a newer Rook" too.
+
+**The source folder (as before).** Double-click `update.bat` in Rook's folder (close Rook first). It downloads the newest source from Rook's page on GitHub (github.com/AnarKits/rook), copies it over what is there, and starts Rook. Your settings live in `%APPDATA%\Rook` and are not touched; a file in `data\` that you changed by hand is replaced. It runs only when you double-click it: Rook never looks for updates by himself. New on 28 November 2026 and not yet run on a real PC.
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.40.0-pob.7)
+## THIS IS AN EXPERIMENT (0.41.0-pob.8)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -40,6 +44,14 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.41.0
+
+- **A setup file, published with every version.** `Rook-Setup-<version>.exe` is now built on GitHub's own machines for each release and put on Rook's Releases page, with its checksum. No more unzipping a folder.
+- **Rook tells you when there is a newer Rook, and installs it for you.** One look at his own page when he starts; a notice if there is one; in Settings, what changed and "Install it and restart Rook". Nothing is installed without that press. A copy run from the source folder is told to use `update.bat` instead.
+- **"Skip this one"**, **"Check for a newer Rook"** (Settings, About, and the tray menu) and a switch for the look at start.
+- **"Start Rook when Windows starts"** (Settings, About; installed copies only; off unless you switch it on).
+- Removing Rook from "Installed apps" also removes the start-with-Windows entry.
 
 ## What changed in 0.40.0
 

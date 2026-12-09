@@ -43,6 +43,22 @@ VIAddVersionKey "LegalCopyright" "Fan-made, not affiliated with Grinding Gear Ga
 
 Section "Rook"
   SetOutPath "$INSTDIR"
+  ; An update started from inside Rook (/S, no questions) runs while he is still closing: wait for his
+  ; program file to come free, up to about fifteen seconds, before replacing anything.
+  IfSilent 0 rookClosed
+  StrCpy $0 0
+  waitForRook:
+    ClearErrors
+    Delete "$INSTDIR\Rook.exe"
+    IfErrors 0 rookClosed
+    IntOp $0 $0 + 1
+    IntCmp $0 60 rookStillOpen
+    Sleep 250
+    Goto waitForRook
+  rookStillOpen:
+    ; He never closed: change nothing rather than half-replace him.
+    Abort
+  rookClosed:
   ; An update replaces the program; the player's settings live in %APPDATA%\Rook and are left alone.
   RMDir /r "$INSTDIR\resources"
   File /r "..\dist\win-unpacked\*.*"
@@ -60,11 +76,17 @@ Section "Rook"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Rook.exe"'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  WriteRegStr HKCU "${UNINSTKEY}" "URLInfoAbout" "https://github.com/AnarKits/Rook"
+  ; Installed without questions (an update from inside Rook): start the new Rook, as the last page would have.
+  IfSilent 0 +2
+    Exec '"$INSTDIR\Rook.exe"'
 SectionEnd
 
 Section "Uninstall"
   Delete "$DESKTOP\Rook.lnk"
   Delete "$SMPROGRAMS\Rook.lnk"
+  ; "Start Rook when Windows starts", if it was switched on.
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "rook.overlay"
   ; Only the program. Settings and the log in %APPDATA%\Rook stay, in case Rook is installed again.
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"

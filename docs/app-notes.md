@@ -25,6 +25,17 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.41.0 (9 Dec 2026): a proper application: setup file, update offer
+
+Ryan: "I would like it to feel like a proper computer application… an installer, automatically check for updates and offer to install those".
+
+- `src/core/update-check.js` reads GitHub's "latest release" answer: version, a few lines of notes, and the setup file, accepted only by its exact name from Rook's own releases address. `src/main/updater.js` does the one request at start (8 s after boot, `settings.updates`) or on "Check now", and on the player's press fetches the `.sha256` and the setup file, checks size and SHA-256, runs it with `/S` and quits. No dependency added (no electron-updater). `test/update.test.js`.
+- `installer/rook.nsi`: waits for Rook.exe to come free (up to 15 s), starts Rook after a silent install, removes the Run entry on uninstall.
+- `.github/workflows/release.yml`: started by hand on GitHub (Actions, Release, Run workflow) or by a tag `vX.Y.Z`; the cloud session could not push a tag (403), so Ryan presses the button for each release. It runs the tests on Windows, builds the setup file, writes the checksum and publishes the release with the README's "What changed" (`scripts/release-notes.js`). **A release is what installed players are offered: tag only what Ryan should run.**
+- Settings: the offer at the top when there is one; About has "Check for a newer Rook", the switch for the look at start, and "Start Rook when Windows starts" (`app.setLoginItemSettings`, packaged copies only). `settings.updates`, `skipVersion`, `startWithWindows`.
+- Not run on Windows yet: the whole path (the build on GitHub, the silent install over a running Rook, start with Windows). The first real proof is the update from 0.41.0 to whatever comes next.
+- Not done, by choice: code signing (costs money: Ryan's say), so SmartScreen warns on the setup file.
+
 ## 0.40.0 (9 Dec 2026): smoother scrolling, goals not requirements
 
 - **Scrolling** (Ryan: "quick scrolling looks choppy, low framerate"). Two causes found by reading, neither measured on his PC: `filter: drop-shadow` on the clipped `.panel` (every scrolled frame drew the whole window through the filter) is removed, and the scroll listener, which called `fitNav` (a layout read and write) on every event, now only toggles `has-more`, once per frame. `.panel-body` is its own layer (`will-change: scroll-position; contain: layout paint style`). If it is still choppy over the game, the next suspects are the see-through background and the size of the Gear checker page.
