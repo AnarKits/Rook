@@ -32,11 +32,11 @@
     );
   };
 
-  /** An on/off switch with its label. */
+  /** An on/off switch with its label; what it does is behind a "?" beside the label. */
   UI.toggle = function toggle({ label, hint, checked, onChange }) {
     return h('button', { class: `switch${checked ? ' is-on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(Boolean(checked)), onclick: () => onChange(!checked) },
       h('span', { class: 'switch-track', 'aria-hidden': 'true' }, h('span', { class: 'switch-knob' })),
-      h('span', { class: 'switch-text' }, h('span', { class: 'switch-label' }, label), hint ? h('span', { class: 'switch-hint' }, hint) : null),
+      h('span', { class: 'switch-text' }, h('span', { class: 'switch-label' }, label, UI.help(hint, label))),
     );
   };
 
@@ -291,11 +291,81 @@
     );
   };
 
-  /** A label on the left, a control on the right, and an optional line of help under the control. */
+  // ---- The "?" mark: how to use a thing, said only when asked for.
+  // One bubble for the whole page, shown beside whichever mark the pointer rests on. A click pins it (for a
+  // touch screen, or to read it without holding still); a click anywhere else, a scroll or Escape puts it away.
+  let bubble = null;
+  let helpAt = null;
+  let helpPinned = false;
+
+  function hideHelp() {
+    if (helpAt) helpAt.classList.remove('is-open');
+    helpAt = null;
+    helpPinned = false;
+    if (bubble) bubble.hidden = true;
+  }
+
+  function showHelp(mark, text) {
+    if (!bubble) {
+      bubble = h('div', { class: 'howto-bubble', role: 'tooltip', hidden: true });
+      document.body.appendChild(bubble);
+      document.addEventListener('pointerdown', (e) => { if (helpAt && !helpAt.contains(e.target)) hideHelp(); }, true);
+      document.addEventListener('scroll', hideHelp, true);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideHelp(); });
+      // A window drawn again takes the mark away under the pointer: the bubble goes with it.
+      new MutationObserver(() => { if (helpAt && !helpAt.isConnected) hideHelp(); }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (helpAt && helpAt !== mark) helpAt.classList.remove('is-open');
+    helpAt = mark;
+    mark.classList.add('is-open');
+    bubble.textContent = text;
+    bubble.hidden = false;
+    // Under the mark where there is room, over it where there is not; never off the screen.
+    const at = mark.getBoundingClientRect();
+    const size = bubble.getBoundingClientRect();
+    const edge = 8;
+    const left = Math.min(Math.max(edge, at.left + at.width / 2 - size.width / 2), window.innerWidth - size.width - edge);
+    const under = at.bottom + 6;
+    const top = under + size.height + edge <= window.innerHeight ? under : Math.max(edge, at.top - 6 - size.height);
+    bubble.style.left = `${Math.round(left)}px`;
+    bubble.style.top = `${Math.round(top)}px`;
+  }
+
+  /**
+   * A small "?" that says how to use the thing beside it.
+   * @param {string} text the how-to, a sentence or two
+   * @param {string} [about] what it is about, for screen readers ("Price it")
+   */
+  UI.help = function help(text, about) {
+    if (!text) return null;
+    const mark = h('span', { class: 'howto', role: 'button', tabindex: '0', 'aria-label': `${about ? `How to use ${about}` : 'How this works'}: ${text}` }, '?');
+    mark.addEventListener('pointerenter', () => { if (!helpPinned) showHelp(mark, text); });
+    mark.addEventListener('pointerleave', () => { if (!helpPinned) hideHelp(); });
+    mark.addEventListener('focus', () => { if (!helpPinned) showHelp(mark, text); });
+    mark.addEventListener('blur', () => { if (!helpPinned) hideHelp(); });
+    // Inside a switch or a heading that takes a press, the press is the mark's own.
+    mark.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (helpPinned && helpAt === mark) { hideHelp(); return; }
+      showHelp(mark, text);
+      helpPinned = true;
+    });
+    mark.addEventListener('pointerdown', (e) => e.stopPropagation());
+    mark.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark.click(); } });
+    return mark;
+  };
+
+  /** A section's heading, with a "?" beside it when there is something to say about using it. */
+  UI.heading = function heading(text, help, cls) {
+    return h('h3', { class: cls || 'section-title', data: { title: text } }, text, UI.help(help, text));
+  };
+
+  /** A label on the left with its "?" when there is a how-to, and a control on the right. */
   UI.fieldRow = function fieldRow(label, control, hint) {
     return h('div', { class: 'field-row' },
-      h('div', { class: 'field-row-label' }, label),
-      h('div', { class: 'field-row-control' }, control, hint ? h('p', { class: 'field-row-hint' }, hint) : null),
+      h('div', { class: 'field-row-label' }, label, UI.help(hint, label)),
+      h('div', { class: 'field-row-control' }, control),
     );
   };
 })();

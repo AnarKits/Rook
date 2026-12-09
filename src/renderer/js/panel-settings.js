@@ -71,24 +71,20 @@
     const named = [['auto', auto ? `Auto (${auto}%)` : 'Auto'], [1.15, 'Larger'], [1.3, 'Large'], [1.5, 'For a TV']];
     const exact = sizeSection.all || !named.some(([v]) => v === s.uiScale);
     return [
-      h('h3', { class: 'section-title' }, 'Size on screen'),
+      UI.heading('Size on screen', 'Auto goes by your screen: larger on 1440p and 4K.'),
       h('div', { class: 'size-choices', role: 'group', 'aria-label': 'Size on screen' },
         exact
           ? [sizeButton('auto', auto ? `Auto (${auto}%)` : 'Auto'), sizes.map((v) => sizeButton(v, `${Math.round(v * 100)}%`))]
           : [named.map(([v, label]) => sizeButton(v, label)), h('button', { class: 'link', type: 'button', onclick: () => { sizeSection.all = true; UI.refreshPanel('settings'); } }, 'Every size')],
       ),
-      h('p', { class: 'muted small' }, 'Auto goes by your screen: larger on 1440p and 4K.'),
       // Only where it does something: a screen no wider than 16:9 has no middle area to keep to.
-      wide ? h('h3', { class: 'section-title' }, 'On a wide screen') : null,
+      wide ? UI.heading('On a wide screen', 'On an ultra-wide, Rook and his window can keep to a 16:9 or 21:9 area in the middle, closer to where you are looking, instead of the far edges. If the game shows black bars at the sides, “Whole screen” with a slim strip puts him in the bars.') : null,
       !wide ? null : UI.segmented({
         label: 'On a wide screen',
         options: [{ id: 'full', label: 'Whole screen' }, { id: '21:9', label: 'Middle 21:9' }, { id: '16:9', label: 'Middle 16:9' }],
         value: s.frame || 'full',
         onPick: (id) => set({ frame: id }),
       }),
-      !wide ? null : h('p', { class: 'muted small' }, wide
-        ? 'On an ultra-wide, Rook and his window can keep to a 16:9 or 21:9 area in the middle, closer to where you are looking, instead of the far edges. If the game shows black bars at the sides, “Whole screen” with a slim strip puts him in the bars.'
-        : 'Your screen is no wider than 16:9, so this changes nothing here.'),
       h('h3', { class: 'section-title' }, 'Window'),
       h('div', { class: 'signals' },
         UI.fieldRow('Rook on screen', UI.segmented({
@@ -104,15 +100,14 @@
           options: [{ id: 'solid', label: 'Solid' }, { id: 'glass', label: 'See-through' }],
           value: s.surface || 'solid',
           onPick: (id) => set({ surface: id }),
-        })),
+        }), 'See-through shows the game behind Rook’s window.'),
         UI.fieldRow('Contrast', UI.segmented({
           label: 'Contrast',
           options: [{ id: 'normal', label: 'Normal' }, { id: 'high', label: 'High' }],
           value: s.contrast || 'normal',
           onPick: (id) => set({ contrast: id }),
-        })),
+        }), 'High contrast brightens grey text and edges.'),
       ),
-      h('p', { class: 'muted small' }, 'See-through shows the game behind Rook’s window. High contrast brightens grey text and edges.'),
     ];
   }
 
@@ -157,9 +152,9 @@
     let group = GROUPS[0];
     for (const node of Array.from(flat.childNodes)) {
       if (node.nodeType === 1 && node.classList.contains('section-title')) {
-        group = GROUPS.find((g) => g.sections.includes(node.textContent)) || group;
+        group = GROUPS.find((g) => g.sections.includes((node.dataset.title || node.textContent))) || group;
         // A heading that only repeats its group's name is dropped.
-        if (group.sections.length === 1 || node.textContent === group.title) continue;
+        if (group.sections.length === 1 || (node.dataset.title || node.textContent) === group.title) continue;
       }
       parts.get(group.id).push(node);
     }
@@ -204,10 +199,9 @@
     });
     // Flat, like every other group: the heading says which fold these go under.
     return [
-      h('h3', { class: 'section-title' }, 'Vendor search'),
+      UI.heading('Vendor search', `What “Copy vendor search” puts on the clipboard. Rook writes it again whenever your build or checklist changes. Your own searches (up to ${v.maxSaved}) are kept below: terms are joined with | and the whole string sits in double quotes, and Rook does not change those.`),
       v.text
         ? h('div', { class: 'vendor-own' },
-            h('p', { class: 'muted small' }, 'What “Copy vendor search” puts on the clipboard. Rook writes it again whenever your build or checklist changes.'),
             h('code', { class: 'vendor-string' }, v.text),
             h('ul', { class: 'vendor-why' }, v.terms.map((t) => h('li', null, h('code', null, t.term), ` ${t.label}: ${t.why}.`))),
             h('p', { class: 'muted small' },
@@ -220,7 +214,7 @@
                 : null,
             ))
         : h('p', { class: 'muted small' }, 'Import your build and Rook writes a vendor search from it.'),
-      h('p', { class: 'muted small' }, `Your own searches (up to ${v.maxSaved}). Terms are joined with | and the whole string sits in double quotes. Rook does not change these.`),
+      h('p', { class: 'muted small' }, 'Your own searches'),
       h('ul', { class: 'vendor-saved' },
         v.saved.map((text, i) => h('li', null,
           field(text, i),
@@ -287,10 +281,9 @@
           onChange: (v) => UI.run('settings.set', { uniquesAfterFit: v }),
         }),
         vendorGroup(state),
-        h('h3', { class: 'section-title' }, 'Rook'),
+        UI.heading('Rook', 'Rest the pointer on him for his card; keep it there and he likes it. Drag him to move his perch: he keeps to the edges of the screen.'),
         UI.fieldRow('Size', UI.segmented({ label: 'Rook’s size', options: SIZES, value: s.crowSize, onPick: (id) => UI.run('settings.set', { crowSize: id }) })),
         UI.fieldRow('Fidgeting', UI.segmented({ label: 'How much Rook fidgets', options: PET, value: s.pet, onPick: (id) => UI.run('settings.set', { pet: id }) }), (PET.find((p) => p.id === s.pet) || PET[1]).hint),
-        h('p', { class: 'muted small' }, 'Rest the pointer on him for his card; keep it there and he likes it. Drag him to move his perch: he keeps to the edges of the screen.'),
 
         h('h3', { class: 'section-title' }, 'How he tells you things'),
         choice('How he tells you things', ALERTS, ALERTS.some((a) => a.id === s.alerts) ? s.alerts : 'answers', (id) => UI.run('settings.set', { alerts: id })),
@@ -300,9 +293,8 @@
           checked: s.pointAt === 'fly',
           onChange: (v) => UI.run('settings.set', { pointAt: v ? 'fly' : 'perch' }),
         }),
-        h('h3', { class: 'section-title' }, 'How much he talks'),
+        UI.heading('How much he talks', 'A notice waits until you are in town or a hideout, and you get one new notice each time you come back. Only an answer to something you just did comes at once.'),
         choice('How much he talks', LOUDNESS, s.chattiness, (id) => UI.run('settings.set', { chattiness: id })),
-        h('p', { class: 'muted small' }, 'A notice waits until you are in town or a hideout, and you get one new notice each time you come back. Only an answer to something you just did comes at once.'),
         h('h3', { class: 'section-title' }, 'His manner'),
         choice('His manner', TONES, s.tone, (id) => UI.run('settings.set', { tone: id })),
 
@@ -349,7 +341,7 @@
           h('button', { class: 'link', type: 'button', onclick: () => UI.openPanel('pob') }, 'How to set up Path of Building'),
         ),
 
-        h('h3', { class: 'section-title' }, 'Trade site account'),
+        UI.heading('Trade site account', 'Signing in happens on the official site, in its own window. If you sign in there through Steam, Epic or another service, that service’s own page shows in the same window; its title says which site you are on. Rook never sees your password. The site’s session cookie is kept in Rook’s data folder on this computer and is only ever sent back to pathofexile.com. The trade site only ranks by stat weights for signed-in accounts; signed out, Rook still searches, more simply.'),
         h('p', null, signedIn ? 'Signed in on pathofexile.com.' : 'Not signed in.'),
         h('div', { class: 'row' },
           signedIn
@@ -357,21 +349,19 @@
             : h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com'),
           h('button', { class: 'link', type: 'button', onclick: () => UI.run('auth.check') }, 'Check again'),
         ),
-        h('p', { class: 'muted small' }, 'Signing in happens on the official site, in its own window. If you sign in there through Steam, Epic or another service, that service’s own page shows in the same window; its title says which site you are on. Rook never sees your password. The site’s session cookie is kept in Rook’s data folder on this computer and is only ever sent back to pathofexile.com. The trade site only ranks by stat weights for signed-in accounts; signed out, Rook still searches, more simply.'),
         UI.fieldRow('Listings open in',
           UI.segmented({ label: 'Where trade site pages open', options: [{ id: 'rook', label: 'Rook’s window' }, { id: 'browser', label: 'My browser' }], value: s.tradeIn === 'browser' ? 'browser' : 'rook', onPick: (id) => UI.run('settings.set', { tradeIn: id }) }),
           s.tradeIn === 'browser'
             ? 'Your own browser, with whichever account is signed in there.'
             : 'A window of Rook’s that shows pathofexile.com and nothing else, signed in with him. It is put away when you walk out of town.'),
 
-        h('h3', { class: 'section-title' }, 'Trade site data'),
+        UI.heading('Trade site data', 'Rook keeps the list for a week. Fetch it again after a patch, and on the day 1.0 arrives: stats can change, and an old list would search by ones the site no longer has.'),
         h('p', null, state.trade.statsSource === 'trade site' || state.trade.statsSource === 'trade site (saved)'
           ? `Stat list from the trade site${state.trade.statsAt ? `, fetched ${UI.ago(state.trade.statsAt)}` : ''}.`
           : 'Using the built-in stat list until the first search fetches the trade site’s own.'),
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: async () => { const r = await UI.run('trade.refreshStats'); if (r) UI.notice(`Stat list fetched: ${r.stats} stats.`, 'ok'); } }, 'Fetch it again'),
         ),
-        h('p', { class: 'muted small' }, 'Rook keeps the list for a week. Fetch it again after a patch, and on the day 1.0 arrives: stats can change, and an old list would search by ones the site no longer has.'),
 
         h('h3', { class: 'section-title' }, 'Game log'),
         state.log.found
@@ -382,9 +372,8 @@
           h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('log.auto') }, 'Look in the usual places'),
         ),
 
-        h('h3', { class: 'section-title' }, 'Hotkeys'),
+        UI.heading('Hotkeys', 'The first one brings up Rook’s card and the window you last had open, exactly as you left it; press it again and both are put away. Pick combinations the game does not use. Rook never listens for Ctrl+C or Ctrl+Alt+C: those belong to the game.'),
         HOTKEYS.map((def) => hotkeyRow(state, panel, def)),
-        h('p', { class: 'muted small' }, 'The first one brings up Rook’s card and the window you last had open, exactly as you left it; press it again and both are put away. Pick combinations the game does not use. Rook never listens for Ctrl+C or Ctrl+Alt+C: those belong to the game.'),
         /^Shift\+Tab$/i.test(state.settings.hotkeys.summon || '') ? h('p', { class: 'muted small' }, 'While Rook runs, Shift+Tab is his in every program. Steam’s overlay uses the same keys by default: if you want both, change one of them (Steam: Settings, In Game).') : null,
 
         h('h3', { class: 'section-title' }, 'Set-up help'),
@@ -460,7 +449,7 @@
           value: s.skin === 'feather' ? 'feather' : 'exile',
           onPick: (id) => UI.run('settings.set', { skin: id }),
         }),
-        h('h3', { class: 'section-title' }, 'Colours for better and worse'),
+        UI.heading('Colours for better and worse', 'Blue and orange suit players who see green and red as one colour.'),
         h('div', { class: 'signals' },
           UI.segmented({
             label: 'Colours for better and worse',
@@ -472,7 +461,7 @@
             'Like this: ',
             h('span', { class: 'swatch gain' }, '+12 better'),
             h('span', { class: 'swatch loss' }, '−12 worse'),
-            '. Blue and orange suit players who see green and red as one colour.'),
+            '.'),
         ),
         h('button', { class: `fold-head advanced-head${local.advanced ? ' is-open' : ''}`, type: 'button', 'aria-expanded': String(Boolean(local.advanced)), onclick: () => { local.advanced = !local.advanced; UI.refreshPanel('settings'); } },
           h('span', { class: 'fold-mark', 'aria-hidden': 'true' }, local.advanced ? '–' : '+'),
