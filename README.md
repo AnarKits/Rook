@@ -22,6 +22,13 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.40.0
+
+- **Smoother scrolling.** Rook's window no longer redraws itself whole on every scrolled frame (a shadow effect was the cause), and it stopped re-measuring its tabs on every turn of the wheel.
+- **Goals, not requirements.** The checklist is now "Goals before Act 3 is over", counted as "1 of 6 met", and a goal not yet met shows an open ring instead of a cross. Its "?" says these are goals for an ordinary build: one made around something else (Energy Shield with 1 Life, a large pool of effective health) can leave a line unmet on purpose.
+- **"Still stuck? Copy a summary" is gone** from under "Copy vendor search".
+- **The Crafting coach says a price once.** Costs are counted in Exalted Orbs, so "3 × Exalted Orb" no longer has "3 Exalted Orbs" beside it. Other orbs still show what they cost, and the total stays. (To hide every cost: Settings, Advanced, What is shown, Crafting costs.)
+
 ## What changed in 0.39.0
 
 Ryan's list after trying 0.38.0.

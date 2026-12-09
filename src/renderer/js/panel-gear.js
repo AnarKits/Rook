@@ -1347,15 +1347,6 @@
         h('button', { class: 'link', type: 'button', onclick: () => UI.run('killer.set', null) }, 'It has stopped')));
   }
 
-  /** A few lines about the character to paste where help is asked for. Written to the clipboard on the press, as every copy is. */
-  function helpRow(state, panel) {
-    if (!state.build) return null;
-    const l = local(panel);
-    return h('p', { class: 'help-ask small' },
-      h('button', { class: 'link', type: 'button', onclick: async () => { try { await UI.call('help.copy'); l.helpSaid = 'Copied. Paste it where you ask for help (the forum, Reddit, Discord) and add your question.'; } catch (err) { l.helpSaid = (err && err.message) || 'That did not copy.'; } refresh(); } }, 'Still stuck? Copy a summary to ask other players'),
-      l.helpSaid ? h('span', { class: 'muted', role: 'status' }, ` ${l.helpSaid}`) : null);
-  }
-
   /**
    * The first trade, one step at a time, for someone who has never bought from another player. Only the step
    * to do now is shown; each ticks itself when Rook can see it is done. It stays until the last step is
@@ -1454,7 +1445,7 @@
               h('span', { class: 'check-mark', 'aria-hidden': 'true' }, mark(line)),
               h('span', { class: 'check-text' },
                 h('strong', null, `${line.label}. `),
-                h('span', { class: 'sr-only' }, line.pass === true ? 'Passes. ' : line.pass === false ? 'Fails. ' : ''),
+                h('span', { class: 'sr-only' }, line.pass === true ? 'Met. ' : line.pass === false ? 'Not yet. ' : ''),
                 line.text,
                 line.pass === false || line.told ? h('span', { class: 'muted' }, ` ${line.fix}`) : null),
             )))
@@ -1479,18 +1470,22 @@
     const n = c.next || (c.checkup && c.checkup.next) || null;
     return h('div', { class: 'check-fold' },
       h('span', { class: 'small' },
-        h('strong', null, `Checklist for ${where}: `), `${c.passed} of ${c.lines.length} pass.`,
+        h('strong', null, `${goalsTitle(where)}: `), `${c.passed} of ${c.lines.length} met.`,
         n ? ` Next: ${n.action || n.label.toLowerCase()}.` : ''),
       h('button', { class: 'link', type: 'button', 'aria-expanded': 'false', onclick: () => { l.checkFold = false; refresh(); } }, 'Show'),
     );
   }
+
+  /** "Goals before Act 3 is over": goals, not requirements (Ryan, 9 Dec 2026: some builds aim elsewhere on purpose). */
+  const goalsTitle = (where) => (/^Act \d/.test(where) ? `Goals before ${where} is over` : `Goals: ${where.charAt(0).toLowerCase()}${where.slice(1)}`);
 
   function checklistCard(state, panel, canFold) {
     const c = state.checklist;
     if (!c) return null;
     const l = local(panel);
     const where = c.stage.name.replace(/^By the end of /, '').replace(/^In /, '');
-    const mark = (line) => (line.pass === true ? '✓' : line.pass === false ? '✗' : '?');
+    // A goal not yet met is an open ring, not a cross: nothing here is failed.
+    const mark = (line) => (line.pass === true ? '✓' : line.pass === false ? '○' : '?');
     const n = c.next;
     const slot = n && n.slot ? state.slots.find((s) => s.key === n.slot) : null;
     const resists = c.lines.find((line) => line.id === 'resists');
@@ -1506,8 +1501,8 @@
     const shown = n && !shows(state, 'scores') ? 0 : 3;
     return h('section', { class: 'check' },
       h('div', { class: 'row row-between' },
-        h('h3', { class: 'section-title' }, `Your checklist for ${where}`),
-        h('span', { class: 'muted small' }, `${c.passed} of ${c.lines.length} pass`),
+        UI.heading(goalsTitle(where), 'These are goals for an ordinary build to reach before this part of the campaign is over, not requirements. A build made around something else (Energy Shield with 1 Life, a large pool of effective health, a skill that needs a slot empty) can leave a line unmet on purpose.'),
+        h('span', { class: 'muted small' }, `${c.passed} of ${c.lines.length} met`),
         canFold ? h('button', { class: 'link', type: 'button', 'aria-expanded': 'true', onclick: () => { l.checkFold = true; refresh(); } }, 'Hide') : null,
       ),
       // The one thing to do next comes first: a new player reads that and can stop there. (Design review, 0.20.0.)
@@ -1534,7 +1529,7 @@
           h('li', { class: `check-line ${line.pass === true ? 'is-pass' : line.pass === false ? 'is-fail' : 'is-unknown'}` },
             h('span', { class: 'check-mark', 'aria-hidden': 'true' }, mark(line)),
             // A line that fails is named for what is wrong, so the cross sits beside a problem and not beside a goal.
-            h('span', { class: 'check-text' }, h('strong', null, `${line.pass === false && line.problem ? line.problem : line.label}. `), h('span', { class: 'sr-only' }, line.pass === true ? 'Passes. ' : line.pass === false ? 'Fails. ' : ''), line.text),
+            h('span', { class: 'check-text' }, h('strong', null, `${line.pass === false && line.problem ? line.problem : line.label}. `), h('span', { class: 'sr-only' }, line.pass === true ? 'Met. ' : line.pass === false ? 'Not yet. ' : ''), line.text),
           )),
         (() => {
           const rest = c.lines.filter((line) => (line.pass !== true || !n) && !(n && line.id === n.id)).length - shown;
@@ -1555,7 +1550,6 @@
       killerRow(state, panel, slot, go),
       checkupLines(c.checkup, l),
       vendorLine(state, panel, true),
-      helpRow(state, panel),
       c.outdated ? h('p', { class: 'box box-warn' }, c.outdated) : null,
       resists && resists.note ? h('p', { class: 'muted small check-note' }, resists.note) : null,
       c.stale

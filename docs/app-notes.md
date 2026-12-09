@@ -23,6 +23,14 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.40.0 (9 Dec 2026): smoother scrolling, goals not requirements
+
+- **Scrolling** (Ryan: "quick scrolling looks choppy, low framerate"). Two causes found by reading, neither measured on his PC: `filter: drop-shadow` on the clipped `.panel` (every scrolled frame drew the whole window through the filter) is removed, and the scroll listener, which called `fitNav` (a layout read and write) on every event, now only toggles `has-more`, once per frame. `.panel-body` is its own layer (`will-change: scroll-position; contain: layout paint style`). If it is still choppy over the game, the next suspects are the see-through background and the size of the Gear checker page.
+- **Goals** (Ryan: "they should be goals not requirements considering some builds have ehp goals or do 1hp energy shield builds"). Wording only, in `panel-gear.js` (`goalsTitle`): "Goals before Act 3 is over", "N of M met", an open ring for not yet, a "?" that says so. The core still calls them lines that pass or fail, and Rook's card and notices are unchanged. Not done: letting the player switch a goal off, or a different set for an Energy Shield or 1-Life build (worth offering).
+- The "Still stuck? Copy a summary" row is removed from the page (the `help.copy` command remains).
+- Coach: a step's cost is not shown when the step is itself Exalted Orbs.
+- Asked again, answered no for now: checking the Currency Exchange at intervals. Nothing on a timer may touch the game or a site from a player's copy; the approved route is still Rook's own daily price file.
+
 ## 0.39.0 (9 Dec 2026): Ryan's list after 0.38.0
 
 His words: "Your gear" should stay open by default; windows resizable by the corners; a transparency slider; a colour wheel replacing the window style options; windows moved by holding the left button; the Crafting coach to let you select the mods you want and give the probability and the most reliable method; Ctrl+C as the copy method; "How much Rook shows" above "Size on screen"; the Window options as their own tab in Advanced.

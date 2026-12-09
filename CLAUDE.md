@@ -4,7 +4,7 @@ Rook is a Windows overlay for Path of Exile 2: a pixel-art crow at the edge of t
 
 The owner is Ryan. He has a strong sense of product and economics but little coding experience: explain choices in plain words, lead with the answer, keep replies short, and do the work rather than handing him steps.
 
-Version 0.39.0 (9 Dec 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
+Version 0.40.0 (9 Dec 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
 
 ## How to run, test and build
 
@@ -57,6 +57,7 @@ Ryan accepted a design goal, seven principles and an engine plan on 29 Nov 2026:
   - No new switch without a reason a new player would give.
   - Proof before "done": finished means run on Windows over the live game by Ryan.
 - The window may be dragged anywhere and resized by its corners, has a transparency slider, and takes its colour from a colour wheel (all Ryan, 9 Dec 2026; `settings.windowBox`, `opacity`, `tint`). Docked at an edge is only where it starts. "Your gear" on the Gear checker stays open: do not fold it away again.
+- The checklist's lines are goals, not requirements (Ryan, 9 Dec 2026): word them as goals to meet before the act is over, never as failures; some builds leave one unmet on purpose (1-Life Energy Shield, effective-health builds).
 - Keep it modular: presets and looks are data files; advanced switches go under Settings, Advanced. Notices are quest-style marks, never spammy. Green means better, red worse (blue/orange option for colour-blind players).
 - Rook does not correct a number on a guess; a count he cannot be sure of is hedged ("at least") or not shown. A missed count is acceptable; a false one is not. When he cannot give a number he still says what to do, and says it is a judgement.
 

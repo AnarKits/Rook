@@ -251,7 +251,17 @@
     stage().appendChild(el);
 
     if (from && !UI.windows().some((w) => w.id === id)) panel.local.from = from;
-    body.addEventListener('scroll', () => markMore(panel), { passive: true });
+    // Scrolling: one look per frame at whether there is more below, and nothing else. (It used to re-measure the
+    // tabs in the head on every scroll event, which made each one lay the window out again: choppy on a fast wheel.)
+    let scrollSeen = false;
+    body.addEventListener('scroll', () => {
+      if (scrollSeen) return;
+      scrollSeen = true;
+      requestAnimationFrame(() => {
+        scrollSeen = false;
+        panel.el.classList.toggle('has-more', body.scrollHeight - body.scrollTop - body.clientHeight > 12);
+      });
+    }, { passive: true });
     move.addEventListener('click', () => (panel.free ? UI.run('settings.set', { windowBox: null }) : UI.dockTo(panel.side === 'left' ? 'right' : 'left')));
     grips(panel);
     el.addEventListener('focusout', () => {

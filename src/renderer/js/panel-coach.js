@@ -73,7 +73,8 @@
       h('li', { class: 'plan-step' },
         h('p', { class: 'plan-orb' },
           h('strong', null, st.count > 1 ? `${st.count} × ${st.orb}` : st.orb),
-          showCosts && Number.isFinite(st.each) ? h('span', { class: 'plan-cost' }, st.count > 1 ? `${ex(st.each * st.count)}` : ex(st.each)) : null,
+          // Costs are counted in Exalted Orbs, so "3 × Exalted Orb" is its own price: said once, not twice.
+          showCosts && Number.isFinite(st.each) && st.orb !== 'Exalted Orb' ? h('span', { class: 'plan-cost' }, st.count > 1 ? `${ex(st.each * st.count)}` : ex(st.each)) : null,
         ),
         h('p', { class: 'plan-does' }, st.does),
         // How sure the step is: "Guaranteed", or a count of what can roll (never a chance).
