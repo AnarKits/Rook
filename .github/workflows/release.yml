@@ -1,8 +1,10 @@
-# Builds Rook's setup file on Windows and publishes it as a release, when a version tag (v0.41.0) is pushed.
+# Builds Rook's setup file on Windows and publishes it as a release of the version in package.json.
+# Started by hand (GitHub, Actions, Release, "Run workflow", on main), or by pushing a version tag (v0.41.0).
 # Rook looks at the latest release to offer an update (src/main/updater.js), so a tag is what players get.
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ['v*.*.*']
 
@@ -21,7 +23,7 @@ jobs:
         shell: bash
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          test "v$VERSION" = "$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then test "v$VERSION" = "$GITHUB_REF_NAME"; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm install
       - run: npm test
@@ -49,4 +51,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "dist/Rook-Setup-$VERSION.exe" "dist/Rook-Setup-$VERSION.exe.sha256" --title "Rook $VERSION" --notes-file notes.md
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" "dist/Rook-Setup-$VERSION.exe" "dist/Rook-Setup-$VERSION.exe.sha256" --title "Rook $VERSION" --notes-file notes.md
