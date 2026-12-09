@@ -48,8 +48,8 @@
   ];
   const HOTKEYS = [
     { id: 'summon', label: 'Bring Rook up, or put him away' },
-    { id: 'toggleOverlay', label: 'Show or hide everything' },
-    { id: 'readClipboard', label: 'Read what I just copied' },
+    // Only with "Two keys" (Copying items): that is the only time the main process registers it.
+    { id: 'readClipboard', label: 'Read what I just copied', when: (s) => s.clipboardMode === 'key' },
     { id: 'copyRead', label: 'Copy the item under the pointer and read it (the one-key way)' },
   ];
 
@@ -180,11 +180,11 @@
   const GROUPS = [
     { id: 'detail', title: 'What is shown', hint: 'Values, the graph, tabs and pages, each on its own switch', sections: ['What is shown'] },
     { id: 'vendor', title: 'Vendor search', hint: 'The search Rook copies for vendors, and your own', sections: ['Vendor search'] },
-    { id: 'rook', title: 'Rook', hint: 'Size, alerts, how much he talks, when he wakes', sections: ['Rook', 'How he tells you things', 'How much he talks', 'His manner', 'When he answers the pointer'] },
+    { id: 'rook', title: 'Rook', hint: (s) => (s.presence === 'always' ? 'Size, alerts, how much he talks, when he wakes' : 'Alerts, how much he talks, his manner'), sections: ['Rook', 'How he tells you things', 'How much he talks', 'His manner', 'When he answers the pointer'] },
     { id: 'window', title: 'Window', hint: 'Called up or always there, transparency, which edge, put away out of town', sections: ['Window'] },
-    { id: 'keys', title: 'Hotkeys', hint: 'Bring Rook up, hide everything', sections: ['Hotkeys'] },
+    { id: 'keys', title: 'Hotkeys', hint: 'Bring Rook up, copy an item', sections: ['Hotkeys'] },
     { id: 'game', title: 'Game and build', hint: 'Copying items, Path of Building, the game log', sections: ['Copying items', 'Path of Building', 'Game log'] },
-    { id: 'trade', title: 'Trade site', hint: 'Sign in, where listings open, stat list', sections: ['Trade site account', 'Trade site data'] },
+    { id: 'trade', title: 'Trade site', hint: 'The stat list Rook searches by', sections: ['Trade site data'] },
     { id: 'setup', title: 'Set-up help', hint: 'The Getting started guide, and Path of Building step by step', sections: ['Set-up help'] },
     { id: 'about', title: 'About', hint: 'What Rook reads, support, quit', sections: ['Support', 'About'] },
   ];
@@ -211,7 +211,7 @@
           h('button', { class: 'fold-head', type: 'button', 'aria-expanded': String(isOpen), onclick: () => { open[g.id] = !isOpen; UI.refreshPanel('settings'); } },
             h('span', { class: 'fold-mark', 'aria-hidden': 'true' }, isOpen ? '–' : '+'),
             h('span', { class: 'fold-title' }, g.title),
-            h('span', { class: 'fold-hint' }, g.hint),
+            h('span', { class: 'fold-hint' }, typeof g.hint === 'function' ? g.hint(UI.state.settings) : g.hint),
           ),
           isOpen ? h('div', { class: 'fold-body' }, nodes) : null,
         ),
@@ -292,7 +292,7 @@
     width: 404,
     render(body, state, panel) {
       const s = state.settings;
-      const signedIn = state.trade.auth && state.trade.auth.signedIn === true;
+      const perched = s.presence === 'always';
       const source = state.build && state.build.source;
       const following = source && source.kind === 'file';
 
@@ -318,20 +318,16 @@
           checked: s.includeUniques !== false,
           onChange: (v) => UI.run('settings.set', { includeUniques: v }),
         }),
-        UI.toggle({
-          label: 'List uniques after upgrades that fit your build',
-          hint: 'An upgrade marked Utility, Tech or Synergy brings something Rook can name. A unique is still checked and shown, but listed after those and given none of the labels, since Rook counts only its ordinary stats.',
-          checked: s.uniquesAfterFit !== false,
-          onChange: (v) => UI.run('settings.set', { uniquesAfterFit: v }),
-        }),
         vendorGroup(state),
         UI.heading('Rook', 'Rest the pointer on him for his card; keep it there and he likes it. Drag him to move his perch: he keeps to the edges of the screen.'),
-        UI.fieldRow('Size', UI.segmented({ label: 'Rook’s size', options: SIZES, value: s.crowSize, onPick: (id) => UI.run('settings.set', { crowSize: id }) })),
-        UI.fieldRow('Fidgeting', UI.segmented({ label: 'How much Rook fidgets', options: PET, value: s.pet, onPick: (id) => UI.run('settings.set', { pet: id }) }), (PET.find((p) => p.id === s.pet) || PET[1]).hint),
+        // His perch only matters while he sits on it all the time (Window, "Rook on screen: Always"): called up,
+        // he is there for a moment, so his size, fidgeting, flying over and waking are not asked about.
+        perched ? UI.fieldRow('Size', UI.segmented({ label: 'Rook’s size', options: SIZES, value: s.crowSize, onPick: (id) => UI.run('settings.set', { crowSize: id }) })) : null,
+        perched ? UI.fieldRow('Fidgeting', UI.segmented({ label: 'How much Rook fidgets', options: PET, value: s.pet, onPick: (id) => UI.run('settings.set', { pet: id }) }), (PET.find((p) => p.id === s.pet) || PET[1]).hint) : null,
 
         h('h3', { class: 'section-title' }, 'How he tells you things'),
         choice('How he tells you things', ALERTS, ALERTS.some((a) => a.id === s.alerts) ? s.alerts : 'answers', (id) => UI.run('settings.set', { alerts: id })),
-        UI.toggle({
+        !perched ? null : UI.toggle({
           label: 'Fly over to an upgrade',
           hint: 'Off: he says so from his perch. On: he flies to the item you copied, points for a moment and goes home. Away from his perch he never takes a click.',
           checked: s.pointAt === 'fly',
@@ -342,9 +338,9 @@
         h('h3', { class: 'section-title' }, 'His manner'),
         choice('His manner', TONES, s.tone, (id) => UI.run('settings.set', { tone: id })),
 
-        h('h3', { class: 'section-title' }, 'When he answers the pointer'),
-        choice('When he answers the pointer', WAKE, WAKE.some((w) => w.id === s.wake) ? s.wake : 'auto', (id) => UI.run('settings.set', { wake: id })),
-        state.where === 'unknown' ? h('p', { class: 'muted small' }, 'Rook tells town from elsewhere by the game log. Until the log has said where you are, he waits for a rest.') : null,
+        perched ? h('h3', { class: 'section-title' }, 'When he answers the pointer') : null,
+        perched ? choice('When he answers the pointer', WAKE, WAKE.some((w) => w.id === s.wake) ? s.wake : 'auto', (id) => UI.run('settings.set', { wake: id })) : null,
+        perched && state.where === 'unknown' ? h('p', { class: 'muted small' }, 'Rook tells town from elsewhere by the game log. Until the log has said where you are, he waits for a rest.') : null,
 
         h('h3', { class: 'section-title' }, 'Window'),
         windowRows(s),
@@ -386,26 +382,15 @@
           h('button', { class: 'link', type: 'button', onclick: () => UI.openPanel('pob') }, 'How to set up Path of Building'),
         ),
 
-        UI.heading('Trade site account', 'Signing in happens on the official site, in its own window. If you sign in there through Steam, Epic or another service, that service’s own page shows in the same window; its title says which site you are on. Rook never sees your password. The site’s session cookie is kept in Rook’s data folder on this computer and is only ever sent back to pathofexile.com. The trade site only ranks by stat weights for signed-in accounts; signed out, Rook still searches, more simply.'),
-        h('p', null, signedIn ? 'Signed in on pathofexile.com.' : 'Not signed in.'),
-        h('div', { class: 'row' },
-          signedIn
-            ? h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('auth.signOut') }, 'Sign out and delete the saved session')
-            : h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com'),
-          h('button', { class: 'link', type: 'button', onclick: () => UI.run('auth.check') }, 'Check again'),
-        ),
-        UI.fieldRow('Listings open in',
-          UI.segmented({ label: 'Where trade site pages open', options: [{ id: 'rook', label: 'Rook’s window' }, { id: 'browser', label: 'My browser' }], value: s.tradeIn === 'browser' ? 'browser' : 'rook', onPick: (id) => UI.run('settings.set', { tradeIn: id }) }),
-          s.tradeIn === 'browser'
-            ? 'Your own browser, with whichever account is signed in there.'
-            : 'A window of Rook’s that shows pathofexile.com and nothing else, signed in with him. It is put away when you walk out of town.'),
-
-        UI.heading('Trade site data', 'Rook keeps the list for a week. Fetch it again after a patch, and on the day 1.0 arrives: stats can change, and an old list would search by ones the site no longer has.'),
+        h('h3', { class: 'section-title' }, 'Trade site data'),
         h('p', null, state.trade.statsSource === 'trade site' || state.trade.statsSource === 'trade site (saved)'
           ? `Stat list from the trade site${state.trade.statsAt ? `, fetched ${UI.ago(state.trade.statsAt)}` : ''}.`
           : 'Using the built-in stat list until the first search fetches the trade site’s own.'),
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: async () => { const r = await UI.run('trade.refreshStats'); if (r) UI.notice(`Stat list fetched: ${r.stats} stats.`, 'ok'); } }, 'Fetch it again'),
+          UI.help('Rook keeps the list for a week. Fetch it again after a patch, and on the day 1.0 arrives: stats can change, and an old list would search by ones the site no longer has.', 'the stat list'),
+          // Signing in, and where listings open, are set in one place: the Gear checker, under "Trade site".
+          h('button', { class: 'link', type: 'button', onclick: () => UI.openPanel('gear', { tab: 'find', view: 'slot', open: { trade: true } }) }, 'Sign in, league and where listings open: Gear checker, Trade site'),
         ),
 
         h('h3', { class: 'section-title' }, 'Game log'),
@@ -418,7 +403,7 @@
         ),
 
         UI.heading('Hotkeys', 'The first one brings up Rook’s card and the window you last had open, exactly as you left it; press it again and both are put away. Pick combinations the game does not use. The copy key may be Ctrl+C: in the game Rook answers it by pressing the game’s own Ctrl+Alt+C once, and in every other program he hands it straight back, so it copies as usual. Ctrl+Alt+C itself stays the game’s.'),
-        HOTKEYS.map((def) => hotkeyRow(state, panel, def)),
+        HOTKEYS.filter((def) => !def.when || def.when(s)).map((def) => hotkeyRow(state, panel, def)),
         /^Shift\+Tab$/i.test(state.settings.hotkeys.summon || '') ? h('p', { class: 'muted small' }, 'While Rook runs, Shift+Tab is his in every program. Steam’s overlay uses the same keys by default: if you want both, change one of them (Steam: Settings, In Game).') : null,
 
         h('h3', { class: 'section-title' }, 'Set-up help'),

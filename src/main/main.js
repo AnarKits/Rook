@@ -574,7 +574,6 @@ function registerHotkeys() {
   registeredHotkeys = [];
   const hotkeys = session.settings.hotkeys || {};
   const wanted = [
-    [hotkeys.toggleOverlay, toggleOverlay],
     [hotkeys.summon, summon],
     // Reading the clipboard on a key press: one read for one press, as the game's makers ask of tools.
     // (Also the way when the one key cannot work here: its helper is Windows' own.)
@@ -1264,11 +1263,8 @@ const commands = {
   'equip.fromLast': (slot) => session.setEquippedFromLastItem(String(slot)),
   'equip.clear': (slot) => session.clearEquipped(String(slot)),
   'slot.category': (p) => session.setCategory(String(p && p.slot), p && p.category ? String(p.category) : null),
-  'coach.start': (id) => session.coachStart(String(id)),
-  'coach.stop': () => session.coachStop(),
   'craft.reset': () => session.craftReset(),
   'craft.wanted': (p) => session.craftWanted(p && Array.isArray(p.picks) ? p.picks.map(String) : []),
-  'reward.toggle': (id) => session.toggleReward(String(id)),
   'trade.leagues': () => session.loadLeagues(),
   'trade.scout': async (p) => {
     await session.scout(String(p && p.slot));
@@ -1287,12 +1283,8 @@ const commands = {
   },
   'listing.show': async (p) => openTradePage(await session.listingUrl(String(p && p.slot), String(p && p.id))),
   // The vendor search string: put on the clipboard for the player to paste at a vendor. Rook never types it.
-  // What keeps killing the player (one of data/killers.json, or nothing), and a summary to ask others for help.
+  // What keeps killing the player (one of data/killers.json, or nothing).
   'killer.set': (kind) => session.setKiller(typeof kind === 'string' ? kind.slice(0, 20) : null),
-  'help.copy': () => {
-    copyText(session.helpSummary());
-    return true;
-  },
   'vendor.copy': (p) => {
     copyText(session.vendorText(p && Number.isInteger(p.which) ? p.which : null));
     return true;
@@ -1307,10 +1299,6 @@ const commands = {
     copyText(session.listingItemText(String(p && p.slot), String(p && p.id)));
     return true;
   },
-  'listing.copyLink': async (p) => {
-    copyText(await session.listingUrl(String(p && p.slot), String(p && p.id)));
-    return true;
-  },
   'auth.signIn': () => openSignIn(),
   'auth.signOut': () => signOut(),
   'auth.check': () => refreshAuth(),
@@ -1320,7 +1308,6 @@ const commands = {
   },
   'trade.stop': () => session.stopScout(),
   'clipboard.recheck': () => clipboardWatcher.check(true),
-  'clipboard.read': () => { readClipboardNow(); return true; },
   'clipboard.test': async () => {
     // "Did my copy arrive?": says what is on the clipboard right now, without showing its text.
     const text = await readClipboard();
@@ -1391,7 +1378,7 @@ function sanitiseSettings(patch) {
   if (p.tradeIntro === false) out.tradeIntro = false;
   if (typeof p.setupDone === 'boolean') out.setupDone = p.setupDone;
   if (p.uiScale === 'auto' || (typeof p.uiScale === 'number' && p.uiScale >= 0.5 && p.uiScale <= 3)) out.uiScale = p.uiScale;
-  for (const key of ['frame', 'surface', 'contrast', 'skin', 'presence']) if (typeof p[key] === 'string' && p[key].length <= 10) out[key] = p[key];
+  for (const key of ['frame', 'contrast', 'presence']) if (typeof p[key] === 'string' && p[key].length <= 10) out[key] = p[key];
   if (Array.isArray(p.setupMarks)) out.setupMarks = p.setupMarks.filter((m) => typeof m === 'string' && m.length <= 20).slice(0, 10);
   if (p.show && typeof p.show === 'object') {
     out.show = {};
@@ -1407,7 +1394,6 @@ function sanitiseSettings(patch) {
   if (p.skipVersion === null || (typeof p.skipVersion === 'string' && p.skipVersion.length <= 16)) out.skipVersion = p.skipVersion;
   if (typeof p.capResists === 'boolean') out.capResists = p.capResists;
   if (typeof p.needsFirst === 'boolean') out.needsFirst = p.needsFirst;
-  if (typeof p.uniquesAfterFit === 'boolean') out.uniquesAfterFit = p.uniquesAfterFit;
   if (p.planBudget && typeof p.planBudget === 'object') {
     out.planBudget = {};
     if (p.planBudget.amount === null) out.planBudget.amount = null;
@@ -1427,7 +1413,7 @@ function sanitiseSettings(patch) {
   }
   if (p.hotkeys && typeof p.hotkeys === 'object') {
     out.hotkeys = {};
-    for (const name of ['toggleOverlay', 'summon', 'readClipboard', 'copyRead']) {
+    for (const name of ['summon', 'readClipboard', 'copyRead']) {
       if (typeof p.hotkeys[name] === 'string' && p.hotkeys[name].length <= 40) out.hotkeys[name] = p.hotkeys[name].trim();
       // The copy key is held while the game's Ctrl+Alt+C is sent: one with Shift, or the game's own, is refused.
       if (name === 'copyRead' && out.hotkeys[name] && !CopyKey.safeKey(out.hotkeys[name])) delete out.hotkeys[name];

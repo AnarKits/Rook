@@ -360,14 +360,10 @@
     },
     'guide.useWeights': () => { throw new Error('In the app, this sets your stat weights from the guide’s finished build. The preview keeps its sample weights.'); },
     // The vendor search. In the app the text goes on the clipboard; here the browser is asked to do the same.
-    // What keeps killing you, as recorded for the sample build; the summary is copied as in the app.
+    // What keeps killing you, as recorded for the sample build.
     'killer.set': (kind) => {
       state.killer = { kinds: (state.killer && state.killer.kinds) || [], picked: kind && fx.killer && fx.killer[kind] ? fx.killer[kind] : null };
       pushState();
-    },
-    'help.copy': () => {
-      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fx.helpSummary || '').catch(() => {}); } catch (err) { /* the preview may not be allowed to */ }
-      return true;
     },
     'vendor.copy': (p) => {
       const text = p && Number.isInteger(p.which) ? state.vendor.saved[p.which] : state.vendor.text;
@@ -553,13 +549,6 @@
       state.links = clone(fx.scenes.build.links);
       pushState();
     },
-    'coach.start': (id) => {
-      const stages = fx.coach[id];
-      if (!stages) throw new Error('That recipe does not exist.');
-      // Begin at the first sample item this recipe has something to say about.
-      coachStage = Math.max(0, stages.findIndex((st) => st.coach.advice && st.coach.advice.status !== 'stop'));
-      showStage(stages[coachStage]);
-    },
     'craft.reset': () => {
       const c = state.coach && state.coach.cost;
       if (c) c.spent = null;
@@ -570,10 +559,6 @@
       const ctx = state.lastItem && fx.wanted ? fx.wanted[state.lastItem.name] : null;
       if (!ctx || !window.rookDemoWanted) return null;
       return Object.assign({}, clone(ctx), window.rookDemoWanted(ctx, (p && p.picks) || []));
-    },
-    'coach.stop': () => {
-      state.coach = { active: false, recipeId: null, advice: null, item: null, suggested: null };
-      pushState();
     },
     'clipboard.recheck': () => {
       if (!state.coach.active) return play('upgrade');
@@ -587,17 +572,6 @@
       state.clip.check = { at: Date.now(), kind: 'item' };
       pushState();
       return { kind: 'item' };
-    },
-    'reward.toggle': (id) => {
-      let ticked = false;
-      const flip = (r) => {
-        if (r.id !== id) return;
-        r.done = !r.done;
-        ticked = r.done;
-      };
-      state.leveling.rewards.forEach(flip);
-      if (state.leveling.zone) state.leveling.zone.rewards.forEach(flip);
-      pushState();
     },
     'trade.leagues': () => {
       state.trade.leagues = clone(fx.leagues);
@@ -632,7 +606,6 @@
     'listing.show': () => { throw new Error('In the app, this opens the listing on the official trade site. The preview has no trade site to open.'); },
     'listing.whisper': () => { throw new Error('In the app, this copies the trade site’s whisper for you to paste in game. The preview leaves your clipboard alone.'); },
     'listing.copyItem': () => { throw new Error('In the app, this copies the item for Path of Building. The preview leaves your clipboard alone.'); },
-    'listing.copyLink': () => { throw new Error('In the app, this copies a link to the listing. The preview leaves your clipboard alone.'); },
     'equip.fromLast': cannot,
     'equip.clear': cannot,
     'slot.category': cannot,
