@@ -3959,6 +3959,24 @@ test('0.19.0: the Leveling buddy is gone: none of its remarks are made', () => {
     assert.ok(b.tags.includes('str_int_armour'), 'Rope Cuffs are Armour and Energy Shield gloves: the new base is too');
   });
 
+  test('craft plan: the session answers for the Modifiers wanted on the item last copied, and keeps nothing', () => {
+    const { session } = makeSession();
+    session.start();
+    assert.equal(session.craftWanted([]), null, 'nothing copied yet');
+    session.importBuild(sampleBuild);
+    session.onClipboardText(ROOMY_GLOVES);
+    const before = JSON.stringify(session.getState().coach);
+    const open = session.craftWanted();
+    assert.equal(open.ok, true);
+    assert.ok(open.options.some((x) => x.wanted), 'with a build, what it wants is marked');
+    const pick = open.options.find((x) => x.type === 'suffix');
+    const w = session.craftWanted([pick.id, 42, null]);
+    assert.deepEqual(w.picks, [pick.id]);
+    assert.equal(w.steps.at(-1).orb, 'Exalted Orb');
+    assert.equal(w.steps.at(-1).each, P('Exalted Orb'));
+    assert.equal(JSON.stringify(session.getState().coach), before, 'the picks live in the page, not in the state');
+  });
+
   test('craft plan: the session shows the plan for the item last copied, and the piece to craft next', () => {
     const { session } = makeSession();
     session.start();

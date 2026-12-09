@@ -32,7 +32,8 @@ Ryan's list after trying 0.38.0.
 - **A colour wheel.** Settings, "Colour scheme": press or drag on the ring and the windows take that colour as you go. It replaces the two window styles. "Rook's own bronze" puts it back. The button to press next stays ember, and better and worse keep their own colours.
 - **"Your gear" stays open.** The picture of your slots and the slot's own section are on the Gear checker from the start, and no longer fold away when a slot has listings.
 - **Settings in a new order.** "How much Rook shows" comes first, then "Size on screen". The window's options (when Rook is on screen, transparency, contrast, which edge, room at the edges) are together under Advanced, Window.
-- **Pick the Modifiers you want** in the Crafting coach: see below.
+- **Choose the Modifiers you want** (Crafting coach, under the plan for the item you copied). Pick from the Prefixes and Suffixes that can still roll on that item, and Rook gives the surest way to each, in order, with the cost: an Essence where one guarantees it ("guaranteed, with Lesser Essence of the Body"), otherwise the orb that can roll it.
+- **Why there is no percentage.** The game does not publish how likely each Modifier is in Path of Exile 2, and Rook's data only says whether one can roll. So for a random orb he gives what can be checked: "one of 10 Prefixes that can roll here", and that each try costs one orb. That is a count, not a chance, and he says so.
 
 ## What changed in 0.38.0
 
