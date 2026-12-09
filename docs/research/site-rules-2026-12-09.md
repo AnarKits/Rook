@@ -11,7 +11,7 @@ Before Rook reads from, copies from or links to a site, look it up here. Every f
 | GGG developer docs and terms | Run as a separate program; read log, clipboard, screen once per manual key press; one game action per press | Timers or file-change triggers that send input; touch the game or its files; reverse-engineer undocumented addresses; earn money from GGG's property | Show the "isn't affiliated" notice; identifiable User-Agent on API calls | High | Yes (trade2 page: no) |
 | GGG Currency Exchange feed | Inferred: read hourly currency history for PoE2; it is labelled "Public API" with no scope | Expect live prices (history only, never the current hour) | Rate-limit headers; User-Agent format assumes a registered app | Medium | Yes |
 | GGG character and filter APIs | Nothing today: registration is closed | Use them without a registered app | OAuth | High | Yes |
-| poe.ninja | Read its economy endpoints (currency, stackables, unique prices; PoE2 included) from Rook's own middleman | Call it from players' PCs; touch builds or profiles; replicate the site | About hourly; a User-Agent naming Rook and a contact; keep volume low | High for the API page (owner's paste), privacy page unread | Pasted by owner; API seen answering |
+| poe.ninja | Read its economy endpoints (currency, stackables, unique prices; PoE2 included) from Rook's own middleman | Call it from players' PCs; touch builds or profiles; replicate the site | About hourly; a User-Agent naming Rook and a contact; keep volume low | High for the API page (owner's paste), privacy page read from the owner's paste | Pasted by owner; API seen answering |
 | poe2db.tw | Link; restate facts read by hand | Ship its text, tables or weights (CC BY-NC-SA 3.0) | None stated; no API | Medium | Partly |
 | PoE2 wiki | Link; read by hand in a browser | Automated reading (blocked) | Unknown | Low | No |
 | Craft of Exile | Link | Use its data | No terms page; contact by email on About | Medium | Partly |
@@ -75,7 +75,9 @@ Says (pasted text of https://poe.ninja/docs/api):
 
 Seen (test job on GitHub, 9 Dec 2026): all three endpoints answered 200 to a User-Agent naming Rook and his issues page. The exchange overview is `{core: {primary: "divine", rates: {exalted, chaos}, items}, lines: [{id, primaryValue, volumePrimaryValue, …}], items: [{id, name, category}]}`; about 590 named items across the fourteen categories. The unique-item overview for Standard was empty that day.
 
-What Rook does with it (0.43.0): one job on Rook's GitHub page reads the exchange overviews hourly and republishes one file, league by league; players' copies read only that file. Not yet used: unique-item prices. The privacy page was not read.
+What Rook does with it (0.43.0): one job on Rook's GitHub page reads the exchange overviews hourly and republishes one file, league by league; players' copies read only that file. Not yet used: unique-item prices.
+
+Privacy page (https://poe.ninja/privacy, pasted by the owner on 9 Dec 2026; "updated September 21st, 2026"): it is about visitors to the website, not about tools. It says the site is ad-supported through Ezoic, which may collect a visitor's IP address, device and browser details and location for advertising, and that such data has been shared or sold to advertising partners. It says nothing about the API or about tools. What it means for Rook: because players' copies never contact poe.ninja (only Rook's job on GitHub does), none of a player's data reaches poe.ninja or its advertising partners through Rook. That is a second reason, besides poe.ninja's own request, to keep the middleman. Contact given on the page: support@poe.ninja (for a courtesy note once Rook has an address of his own).
 
 ## 3. poe2db.tw
 
@@ -143,7 +145,7 @@ Inferred: one small price file a day, published as part of Rook's own project an
 |---|---|
 | https://www.pathofexile.com/trade2 | 403 |
 | https://poe.ninja/docs/api | 403 |
-| https://poe.ninja/privacy | 403 |
+| https://poe.ninja/privacy | 403 here; pasted by the owner, see section 2 |
 | https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki:Copyrights | Access Denied (Anubis) |
 | https://www.poewiki.net/wiki/Path_of_Exile_Wiki:Copyrights | Access Denied (Anubis) |
 | https://poe2db.tw/us/Privacy | 404 |
