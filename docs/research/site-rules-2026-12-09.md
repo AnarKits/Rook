@@ -13,7 +13,7 @@ Before Rook reads from, copies from or links to a site, look it up here. Every f
 | GGG character and filter APIs | Nothing today: registration is closed | Use them without a registered app | OAuth | High | Yes |
 | poe.ninja | Read its economy endpoints (currency, stackables, unique prices; PoE2 included) from Rook's own middleman | Call it from players' PCs; touch builds or profiles; replicate the site | About hourly; a User-Agent naming Rook and a contact; keep volume low | High for the API page (owner's paste), privacy page read from the owner's paste | Pasted by owner; API seen answering |
 | poe2db.tw | Link; restate facts read by hand | Ship its text, tables or weights (CC BY-NC-SA 3.0) | None stated; no API | Medium | Partly |
-| PoE2 wiki | Link; read by hand in a browser | Automated reading (blocked) | Unknown | Low | No |
+| PoE2 wiki | Link; read by hand in a browser; restate facts with credit | Ship its text or tables (non-commercial licence); automated reading (blocked) | Credit when a fact is restated | Medium (licence from its own footer; Copyrights page unread) | Privacy page pasted by owner |
 | Craft of Exile | Link | Use its data | No terms page; contact by email on About | Medium | Partly |
 | Path of Building PoE2 | Ship code and data files with MIT notice and credit | Claim the game data as anyone's but GGG's | Keep notice | High | Yes |
 | pobb.in | Fetch one build from `/:id/raw` or `/u/:username/:id/raw` | Other addresses | User-Agent naming Rook with contact info | High | Yes |
@@ -90,6 +90,8 @@ Privacy page (pasted by the owner on 9 Dec 2026; "Last updated: (2020/9/1)", wri
 ## 4. PoE2 wiki
 
 Could not read: poe2wiki.net and poewiki.net copyright pages both returned an "Access Denied" page from the Anubis bot filter. Licence (CC BY-NC-SA 3.0, from the earlier research and poe2db's statement that it reuses wiki content under it) is second-hand. API and bot policy: unknown.
+
+Privacy page (https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki:Privacy_policy, pasted by the owner on 9 Dec 2026; last edited 20 January 2025): about visitors and editors only ("We only run with essential cookies!"; an email address is needed for an account; "do not sell or rent your personal data"). Nothing about tools, an API, bots or automated reading. Its footer gives the licence at first hand: "Content is available under Creative Commons Attribution-NonCommercial 3.0 Unported unless otherwise noted." The words say Attribution-NonCommercial, but the link behind them goes to the Attribution-NonCommercial-**ShareAlike** 3.0 licence (creativecommons.org/licenses/by-nc-sa/3.0), so the two disagree; Rook treats it as the stricter of the two. Either way it is non-commercial, which GPL-3.0 cannot carry: link, read by hand, restate a fact in Rook's own words with credit; never ship its text or tables, and never read it by program (its bot filter refuses that). The Copyrights page itself is still unread. Contact: the wiki's Discord (linked from its sidebar).
 
 ## 5. Craft of Exile
 
