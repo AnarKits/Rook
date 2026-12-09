@@ -638,7 +638,7 @@ function createTray() {
       { label: 'Sign in to pathofexile.com', click: openSignIn },
       { label: 'Sign out of pathofexile.com', click: () => signOut().catch((err) => logLine(`Sign out: ${err.message}`)) },
       { type: 'separator' },
-      { label: `Check for a newer Rook (this is ${app.getVersion()})`, click: () => { if (updater) updater.check(true).then((v) => { if (v && v.status === 'current') send({ type: 'notice', kind: 'ok', text: `Rook ${app.getVersion()} is the newest.` }); }).catch(() => {}); } },
+      { label: `Check for a newer Rook (this is ${app.getVersion()})`, click: () => { if (updater) updater.check(true).then((v) => { if (!v) return; if (v.status === 'current') send({ type: 'notice', kind: 'ok', text: `Rook ${app.getVersion()} is the newest.` }); else if (v.status === 'available') send({ type: 'notice', kind: 'ok', text: `Rook ${v.version} is out. Open Settings to read what changed${v.canInstall ? ' and install it' : ''}.` }); else if (v.status === 'failed') send({ type: 'notice', text: v.problem }); }).catch(() => {}); } },
       { label: 'Open the data folder', click: () => shell.openPath(app.getPath('userData')) },
       { label: 'Developer tools', click: () => win && win.webContents.openDevTools({ mode: 'detach' }) },
       { type: 'separator' },
@@ -1569,6 +1569,8 @@ function boot() {
       }
     },
   });
+  session.setUpdate(updater.view());
+  updater.tidy();
   if (session.settings.updates !== false) setTimeout(() => { updater.check(false).catch((err) => logLine(`Update check failed: ${err && err.message}`)); }, 8000);
   applyStartWithWindows();
 

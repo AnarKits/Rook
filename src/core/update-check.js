@@ -30,7 +30,8 @@ function newer(a, b) {
 
 /** A download address is only accepted from Rook's own releases, for the file named. */
 function ownAsset(url, name) {
-  return typeof url === 'string' && url.startsWith(`https://github.com/${REPO}/releases/download/`) && url.endsWith(`/${name}`);
+  // GitHub treats the folder's name the same in either case (AnarKits/Rook, AnarKits/rook), so Rook does too.
+  return typeof url === 'string' && url.toLowerCase().startsWith(`https://github.com/${REPO}/releases/download/`.toLowerCase()) && url.endsWith(`/${name}`);
 }
 
 /** The first lines of a release's notes, as plain text short enough to show in the window. */

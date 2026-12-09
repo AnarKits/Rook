@@ -57,7 +57,7 @@ function world(over) {
     fs: { promises: { mkdir: async () => {}, writeFile: async (file, data) => { w.written.push({ file, size: data.length }); }, rm: async (file) => { w.removed.push(file); } } },
     path,
     tempDir: '/tmp/rook-update',
-    spawn: (file, args, opts) => { w.spawned.push({ file, args, opts }); return { unref() {} }; },
+    spawn: (file, args, opts) => { w.spawned.push({ file, args, opts }); return w.child || { unref() {} }; },
     quit: () => { w.quit += 1; },
     onChange: (s) => w.states.push(s),
   });
@@ -127,4 +127,26 @@ test('release notes: the README section for one version, and nothing of the next
   const readme = '# Rook\n\n## What changed in 0.41.0\n\n- A setup file.\n- An offer.\n\n## What changed in 0.40.0\n\n- Older.\n';
   assert.equal(notesFor(readme, '0.41.0'), '- A setup file.\n- An offer.');
   assert.equal(notesFor(readme, '0.39.0'), null);
+});
+
+test('update: a setup file Windows will not run leaves Rook open, with the reason', async () => {
+  // As Node does it: the failure arrives as an 'error' event after spawn has returned.
+  const child = { unref() {}, once(name, fn) { if (name === 'error') setImmediate(() => fn(Object.assign(new Error('spawn EACCES'), { code: 'EACCES' }))); } };
+  const w = world({ child });
+  await w.updater.check(false);
+  const after = await w.updater.install();
+  assert.equal(w.quit, 0, 'Rook stays open');
+  assert.equal(after.status, 'available');
+  assert.match(after.problem, /would not run the setup file \(EACCES\)/);
+});
+
+test('update: the folder name on GitHub is read in either case, and no release yet is not a failure', async () => {
+  const lower = JSON.parse(JSON.stringify(world().release).replace(/AnarKits\/Rook\/releases\/download/g, 'AnarKits/rook/releases/download'));
+  assert.ok(check.readRelease(lower, '0.40.0').setup, 'the setup file is still accepted');
+  const w = world({ release: null });
+  const real = w.updater.deps.fetch;
+  w.updater.deps.fetch = async (url, init) => (url === check.LATEST_URL ? { ok: false, status: 404 } : real(url, init));
+  const seen = await w.updater.check(true);
+  assert.equal(seen.status, 'current');
+  assert.equal(seen.problem, null);
 });

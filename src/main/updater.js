@@ -58,8 +58,9 @@ class Updater {
     if (asked) this._set({ status: 'checking', problem: null });
     try {
       const response = await this.deps.fetch(check.LATEST_URL, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': `rook-overlay/${this.deps.version}` }, credentials: 'omit', signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-      const found = check.readRelease(await response.json(), this.deps.version);
+      // 404: no release has been published yet, which is an answer (nothing newer), not a failure.
+      if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`);
+      const found = response.ok ? check.readRelease(await response.json(), this.deps.version) : null;
       if (found) {
         this._log(`Update check: ${found.version} is out (running ${this.deps.version}).`);
         this._set({ status: 'available', version: found.version, notes: found.notes, page: found.page, setup: found.setup, problem: null, checkedAt: Date.now() });
@@ -70,10 +71,17 @@ class Updater {
     } catch (err) {
       this._log(`Update check failed: ${err && err.message}`);
       // A look nobody asked for fails quietly: no network is not the player's problem to hear about.
-      this._set(asked ? { status: 'failed', problem: 'Rook could not reach GitHub to look. Try again later.' } : { status: 'idle' });
+      // An offer already on show stays: a look that failed does not take it away.
+      if (this.state.status === 'available' || (this.state.status === 'checking' && this.state.setup)) this._set({ status: 'available' });
+      else this._set(asked ? { status: 'failed', problem: 'Rook could not reach GitHub to look. Try again later.' } : { status: 'idle' });
     }
     this.busy = false;
     return this.view();
+  }
+
+  /** A setup file left from the last update is removed (it is some ninety megabytes). Called once at start. */
+  async tidy() {
+    try { await this.deps.fs.promises.rm(this.deps.tempDir, { recursive: true, force: true }); } catch (_) { /* still in use, or never there */ }
   }
 
   /** The player pressed "Install it": fetch the setup file, check it, run it, and quit so it can do its work. */
@@ -90,7 +98,7 @@ class Updater {
       if (!sumResponse.ok) throw new Error(`the checksum could not be fetched (${sumResponse.status})`);
       const wanted = check.readSum(await sumResponse.text());
       if (!wanted) throw new Error('the checksum file could not be read');
-      const response = await this.deps.fetch(s.setup.url, { credentials: 'omit', signal: AbortSignal.timeout(10 * 60 * 1000) });
+      const response = await this.deps.fetch(s.setup.url, { credentials: 'omit', signal: AbortSignal.timeout(30 * 60 * 1000) });
       if (!response.ok) throw new Error(`the setup file could not be fetched (${response.status})`);
       const bytes = Buffer.from(await response.arrayBuffer());
       if (bytes.length !== s.setup.size) throw new Error('the setup file came back the wrong size');
@@ -103,6 +111,14 @@ class Updater {
       // /S: no questions (the player already said yes here). The setup file waits for Rook to close, replaces
       // the program, and starts the new Rook. Settings in %APPDATA%\Rook are not touched.
       const child = this.deps.spawn(file, ['/S'], { detached: true, stdio: 'ignore', windowsHide: false });
+      // Windows says whether the setup file started only afterwards (an 'error' event, not a throw): Rook
+      // closes only once it has, so a file that would not run leaves him open with the reason shown.
+      if (child && typeof child.once === 'function') {
+        await new Promise((resolve, reject) => {
+          child.once('spawn', resolve);
+          child.once('error', (err) => reject(new Error(`Windows would not run the setup file (${err && (err.code || err.message)})`)));
+        });
+      }
       if (child && typeof child.unref === 'function') child.unref();
       this.busy = false;
       this.deps.quit();

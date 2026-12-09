@@ -45,15 +45,19 @@ Section "Rook"
   SetOutPath "$INSTDIR"
   ; An update started from inside Rook (/S, no questions) runs while he is still closing: wait for his
   ; program file to come free, up to about fifteen seconds, before replacing anything.
+  IfSilent 0 rookClosed
   StrCpy $0 0
   waitForRook:
     ClearErrors
     Delete "$INSTDIR\Rook.exe"
     IfErrors 0 rookClosed
     IntOp $0 $0 + 1
-    IntCmp $0 60 rookClosed
+    IntCmp $0 60 rookStillOpen
     Sleep 250
     Goto waitForRook
+  rookStillOpen:
+    ; He never closed: change nothing rather than half-replace him.
+    Abort
   rookClosed:
   ; An update replaces the program; the player's settings live in %APPDATA%\Rook and are left alone.
   RMDir /r "$INSTDIR\resources"

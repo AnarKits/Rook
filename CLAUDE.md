@@ -9,7 +9,7 @@ Version 0.41.0 (9 Dec 2026). Built in claude.ai over many sessions, in Claude Co
 ## How to run, test and build
 
 - Run: `npm install` once, then `npm start` (or double-click `start.bat`). Needs Node.js LTS.
-- Tests: `npm test` (Node's built-in runner; about 344 tests, all must pass). Write the failing test first, then the fix.
+- Tests: `npm test` (Node's built-in runner; about 353 tests, all must pass). Write the failing test first, then the fix.
 - Preview in a browser: `npm run preview` writes `preview.html` (the app with sample data, no Electron). `node scripts/make-demo-fixtures.js` first if session state changed shape.
 - Setup file: `npm run installer` on Windows (electron-builder makes `dist/win-unpacked`, then NSIS's `makensis` packs `dist/Rook-Setup-<version>.exe`; needs NSIS installed). Unsigned, so Windows SmartScreen warns (signing costs money: Ryan's say).
 - Releases: pushing a tag `vX.Y.Z` (equal to `package.json`) makes GitHub build the setup file and publish it as a release (`.github/workflows/release.yml`). Installed copies of Rook are offered the latest release, so **tag only what is ready for Ryan and players to run**, after `main` is pushed.
