@@ -251,7 +251,7 @@
         : null,
       prices && dated
         ? h('p', { class: 'muted small cost-dated' },
-            prices.allYours ? 'Costs use your own prices.' : `Costs use ${prices.source === 'exchange' ? 'the Currency Exchange’s prices' : 'orb prices'} from ${when || 'an unknown date'}${prices.league ? ` (${prices.league})` : ''}${prices.yours ? `, ${prices.yours} of them yours` : ''}.`, ' ',
+            prices.allYours ? 'Costs use your own prices.' : `Costs use ${prices.source === 'published' ? 'poe.ninja’s prices' : 'orb prices'} from ${when || 'an unknown date'}${prices.league ? ` (${prices.league})` : ''}${prices.yours ? `, ${prices.yours} of them yours` : ''}.`, ' ',
             h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.prices)), onclick: () => { l.prices = !l.prices; refresh(); } }, l.prices ? 'Hide the prices' : 'Change prices'))
         : null,
       prices && prices.stale && buy

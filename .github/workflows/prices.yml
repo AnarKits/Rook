@@ -1,12 +1,13 @@
-# Makes Rook's price file from the game's public Currency Exchange feed and publishes it on the `prices`
+# Makes Rook's price file from poe.ninja's documented economy API and publishes it on the `prices`
 # branch, where a player's copy of Rook reads it once when he starts (src/core/price-feed.js).
-# One reader here, a few requests every six hours, instead of every player's PC asking the game.
+# One reader here, once an hour (poe.ninja's Path of Exile 2 data moves about hourly), instead of every
+# player's PC asking poe.ninja, which its terms ask desktop apps not to do.
 name: Prices
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 * * * *'
 
 permissions:
   contents: write
@@ -26,7 +27,7 @@ jobs:
       - name: Read the feed and make the file
         run: |
           mkdir -p out
-          node scripts/make-prices.js out/prices.json 12
+          node scripts/make-prices.js out/prices.json
       - name: Publish on the prices branch
         env:
           GH_TOKEN: ${{ github.token }}

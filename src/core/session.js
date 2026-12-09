@@ -33,7 +33,7 @@ const { wantedFor } = require('./craft-wanted');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
 const { findSignals, applySignals } = require('./signals');
-const { overlay: overlayPrices } = require('./price-feed');
+const { overlay: overlayPrices, worthOf } = require('./price-feed');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -110,6 +110,8 @@ const DEFAULT_SETTINGS = {
 const LEVELLING_UNTIL = 65;
 // How many vendor search strings of the player's own are kept.
 const MAX_VENDOR_SAVED = 5;
+// "Read what I'm wearing" ends by itself this long after it began (seen when asked; no timer runs).
+const SWEEP_MS = 10 * 60 * 1000;
 const SIGNALS = ['greenred', 'blueorange'];
 // How the clipboard is read: on a press of Rook's own key ('key'), which is what the game's makers
 // ask of tools (one read for each manual key press), or by looking at it several times a second ('watch').
@@ -422,6 +424,8 @@ class Session {
 
     this.log = { path: this.settings.logPath || '', found: false };
     this.lastItem = null;
+    // "Read what I'm wearing": null, or { startedAt, read: { slot key: item name }, last: { text, tone } | null }. Never saved.
+    this.sweep = null;
     this.lastComparison = null;
     this.lastUnseen = false;
     this.lastSlot = null;
@@ -475,13 +479,32 @@ class Session {
 
   /** What the app knows of a newer Rook (src/main/updater.js). Kept here only so the page is shown it. */
   /**
-   * Rook's published price file (the Currency Exchange's figures), read once at start by the main process.
+   * Rook's published price file (poe.ninja's figures, league by league), read once at start by the main process.
    * Laid over the shipped prices for the player's league; the player's own figures still win.
    */
   setPublishedPrices(published) {
     this.publishedPrices = published && typeof published === 'object' ? published : null;
     this._applyPrices();
     this._changed();
+  }
+
+  /** What a copied stackable item is worth in the chosen league, or null. `text` is the item as copied. */
+  _worth(item, text) {
+    const raw = String(text || '');
+    const level = /^Level:\s*(\d+)/m.exec(raw);
+    const found = worthOf(this.publishedPrices, this.settings.league, item.name || item.baseType, level ? Number(level[1]) : NaN)
+      || (item.baseType && item.baseType !== item.name ? worthOf(this.publishedPrices, this.settings.league, item.baseType, level ? Number(level[1]) : NaN) : null);
+    if (!found) return null;
+    const stackText = /^Stack Size:\s*([\d,.\u00a0 ]+?)\s*\//m.exec(raw);
+    const stack = stackText ? Number(stackText[1].replace(/[^\d]/g, '')) : 1;
+    const many = Number.isFinite(stack) && stack > 1 ? stack : 1;
+    const isUnit = found.name === ORB_UNIT;
+    let say;
+    if (isUnit) say = 'The Exalted Orb is what Rook counts prices in.';
+    else if (found.each >= 1) say = `Worth ${sayAmount(found.each)} each${many > 1 ? `, ${sayAmount(found.each * many)} for these ${many}` : ''}.`;
+    else say = `About ${Math.max(2, Math.round(1 / found.each))} of these make 1 ${ORB_UNIT}${many > 1 ? `; these ${many} are worth ${sayAmount(found.each * many)}` : ''}.`;
+    if (!isUnit) say += ` ${found.thin ? 'Few are traded, so that is rough. ' : ''}(poe.ninja, ${this.settings.league}, ${found.made}.)`;
+    return { name: found.name, each: found.each, stack: many, total: found.each * many, thin: found.thin, made: found.made, league: this.settings.league, say };
   }
 
   _applyPrices() {
@@ -1511,6 +1534,8 @@ class Session {
       weightsCustom: this.weightsCustom,
       canUndoWeights: this.weightHistory.length > 0,
       lastPrice: this.lastPrice,
+      // "Read what I'm wearing": whether it is on, and which slots it has filled so far.
+      sweep: this._sweepView(),
       lastItem: summariseItem(this.lastItem, this.weights, this.style),
       lastComparison: this.lastComparison,
       // What to do with the item last copied: wear it, keep it, price it first, or get rid of it (src/core/keep-sell.js).
@@ -2228,6 +2253,10 @@ class Session {
     this.clip = { ...this.clip, count: this.clip.count + 1, at: this.now(), name: describeItem(item), problem: null };
     this.copies += 1;
 
+    // --- "Read what I'm wearing" (sweep): begin. While it is on, a piece of gear is what is worn, not a candidate.
+    if (this._sweepOn() && candidateSlots(item.itemClass).length) return this._sweepTake(item, cursor);
+    // --- sweep: end
+
     const slots = candidateSlots(item.itemClass, this.build ? this._equippedMap() : null);
     let comparison = null;
     let slot = null;
@@ -2332,6 +2361,16 @@ class Session {
       // (For a slot he has not seen, the two sentences about showing him give way to the one about pricing.)
       if (what && what.kind === 'price' && unseen) note = `Rook has not seen your ${slotLabel}. ${what.title}.`;
       else if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
+    }
+
+    // Something that stacks (an orb, an essence, a rune, an omen, an uncut gem): what it is worth, in the
+    // player's own league, when Rook's published prices have it. Said as a rough figure, with its source.
+    if (!slots.length && !this.coach.active && !item.flags.unidentified) {
+      const worth = this._worth(item, text);
+      if (worth) { note = worth.say; tone = 'info'; }
+      this.lastWorth = worth;
+    } else {
+      this.lastWorth = null;
     }
 
     this._changed();
@@ -2722,18 +2761,107 @@ class Session {
     if (!info || !slot.families.includes(info.family)) {
       throw userError(`${describeItem(this.lastItem)} does not go in the ${slot.label} slot.`);
     }
-    this.overrides[slotKey] = this.lastItem;
+    this._wear(slotKey, this.lastItem);
+    this._save();
+    this._changed();
+  }
+
+  /** An item copied in game is what is worn in a slot (the caller saves and tells the page). */
+  _wear(slotKey, item) {
+    this.overrides[slotKey] = item;
     delete this.categoryOverrides[slotKey];
     delete this.tradeState.results[slotKey];
     if (!this.build) this._resetWeights(this.style);
     this.lastComparison = null;
     this.lastUnseen = false;
-    this._save();
+  }
+
+  // ----------------------------------------------- "Read what I'm wearing"
+  // One press in Rook, then the player hovers each piece worn and presses the copy key on it, in any order.
+  // Rook does nothing in the game for it: he only puts what is copied in its slot.
+
+  sweepStart() {
+    this.sweep = { startedAt: this.now(), read: {}, last: null };
     this._changed();
+  }
+
+  /** Done: what was read stays. */
+  sweepStop() {
+    this.sweep = null;
+    this._changed();
+  }
+
+  /** Whether it is on. Ten minutes after it began it is over: found out here, when asked, never by a timer. */
+  _sweepOn() {
+    if (this.sweep && this.now() - this.sweep.startedAt >= SWEEP_MS) this.sweep = null;
+    return Boolean(this.sweep);
+  }
+
+  /** The slots it waits for: all but one the character cannot use (both hands on the weapon) or the player said is not used. */
+  _sweepSlots() {
+    return GEAR_SLOTS.filter((s) => !this._slotUse(s.key).unused);
+  }
+
+  _sweepView() {
+    const on = this._sweepOn();
+    const read = on ? this.sweep.read : {};
+    const wanted = this._sweepSlots();
+    return {
+      on,
+      slots: GEAR_SLOTS.map((s) => ({ key: s.key, label: s.label, read: s.key in read, name: s.key in read ? read[s.key] : null, unused: !wanted.includes(s) })),
+      count: wanted.filter((s) => s.key in read).length,
+      total: wanted.length,
+      last: on ? this.sweep.last : null,
+    };
+  }
+
+  /** A piece of gear copied while it is on: into the first slot it fits that this sweep has not filled. No verdict is made. */
+  _sweepTake(item, cursor) {
+    const sweep = this.sweep;
+    const same = (a, b) => {
+      const sig = (it) => JSON.stringify([it.itemClass, it.rarity, it.name, it.baseType, (it.mods || []).flatMap((m) => (m.lines || []).map((l) => [l.key, l.values]))]);
+      return Boolean(a && b) && sig(a) === sig(b);
+    };
+    const labels = (keys) => keys.map((key) => SLOT_BY_KEY[key].label).join(' and ');
+    // (Where the game allows it: a two-handed weapon is not put beside another unless one is already held in the off hand.)
+    const fits = candidateSlots(item.itemClass, this._equippedMap());
+    const twice = Object.keys(sweep.read).find((key) => same(this.overrides[key], item));
+    const slot = fits.find((key) => !(key in sweep.read));
+    let text;
+    let tone = 'info';
+    this.lastComparison = null;
+    this.lastUnseen = false;
+    this.lastSlot = null;
+    this.lastPrice = null;
+    if (item.flags.unidentified) {
+      text = 'Unidentified: identify it, then copy it again.';
+      tone = 'warn';
+    } else if (twice) {
+      text = `Already read: ${SLOT_BY_KEY[twice].label}.`;
+    } else if (!slot) {
+      const full = fits.length ? fits : candidateSlots(item.itemClass);
+      text = `Not placed: ${labels(full)} ${full.length > 1 ? 'are' : 'is'} already read.`;
+      tone = 'warn';
+    } else {
+      this._wear(slot, item);
+      this.lastSlot = slot;
+      sweep.read[slot] = item.name || item.baseType || 'Item';
+      const wanted = this._sweepSlots();
+      const count = wanted.filter((s) => s.key in sweep.read).length;
+      const all = count >= wanted.length;
+      text = all ? `${SLOT_BY_KEY[slot].label} read. That is all ${wanted.length}: Rook knows what you wear.` : `${SLOT_BY_KEY[slot].label} read. ${count} of ${wanted.length}.`;
+      if (all) this.sweep = null;
+      this._save();
+    }
+    sweep.last = { text, tone };
+    this._changed();
+    this.emit({ type: 'item', spoken: false, ack: { title: item.name || item.baseType || 'Item', sub: [item.rarity, item.itemClass].filter(Boolean).join(' '), text, tone }, cursor: cursor || null });
+    return true;
   }
 
   clearEquipped(slotKey) {
     delete this.overrides[slotKey];
+    if (this.sweep) delete this.sweep.read[slotKey];
     // What was said about the last copied item was said against the piece just taken off.
     this.lastComparison = null;
     this.lastUnseen = false;

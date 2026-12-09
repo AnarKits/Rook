@@ -4616,23 +4616,38 @@ test('0.37.0: after a release that rebuilt the game, Rook says his own lists are
   assert.equal(after.session.getState().dataStale, null);
 });
 
-test('prices: the session lays the published figures over the shipped ones for the player\'s league, and takes them off in another', () => {
+test('prices: the session uses the published prices of the player\'s own league, and says what a copied stack is worth', () => {
   const feed = require('../src/core/price-feed');
-  const { session } = makeSession();
-  const market = (other, orbs, exalted) => ({ league: 'Standard', market_pair: [other, feed.EXALTED], volume_traded: { [other]: orbs, [feed.EXALTED]: exalted } });
-  const published = feed.makeFile([{ markets: [market('Metadata/Items/Currency/CurrencyUpgradeMagicToRare', 100, 20)] }], session.now());
+  const { session, events } = makeSession();
+  const overview = (rate, lines) => ({ core: { primary: 'divine', rates: { exalted: rate } }, lines: lines.map(([id, v, vol]) => ({ id, primaryValue: v, volumePrimaryValue: vol })), items: lines.map(([id, , , name]) => ({ id, name })) });
+  const published = feed.makeFile([
+    { id: 'Standard', name: 'Standard', overviews: [overview(1000, [['regal', 0.0002, 50, 'Regal Orb'], ['ess', 0.012, 90, 'Greater Essence of Haste'], ['aug', 0.00001, 0.00001, 'Orb of Augmentation']])] },
+    { id: 'Hardcore', name: 'Hardcore', overviews: [overview(500, [['ess', 0.1, 90, 'Greater Essence of Haste']])] },
+  ], session.now());
   session.setSettings({ league: 'Standard' });
   session.setPublishedPrices(published);
   let list = session._priceList();
-  assert.equal(list.source, 'exchange');
+  assert.equal(list.source, 'published');
   assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, 0.2);
   assert.equal(list.list.find((o) => o.name === 'Orb of Transmutation').each, P('Orb of Transmutation'), 'not in the file: as shipped');
+
+  const essence = 'Item Class: Stackable Currency\nRarity: Currency\nGreater Essence of Haste\n--------\nStack Size: 3/10\n--------\nUpgrades a Magic item to a Rare item\n';
+  session.onClipboardText(essence);
+  const said = () => events.filter((e) => e.type === 'item').pop().ack.text;
+  assert.match(said(), /^Worth about 12 Exalted Orbs each, about 36 Exalted Orbs for these 3\. \(poe\.ninja, Standard, /);
+  session.onClipboardText('Item Class: Stackable Currency\nRarity: Currency\nOrb of Augmentation\n--------\nStack Size: 40/40\n');
+  assert.match(said(), /^About 100 of these make 1 Exalted Orb; these 40 are worth less than 1 Exalted Orb\. Few are traded, so that is rough\./);
+
+  // Another league: its own price, never Standard's; and an item it does not list gets no price at all.
   session.setSettings({ league: 'Hardcore' });
-  list = session._priceList();
-  assert.equal(list.source, 'shipped');
-  assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, P('Regal Orb'));
-  session.setPublishedPrices('rubbish');
   assert.equal(session._priceList().source, 'shipped');
+  session.onClipboardText(essence);
+  assert.match(said(), /^Worth about 50 Exalted Orbs each/);
+  session.onClipboardText('Item Class: Stackable Currency\nRarity: Currency\nOrb of Augmentation\n--------\nStack Size: 40/40\n');
+  assert.equal(said(), 'Rook only judges equipment.');
+  session.setPublishedPrices('rubbish');
+  session.onClipboardText(essence);
+  assert.equal(said(), 'Rook only judges equipment.');
 });
 
 test('declutter: settings and state that no page uses are gone, and an old state file is put right', () => {
@@ -4654,4 +4669,170 @@ test('declutter: settings and state that no page uses are gone, and an old state
   assert.equal('recipes' in st, false);
   assert.equal('recipeProblems' in st, false);
   assert.deepEqual(old.session.recipeProblems, []);
+});
+
+// ------------------------------------------------ "Read what I'm wearing": one press in Rook, then a copy on each piece
+
+const sweepItem = (cls, name, base, line) => `Item Class: ${cls}\nRarity: Rare\n${name}\n${base}\n--------\nItem Level: 30\n--------\n${line || '+40 to maximum Life'}\n`;
+const SWEEP_RING_B = fx.RING_ADVANCED.replace('Dusk Coil', 'Ember Loop');
+const SWEEP_RING_C = fx.RING_ADVANCED.replace('Dusk Coil', 'Third Band');
+const lastAck = (events) => events.filter((e) => e.type === 'item').at(-1).ack;
+
+test('sweep: two rings land in Ring 1 and Ring 2, a second copy of one is not placed twice, a third ring changes nothing', () => {
+  const { session, events } = makeSession();
+  session.start();
+  session.importBuild(encodePobCode(fx.POB_XML));
+  assert.equal(session.getState().sweep.on, false);
+  session.sweepStart();
+  let sweep = session.getState().sweep;
+  assert.equal(sweep.on, true);
+  assert.deepEqual(sweep.slots.map((s) => s.key), ['weapon1', 'weapon2', 'helmet', 'body', 'gloves', 'boots', 'amulet', 'ring1', 'ring2', 'belt']);
+  assert.deepEqual([sweep.count, sweep.total, sweep.last], [0, 10, null]);
+
+  events.length = 0;
+  assert.equal(session.onClipboardText(fx.RING_ADVANCED), true);
+  assert.equal(lastAck(events).text, 'Ring 1 read. 1 of 10.');
+  assert.deepEqual(crowSays(events), [], 'what is worn is not judged: no verdict, nothing said aloud');
+  assert.equal(session.getState().lastComparison, null);
+  session.onClipboardText(SWEEP_RING_B);
+  assert.equal(lastAck(events).text, 'Ring 2 read. 2 of 10.');
+  assert.equal(session.overrides.ring1.name, 'Dusk Coil');
+  assert.equal(session.overrides.ring2.name, 'Ember Loop');
+
+  session.onClipboardText(fx.RING_ADVANCED);
+  assert.equal(lastAck(events).text, 'Already read: Ring 1.');
+  assert.equal(session.overrides.ring2.name, 'Ember Loop');
+
+  const before = JSON.stringify(session.overrides);
+  session.onClipboardText(SWEEP_RING_C);
+  assert.match(lastAck(events).text, /^Not placed: Ring 1 and Ring 2 are already read\./);
+  assert.equal(JSON.stringify(session.overrides), before);
+
+  sweep = session.getState().sweep;
+  assert.deepEqual([sweep.count, sweep.total], [2, 10]);
+  assert.deepEqual(sweep.slots.filter((s) => s.read).map((s) => [s.key, s.name]), [['ring1', 'Dusk Coil'], ['ring2', 'Ember Loop']]);
+  assert.match(sweep.last.text, /^Not placed/);
+  assert.doesNotThrow(() => JSON.stringify(session.getState()));
+});
+
+test('sweep: weapons and off hands go where the game allows, unidentified gear is refused, other things are answered as before', () => {
+  const { session, events } = makeSession();
+  session.start();
+  session.sweepStart();
+  // A one-handed weapon, a second one, then a shield: Main Hand, Off Hand, and nowhere left.
+  session.onClipboardText(sweepItem('One Hand Maces', 'Grim Knell', 'Wooden Club'));
+  session.onClipboardText(sweepItem('One Hand Maces', 'Dire Knell', 'Wooden Club'));
+  assert.deepEqual([session.overrides.weapon1.name, session.overrides.weapon2.name], ['Grim Knell', 'Dire Knell']);
+  session.onClipboardText(sweepItem('Shields', 'Grim Ward', 'Braced Tower Shield'));
+  assert.match(lastAck(events).text, /^Not placed: Off Hand is already read\./);
+  assert.equal(session.overrides.weapon2.name, 'Dire Knell');
+
+  // A two-handed weapon goes in the Main Hand only; with a bow there, the quiver goes in the Off Hand.
+  session.sweepStart();
+  session.onClipboardText(fx.BOW_ADVANCED);
+  assert.equal(session.overrides.weapon1.name, 'Gale Song');
+  session.onClipboardText(fx.MACE_MAGIC_ADVANCED);
+  assert.match(lastAck(events).text, /^Not placed: Main Hand is already read\./);
+  session.onClipboardText(sweepItem('Quivers', 'Storm Quill', 'Broadhead Quiver'));
+  assert.equal(session.overrides.weapon2.name, 'Storm Quill');
+  assert.equal(session.overrides.weapon1.name, 'Gale Song');
+
+  const before = JSON.stringify(session.overrides);
+  session.onClipboardText(sweepItem('Helmets', 'Grim Crest', 'Iron Greathelm', 'Unidentified'));
+  assert.match(lastAck(events).text, /^Unidentified/);
+  assert.equal(JSON.stringify(session.overrides), before);
+
+  // Not gear: said as it always is, and the sweep stays on.
+  session.onClipboardText(sweepItem('Life Flasks', 'Brisk Flask', 'Lesser Life Flask', 'Recovers 80 Life over 3 Seconds'));
+  assert.equal(lastAck(events).text, 'Rook only judges equipment.');
+  assert.equal(JSON.stringify(session.overrides), before);
+  assert.equal(session.getState().sweep.on, true);
+});
+
+test('sweep: with a Path of Building build, typed numbers or no build at all, it leaves what “I’m wearing this” leaves', () => {
+  const setups = {
+    'Path of Building': (s) => s.importBuild(encodePobCode(fx.POB_XML)),
+    'typed numbers': (s) => s.typeBuild({ level: 22, life: 600, fire: 10, cold: -5, lightning: 30, style: 'attack' }),
+    'no build': () => {},
+  };
+  for (const [name, setup] of Object.entries(setups)) {
+    const byHand = makeSession();
+    byHand.session.start();
+    setup(byHand.session);
+    for (const [text, slot] of [[fx.GLOVES_UPGRADE_PLAIN, 'gloves'], [fx.HELMET_PLAIN, 'helmet'], [fx.RING_ADVANCED, 'ring1'], [SWEEP_RING_B, 'ring2']]) {
+      byHand.session.onClipboardText(text);
+      byHand.session.setEquippedFromLastItem(slot);
+    }
+    const swept = makeSession();
+    swept.session.start();
+    setup(swept.session);
+    swept.session.sweepStart();
+    for (const text of [fx.RING_ADVANCED, fx.HELMET_PLAIN, SWEEP_RING_B, fx.GLOVES_UPGRADE_PLAIN]) swept.session.onClipboardText(text);
+    swept.session.sweepStop();
+    assert.deepEqual(Object.keys(swept.session.overrides).sort(), ['gloves', 'helmet', 'ring1', 'ring2'], name);
+    assert.deepEqual(swept.session.overrides, byHand.session.overrides, name);
+    assert.deepEqual(swept.saved().overrides, byHand.saved().overrides, `${name}: saved the same`);
+    assert.deepEqual(swept.session.weights, byHand.session.weights, `${name}: the same weights`);
+    const tiles = (s) => s.getState().slots.map((x) => [x.key, x.source, x.item && x.item.name]);
+    assert.deepEqual(tiles(swept.session), tiles(byHand.session), name);
+    assert.equal(swept.session.getState().lastComparison, null, name);
+    assert.equal('sweep' in swept.saved(), false, 'a sweep is not kept on disk');
+  }
+});
+
+test('sweep: Done keeps what was read, it ends by itself after ten minutes or when every slot is read, and off it changes nothing', () => {
+  const { session, events, clock } = makeSession();
+  session.start();
+  session.importBuild(encodePobCode(fx.POB_XML));
+
+  // No sweep: a copy is judged as ever, and nothing is put on.
+  session.onClipboardText(fx.GLOVES_UPGRADE_PLAIN);
+  assert.equal(session.getState().lastComparison.verdict, 'upgrade');
+  assert.match(lastAck(events).text, /better than your Gloves/);
+  assert.deepEqual(session.overrides, {});
+
+  session.sweepStart();
+  session.onClipboardText(fx.HELMET_PLAIN);
+  session.sweepStop();
+  assert.equal(session.getState().sweep.on, false);
+  assert.equal(session.overrides.helmet.name, 'Grim Crest');
+  session.onClipboardText(fx.GLOVES_UPGRADE_PLAIN);
+  assert.equal(session.getState().lastComparison.verdict, 'upgrade', 'after Done a copy is a candidate again');
+  assert.equal(session.overrides.gloves, undefined);
+
+  // Ten minutes: seen when the state is read, and when the next item arrives. No timer runs.
+  session.sweepStart();
+  session.onClipboardText(fx.RING_ADVANCED);
+  clock.t += 9 * 60 * 1000;
+  assert.equal(session.getState().sweep.on, true);
+  clock.t += 61 * 1000;
+  assert.equal(session.getState().sweep.on, false);
+  assert.equal(session.overrides.ring1.name, 'Dusk Coil');
+  session.sweepStart();
+  clock.t += 10 * 60 * 1000 + 1;
+  session.onClipboardText(fx.GLOVES_UPGRADE_PLAIN);
+  assert.equal(session.overrides.gloves, undefined, 'the sweep had lapsed: the gloves are judged, not put on');
+  assert.equal(session.getState().lastComparison.verdict, 'upgrade');
+
+  // Every slot read: it ends itself and says so.
+  session.sweepStart();
+  const all = [
+    sweepItem('One Hand Maces', 'Grim Knell', 'Wooden Club'), sweepItem('Shields', 'Grim Ward', 'Braced Tower Shield'), fx.HELMET_PLAIN,
+    sweepItem('Body Armours', 'Dusk Shell', 'Fur Plate'), fx.GLOVES_UPGRADE_PLAIN, sweepItem('Boots', 'Swift Tread', 'Rough Greaves'),
+    sweepItem('Amulets', 'Pale Charm', 'Crimson Amulet'), fx.RING_ADVANCED, SWEEP_RING_B,
+  ];
+  for (const text of all) session.onClipboardText(text);
+  assert.equal(session.getState().sweep.count, 9);
+  session.onClipboardText(fx.UNIQUE_BELT);
+  assert.match(lastAck(events).text, /^Belt read\. That is all 10\b/);
+  assert.equal(session.getState().sweep.on, false);
+  assert.equal(Object.keys(session.overrides).length, 10);
+
+  // Both hands on the weapon: the Off Hand is not waited for.
+  const two = makeSession();
+  two.session.start();
+  two.session.sweepStart();
+  two.session.onClipboardText(fx.MACE_MAGIC_ADVANCED);
+  assert.equal(lastAck(two.events).text, 'Main Hand read. 1 of 9.');
+  assert.equal(two.session.getState().sweep.slots.find((s) => s.key === 'weapon2').unused, true);
 });

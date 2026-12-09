@@ -1278,6 +1278,9 @@ const commands = {
   'weights.link': (p) => session.setLink(String((p && p.group) || ''), Boolean(p && p.linked)),
   'equip.fromLast': (slot) => session.setEquippedFromLastItem(String(slot)),
   'equip.clear': (slot) => session.clearEquipped(String(slot)),
+  // "Read what I'm wearing": Rook sends nothing to the game for it; each piece is still one copy the player presses.
+  'sweep.start': () => session.sweepStart(),
+  'sweep.stop': () => session.sweepStop(),
   'slot.category': (p) => session.setCategory(String(p && p.slot), p && p.category ? String(p.category) : null),
   'craft.reset': () => session.craftReset(),
   'craft.wanted': (p) => session.craftWanted(p && Array.isArray(p.picks) ? p.picks.map(String) : []),
@@ -1579,7 +1582,7 @@ function boot() {
       }
     },
   });
-  // Orb prices: Rook's own published file (made on his page from the game's Currency Exchange feed), read
+  // Prices: Rook's own published file (made on his page from poe.ninja's figures, league by league), read
   // once when he starts. Nothing about the player is sent, and nothing repeats.
   setTimeout(() => { readPublishedPrices().catch((err) => logLine(`Prices: not read (${err && err.message}).`)); }, 6000);
   session.setUpdate(updater.view());
