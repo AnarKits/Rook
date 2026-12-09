@@ -76,6 +76,8 @@
           showCosts && Number.isFinite(st.each) ? h('span', { class: 'plan-cost' }, st.count > 1 ? `${ex(st.each * st.count)}` : ex(st.each)) : null,
         ),
         h('p', { class: 'plan-does' }, st.does),
+        // How sure the step is: "Guaranteed", or a count of what can roll (never a chance).
+        st.chance ? h('p', { class: 'plan-chance' }, st.chance) : null,
         st.check ? h('p', { class: 'plan-check' }, st.check) : null,
       ),
     ));
@@ -109,6 +111,108 @@
       plan.kind === 'restart' || plan.kind === 'finished'
         ? h('div', { class: 'row' }, h('button', { class: 'link', type: 'button', onclick: () => UI.openPanel('gear', { tab: 'find', view: 'slot', slot: state.lastSlot || undefined }) }, 'Look for an upgrade in the Gear checker'))
         : null,
+    );
+  }
+
+  // ------------------------------------------------------------------ the Modifiers you want
+
+  const SIDES = [['prefix', 'Prefix', 'Prefixes'], ['suffix', 'Suffix', 'Suffixes']];
+  const WANT_ROWS = 6;
+
+  /**
+   * "Choose the Modifiers you want": folded behind one link. Open, it lists what can still roll on the
+   * item, each row a button; for the rows picked Rook names the surest way to each, and how sure that is
+   * ("guaranteed", or a count of what can roll). The picks are kept here, in the page, for as long as the
+   * same base at the same Item Level is the item copied; the answer comes from the app (craft.wanted).
+   */
+  function wantedBlock(state, panel) {
+    const plan = state.coach.plan;
+    const item = state.lastItem;
+    const d = plan && plan.detail;
+    if (!item || !d) return null;
+    const l = panel.local;
+    const w = (l.wanted = l.wanted || { open: false, key: null, picks: [], sig: null, askedSig: null, token: null, data: null, all: {} });
+    const key = `${d.base}|${d.itemLevel || ''}`;
+    if (w.key !== key) Object.assign(w, { key, picks: [], sig: null, askedSig: null, token: null, data: null, all: {} });
+    const refresh = () => UI.refreshPanel('coach');
+    const toggle = h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(w.open)), onclick: () => { w.open = !w.open; refresh(); } },
+      w.open ? 'Hide the Modifiers to choose from' : 'Choose the Modifiers you want');
+    if (!w.open) return h('div', { class: 'wanted' }, toggle);
+
+    // The item as it stands: when an orb has changed it, Rook counts afresh.
+    const sig = [key, item.rarity, d.have.map((m) => m.text).join(';')].join('|');
+    const ask = (picks) => {
+      const token = (w.token = `${sig}\n${picks.join('\n')}`);
+      w.askedSig = sig;
+      UI.run('craft.wanted', { picks }).then((res) => {
+        if (w.token !== token) return;
+        w.data = res || null;
+        w.sig = sig;
+        w.picks = res && Array.isArray(res.picks) ? res.picks : [];
+        refresh();
+      });
+    };
+    if (w.sig !== sig && w.askedSig !== sig) ask(w.picks);
+    const data = w.data;
+    const head = h('h3', { class: 'section-title' }, 'Choose the Modifiers you want', data && data.explain ? UI.help(data.explain, 'the Modifiers you want') : null);
+    if (!data) {
+      return h('div', { class: 'wanted is-open' }, head, h('p', { class: 'muted small' }, w.sig === sig ? 'Rook could not work that out for this item.' : 'Rook is counting…'), toggle);
+    }
+    if (!data.ok) return h('div', { class: 'wanted is-open' }, head, h('p', { class: 'muted small' }, data.why || data.headline), toggle);
+
+    const showCosts = !(state.settings.show && state.settings.show.costs === false);
+    const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const pick = (id) => {
+      w.picks = w.picks.includes(id) ? w.picks.filter((x) => x !== id) : w.picks.concat(id);
+      refresh();
+      ask(w.picks);
+    };
+    const side = ([type, one, many]) => {
+      const open = data.open[type];
+      const rows = data.options.filter((x) => x.type === type);
+      const picked = rows.filter((x) => w.picks.includes(x.id)).length;
+      const full = picked >= open || w.picks.length >= data.room;
+      if (!open) return h('p', { class: 'muted small' }, `No open ${one}: nothing to choose there.`);
+      const shown = w.all[type] ? rows : rows.filter((x, n) => n < WANT_ROWS || w.picks.includes(x.id));
+      return [
+        h('p', { class: 'detail-head' }, many, h('span', { class: 'want-room' }, full ? ` ${picked} chosen: no more room` : ` choose up to ${open}`)),
+        h('div', { class: 'want-list' }, shown.map((x) => {
+          const on = w.picks.includes(x.id);
+          return h('button', { class: `want-row${on ? ' is-on' : ''}${x.wanted ? ' is-wanted' : ''}`, type: 'button', 'aria-pressed': String(on), disabled: full && !on, onclick: () => pick(x.id) },
+            h('span', { class: 'want-mark', 'aria-hidden': 'true' }, on ? '✓' : ''),
+            h('span', { class: 'want-body' },
+              h('span', { class: 'want-text' }, x.text),
+              h('span', { class: 'detail-meta' }, [`best now Tier ${x.tier} of ${x.tiers}`, x.wanted ? 'suits your build' : null, x.essence ? 'an Essence guarantees one' : null].filter(Boolean).join(', ')),
+            ),
+          );
+        })),
+        rows.length > shown.length || w.all[type]
+          ? h('button', { class: 'link', type: 'button', onclick: () => { w.all[type] = !w.all[type]; refresh(); } }, w.all[type] ? 'Show fewer' : `Show all ${count(rows.length, one, many)}`)
+          : null,
+      ];
+    };
+    // The answer shown is for the picks it was worked out from; a newer pick is on its way.
+    const fresh = data.picks.length === w.picks.length && data.picks.every((id) => w.picks.includes(id));
+    const t = data.total;
+    const gap = t && t.unpriced.length ? `, not counting ${t.unpriced.join(' or ')}, which Rook has no price for` : '';
+    const answer = !data.lines.length || !fresh ? null : h('div', { class: 'want-answer' },
+      h('p', { class: 'detail-head' }, 'The surest way'),
+      h('ul', { class: 'want-lines' }, data.lines.map((line) => h('li', { class: `want-line${line.how === 'guaranteed' ? ' is-sure' : ''}` }, line.say))),
+      data.hedge ? h('p', { class: 'muted small' }, data.hedge) : null,
+      planSteps(data, showCosts),
+      showCosts && t && data.steps.length > 1 ? h('p', { class: 'plan-total' }, data.random ? `About ${ex(t.sum)} if the first try lands${gap}.` : `About ${ex(t.sum)} in all${gap}.`) : null,
+      data.after ? h('p', { class: 'muted small' }, data.after) : null,
+    );
+    return h('div', { class: 'wanted is-open' },
+      head,
+      data.room
+        ? h('p', { class: 'muted small' }, `${d.base}${d.itemLevel ? `, Item Level ${d.itemLevel}` : ''}: room for ${count(data.open.prefix, 'Prefix', 'Prefixes')} and ${count(data.open.suffix, 'Suffix', 'Suffixes')} more${item.rarity === 'Rare' ? '' : ' once it is Rare'}.`)
+        : h('p', { class: 'muted small' }, 'Every Modifier slot is used: nothing can be added.'),
+      data.room ? SIDES.map(side) : null,
+      data.refused && fresh ? data.refused.map((r) => h('p', { class: 'box box-warn' }, r.why)) : null,
+      data.room && !w.picks.length ? h('p', { class: 'muted small' }, 'Pick one, and Rook names the surest way to it.') : null,
+      answer,
+      toggle,
     );
   }
 
@@ -260,6 +364,7 @@
           onPick: (id) => { l.view = id; UI.refreshPanel('coach'); },
         })),
         view === 'item' ? itemPlan(state, panel) : nextBlock(state),
+        view === 'item' ? wantedBlock(state, panel) : null,
         costFooter(state, panel),
         view === 'item' && detailOn ? detailBlock(state, panel) : null,
         h('div', { class: 'row coach-foot' },

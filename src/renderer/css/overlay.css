@@ -4965,3 +4965,120 @@ details.more[open] > summary {
 .plan-headline > .howto {
   font-weight: 700;
 }
+
+/* ---- 0.39.0: the Modifiers you want, in the Crafting coach */
+.wanted {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  justify-items: start;
+}
+
+.wanted.is-open > * {
+  justify-self: stretch;
+}
+
+.wanted.is-open > .link {
+  justify-self: start;
+}
+
+.want-room {
+  font-weight: 400;
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.want-list {
+  display: grid;
+  gap: 4px;
+}
+
+.want-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--bone);
+  background: var(--ink-raised);
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.want-row:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+.want-row.is-wanted {
+  border-left-color: var(--up);
+}
+
+.want-row.is-on {
+  border-color: var(--teal);
+}
+
+.want-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.want-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink);
+  border: 1px solid var(--lichen);
+  border-radius: 3px;
+}
+
+.want-row.is-on .want-mark {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.want-body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.want-answer {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--ember);
+  background: var(--ink-raised);
+  border-radius: 0 5px 5px 0;
+}
+
+.want-answer > .detail-head {
+  margin-top: 0;
+}
+
+.want-lines {
+  display: grid;
+  gap: 4px;
+}
+
+.want-line {
+  padding-left: 8px;
+  border-left: 2px solid var(--lichen);
+}
+
+.want-line.is-sure {
+  border-left-color: var(--up);
+}
+
+.plan-chance {
+  font-size: var(--step--1);
+  color: var(--bone);
+}

@@ -27,6 +27,7 @@ const { vendorSearch } = require('./vendor-search');
 const { inGameResists, penaltyFor, nextStep } = require('./resists');
 const { outdatedBy, outdatedText } = require('./game-version');
 const { planFor, baseForSlot, prepare: prepareCrafting, findBase, readMods } = require('./craft-plan');
+const { wantedFor } = require('./craft-wanted');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
 const { findSignals, applySignals } = require('./signals');
@@ -3187,6 +3188,21 @@ class Session {
     const plan = planFor(item, { data: this.data.crafting, weights: this.build ? this.weights : null, book, level: this._level(), copyKeys });
     this._craftMemo = { item, weights: this.weights, key, plan };
     return plan;
+  }
+
+  /**
+   * "Choose the Modifiers you want" for the item last copied: what can be picked on it, and for the
+   * picks given the most reliable way to each (src/core/craft-wanted.js). Nothing is kept: the page
+   * holds the picks and asks again when they change.
+   *
+   * @param {string[]} [picks] ids of the Modifiers wanted, in the order picked
+   */
+  craftWanted(picks) {
+    const item = this.lastItem;
+    if (!item || !this.data.crafting) return null;
+    const book = priceBook(this.data.orbPrices, this.settings, this.now());
+    const list = Array.isArray(picks) ? picks.filter((p) => typeof p === 'string').slice(0, 6) : [];
+    return wantedFor(item, { data: this.data.crafting, weights: this.build ? this.weights : null, book, level: this._level(), copyKeys: this.brain._copyKeys() }, list);
   }
 
   /**

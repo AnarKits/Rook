@@ -1207,6 +1207,7 @@ const commands = {
   'coach.start': (id) => session.coachStart(String(id)),
   'coach.stop': () => session.coachStop(),
   'craft.reset': () => session.craftReset(),
+  'craft.wanted': (p) => session.craftWanted(p && Array.isArray(p.picks) ? p.picks.map(String) : []),
   'reward.toggle': (id) => session.toggleReward(String(id)),
   'trade.leagues': () => session.loadLeagues(),
   'trade.scout': async (p) => {

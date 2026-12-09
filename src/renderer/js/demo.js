@@ -565,6 +565,12 @@
       if (c) c.spent = null;
       pushState();
     },
+    // The way to the picked Modifiers: the app's own function, over what the sample item can roll.
+    'craft.wanted': (p) => {
+      const ctx = state.lastItem && fx.wanted ? fx.wanted[state.lastItem.name] : null;
+      if (!ctx || !window.rookDemoWanted) return null;
+      return Object.assign({}, clone(ctx), window.rookDemoWanted(ctx, (p && p.picks) || []));
+    },
     'coach.stop': () => {
       state.coach = { active: false, recipeId: null, advice: null, item: null, suggested: null };
       pushState();
@@ -796,6 +802,8 @@
       state.lastComparison = clone(scene.lastComparison);
       state.lastSlot = scene.lastSlot;
       state.coach.suggested = clone(scene.coach.suggested);
+      // The plan is for the item copied, so it changes with it.
+      state.coach.plan = clone(scene.coach.plan);
       noteCopy(scene.lastItem);
       counter += 1;
       pushState();
