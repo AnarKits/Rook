@@ -4616,23 +4616,38 @@ test('0.37.0: after a release that rebuilt the game, Rook says his own lists are
   assert.equal(after.session.getState().dataStale, null);
 });
 
-test('prices: the session lays the published figures over the shipped ones for the player\'s league, and takes them off in another', () => {
+test('prices: the session uses the published prices of the player\'s own league, and says what a copied stack is worth', () => {
   const feed = require('../src/core/price-feed');
-  const { session } = makeSession();
-  const market = (other, orbs, exalted) => ({ league: 'Standard', market_pair: [other, feed.EXALTED], volume_traded: { [other]: orbs, [feed.EXALTED]: exalted } });
-  const published = feed.makeFile([{ markets: [market('Metadata/Items/Currency/CurrencyUpgradeMagicToRare', 100, 20)] }], session.now());
+  const { session, events } = makeSession();
+  const overview = (rate, lines) => ({ core: { primary: 'divine', rates: { exalted: rate } }, lines: lines.map(([id, v, vol]) => ({ id, primaryValue: v, volumePrimaryValue: vol })), items: lines.map(([id, , , name]) => ({ id, name })) });
+  const published = feed.makeFile([
+    { id: 'Standard', name: 'Standard', overviews: [overview(1000, [['regal', 0.0002, 50, 'Regal Orb'], ['ess', 0.012, 90, 'Greater Essence of Haste'], ['aug', 0.00001, 0.00001, 'Orb of Augmentation']])] },
+    { id: 'Hardcore', name: 'Hardcore', overviews: [overview(500, [['ess', 0.1, 90, 'Greater Essence of Haste']])] },
+  ], session.now());
   session.setSettings({ league: 'Standard' });
   session.setPublishedPrices(published);
   let list = session._priceList();
-  assert.equal(list.source, 'exchange');
+  assert.equal(list.source, 'published');
   assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, 0.2);
   assert.equal(list.list.find((o) => o.name === 'Orb of Transmutation').each, P('Orb of Transmutation'), 'not in the file: as shipped');
+
+  const essence = 'Item Class: Stackable Currency\nRarity: Currency\nGreater Essence of Haste\n--------\nStack Size: 3/10\n--------\nUpgrades a Magic item to a Rare item\n';
+  session.onClipboardText(essence);
+  const said = () => events.filter((e) => e.type === 'item').pop().ack.text;
+  assert.match(said(), /^Worth about 12 Exalted Orbs each, about 36 Exalted Orbs for these 3\. \(poe\.ninja, Standard, /);
+  session.onClipboardText('Item Class: Stackable Currency\nRarity: Currency\nOrb of Augmentation\n--------\nStack Size: 40/40\n');
+  assert.match(said(), /^About 100 of these make 1 Exalted Orb; these 40 are worth less than 1 Exalted Orb\. Few are traded, so that is rough\./);
+
+  // Another league: its own price, never Standard's; and an item it does not list gets no price at all.
   session.setSettings({ league: 'Hardcore' });
-  list = session._priceList();
-  assert.equal(list.source, 'shipped');
-  assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, P('Regal Orb'));
-  session.setPublishedPrices('rubbish');
   assert.equal(session._priceList().source, 'shipped');
+  session.onClipboardText(essence);
+  assert.match(said(), /^Worth about 50 Exalted Orbs each/);
+  session.onClipboardText('Item Class: Stackable Currency\nRarity: Currency\nOrb of Augmentation\n--------\nStack Size: 40/40\n');
+  assert.equal(said(), 'Rook only judges equipment.');
+  session.setPublishedPrices('rubbish');
+  session.onClipboardText(essence);
+  assert.equal(said(), 'Rook only judges equipment.');
 });
 
 test('declutter: settings and state that no page uses are gone, and an old state file is put right', () => {

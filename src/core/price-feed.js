@@ -1,119 +1,142 @@
 'use strict';
 
 /**
- * Orb prices from the game's own Currency Exchange.
+ * Rook's price file: what orbs and everything else that stacks (essences, runes, omens, uncut gems…) cost,
+ * in Exalted Orbs, league by league.
  *
- * Grinding Gear Games publish what was traded on the Currency Exchange as hourly digests (the "Currency
- * Exchange" public API in pathofexile.com/developer/docs/reference; never the hour still running). Rook's
- * page on GitHub reads a few of those hours every so often and publishes one small file of prices
- * (scripts/make-prices.js); a player's copy of Rook reads that file once when he starts. A player's copy
- * never calls the game's feed itself: an hour of it is some 700 KB, and one reader is kinder than thousands.
+ * The figures are poe.ninja's (its documented economy endpoints, which it makes from the game's Currency
+ * Exchange). poe.ninja asks that a desktop app does not call from players' PCs but goes through its own
+ * middleman that caches, names itself and keeps the volume down. Rook's middleman is a job on his GitHub page
+ * (scripts/make-prices.js, hourly): it publishes one file, and a player's copy reads that file once when he
+ * starts. Prices are never mixed between leagues: a league gets its own list, and Rook uses only the list of
+ * the league the player has chosen.
  *
- * A price here is a sum, not a guess: the Exalted Orbs that changed hands for an orb, divided by how many
- * of that orb changed hands, over the hours read. Too few traded and the orb is left out.
+ * (0.42.0 made this file from Grinding Gear Games' raw Currency Exchange feed by dividing what was traded
+ * against Exalted Orbs. A test on 9 Dec 2026 showed that goes badly wrong where few trade a pair directly:
+ * a Regal Orb came out 17 times too cheap. poe.ninja's figures use the busiest pair for each item.)
  */
 
 const UNIT = 'Exalted Orb';
-const EXALTED = 'Metadata/Items/Currency/CurrencyAddModToRare';
-// The game's ids for the orbs Rook prices. Checked against a live hour on 9 Dec 2026 (a Divine Orb came out
-// near 900 Exalted Orbs in Standard, an Orb of Transmutation at a small part of one).
-const ORBS = {
-  'Metadata/Items/Currency/CurrencyModValues': 'Divine Orb',
-  'Metadata/Items/Currency/CurrencyRerollRare': 'Chaos Orb',
-  'Metadata/Items/Currency/CurrencyUpgradeMagicToRare': 'Regal Orb',
-  'Metadata/Items/Currency/CurrencyUpgradeToMagic': 'Orb of Transmutation',
-  'Metadata/Items/Currency/CurrencyAddModToMagic': 'Orb of Augmentation',
-  'Metadata/Items/Currency/CurrencyUpgradeToRare': 'Orb of Alchemy',
-  'Metadata/Items/Currency/CurrencyCorrupt': 'Vaal Orb',
-  'Metadata/Items/Currency/CurrencyRemoveMod': 'Orb of Annulment',
-};
-const NAMES = new Set(Object.values(ORBS));
-const MIN_TRADED = 20; // of the orb itself, over the hours read: fewer says too little
-const MAX_PRICE = 1000000;
-const FORMAT = 1;
+const FORMAT = 2;
+const MAX_PRICE = 100000000;
 const PRICES_URL = 'https://raw.githubusercontent.com/AnarKits/Rook/prices/prices.json';
-const MAX_FILE = 200000;
+const MAX_FILE = 1500000;
+// The categories of poe.ninja's exchange overview for Path of Exile 2, as its API page lists them.
+const TYPES = ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium'];
+// Less than this many of the item's own worth traded: the price is one or two sales, and is marked as rough.
+const THIN_UNDER = 5;
 
-const count = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 // Three figures are all a price like this can honestly carry.
 const round3 = (n) => Number(n.toPrecision(3));
-// A private league ("Name (PL12345)") is a few friends' market, not the league's.
-const isPrivate = (league) => /\(PL\d+\)\s*$/.test(league);
+const own = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 
 /**
- * @param {object[]} hours answers of the feed, each `{ markets: [...] }`
- * @returns {Record<string, Record<string, {price: number, traded: number}>>} by league, then by orb name
+ * One answer of poe.ninja's exchange overview, as prices in Exalted Orbs by item name.
+ * `lines[].primaryValue` is in the reference currency `core.primary` (a Divine Orb in practice);
+ * `core.rates.exalted` is how many Exalted Orbs one of that is.
+ *
+ * @returns {{prices: Record<string, number>, thin: string[]}} empty when the answer is not understood
  */
-function digest(hours) {
-  const sums = {};
-  for (const hour of Array.isArray(hours) ? hours : []) {
-    for (const m of hour && Array.isArray(hour.markets) ? hour.markets : []) {
-      if (!m || typeof m.league !== 'string' || !m.league || isPrivate(m.league) || !Array.isArray(m.market_pair) || m.market_pair.length !== 2) continue;
-      if (!m.market_pair.includes(EXALTED)) continue;
-      const other = m.market_pair.find((id) => id !== EXALTED);
-      const name = ORBS[other];
-      const traded = m.volume_traded && typeof m.volume_traded === 'object' ? m.volume_traded : {};
-      if (!name) continue;
-      const league = sums[m.league] || (sums[m.league] = {});
-      const sum = league[name] || (league[name] = { exalted: 0, orb: 0 });
-      sum.exalted += count(traded[EXALTED]);
-      sum.orb += count(traded[other]);
-    }
-  }
-  const out = {};
-  for (const [league, orbs] of Object.entries(sums)) {
-    const prices = {};
-    for (const [name, sum] of Object.entries(orbs)) {
-      if (sum.orb < MIN_TRADED || sum.exalted <= 0) continue;
-      const price = round3(sum.exalted / sum.orb);
-      if (price > 0 && price <= MAX_PRICE) prices[name] = { price, traded: sum.orb };
-    }
-    if (Object.keys(prices).length) out[league] = prices;
+function readOverview(overview) {
+  const out = { prices: {}, thin: [] };
+  const core = overview && typeof overview === 'object' ? overview.core : null;
+  const lines = overview && Array.isArray(overview.lines) ? overview.lines : null;
+  const items = overview && Array.isArray(overview.items) ? overview.items : null;
+  if (!core || typeof core !== 'object' || !lines || !items || typeof core.primary !== 'string') return out;
+  const perPrimary = core.primary === 'exalted' ? 1 : num(own(core.rates, 'exalted'));
+  if (!perPrimary) return out;
+  const names = new Map();
+  for (const item of items) if (item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.length > 0 && item.name.length <= 80) names.set(item.id, item.name);
+  for (const line of lines) {
+    const name = line && typeof line.id === 'string' ? names.get(line.id) : null;
+    const value = line ? num(line.primaryValue) : null;
+    if (!name || !value) continue;
+    const price = name === UNIT ? 1 : round3(value * perPrimary);
+    if (!(price > 0) || price > MAX_PRICE) continue;
+    out.prices[name] = price;
+    const volume = num(line.volumePrimaryValue);
+    if (name !== UNIT && (!volume || volume * perPrimary < THIN_UNDER * price)) out.thin.push(name);
   }
   return out;
 }
 
-/** The file Rook's page publishes. `madeAt` is the time it was made, in milliseconds. */
-function makeFile(hours, madeAt) {
-  const leagues = {};
-  for (const [league, orbs] of Object.entries(digest(hours))) {
-    leagues[league] = { prices: Object.fromEntries(Object.entries(orbs).map(([name, o]) => [name, o.price])), traded: Object.fromEntries(Object.entries(orbs).map(([name, o]) => [name, o.traded])) };
+/**
+ * The file Rook's page publishes.
+ * @param {{id: string, name: string, overviews: object[]}[]} leagues each league with the answers read for it
+ * @param {number} madeAt milliseconds
+ */
+function makeFile(leagues, madeAt) {
+  const out = {};
+  for (const league of Array.isArray(leagues) ? leagues : []) {
+    if (!league || typeof league.id !== 'string' || !league.id) continue;
+    const prices = {};
+    const thin = new Set();
+    for (const overview of Array.isArray(league.overviews) ? league.overviews : []) {
+      const read = readOverview(overview);
+      // An item listed in two categories keeps the first reading.
+      for (const [name, price] of Object.entries(read.prices)) if (!(name in prices)) { prices[name] = price; if (read.thin.includes(name)) thin.add(name); }
+    }
+    if (Object.keys(prices).length) out[league.id] = { name: typeof league.name === 'string' ? league.name : league.id, prices, thin: [...thin].sort() };
   }
   return {
     format: FORMAT,
-    about: 'Orb prices for Rook (github.com/AnarKits/Rook), in Exalted Orbs: what changed hands on Path of Exile 2\'s Currency Exchange over the hours read, from Grinding Gear Games\' public Currency Exchange API. This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way.',
+    about: 'Prices for Rook (github.com/AnarKits/Rook), in Exalted Orbs, league by league. The figures are poe.ninja\'s (poe.ninja/poe2/economy), read through its documented economy API by one job on Rook\'s page and republished here so that players\' copies of Rook never call poe.ninja themselves. "thin" lists items so little traded that the price is rough. This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way.',
+    source: 'poe.ninja',
     made: new Date(madeAt).toISOString(),
-    hours: Array.isArray(hours) ? hours.length : 0,
     unit: UNIT,
-    leagues,
+    leagues: out,
   };
+}
+
+/** A published file's list for one league, or null: `{made, at, prices, thin:Set}`. Nothing of another league is ever used. */
+function leagueOf(published, league) {
+  if (!published || typeof published !== 'object' || published.format !== FORMAT || published.unit !== UNIT) return null;
+  const at = Date.parse(published.made);
+  if (!Number.isFinite(at) || typeof league !== 'string' || !league) return null;
+  const mine = own(published.leagues, league);
+  const prices = mine && mine.prices && typeof mine.prices === 'object' && !Array.isArray(mine.prices) ? mine.prices : null;
+  if (!prices) return null;
+  return { at, made: new Date(at).toISOString().slice(0, 10), prices, thin: new Set(Array.isArray(mine.thin) ? mine.thin.filter((n) => typeof n === 'string') : []) };
 }
 
 /**
  * A published file, read for one league and laid over the prices shipped with the app: the same shape as
  * data/orb-prices.json, so the Crafting coach needs to know nothing new. Only orbs the shipped file already
- * prices are taken (the coach prices nothing else), and anything not sound is left as shipped.
- *
+ * prices are taken, and anything not sound is left as shipped.
  * @returns {object|null} null when the file is not sound or has nothing for this league
  */
 function overlay(published, league, shipped) {
-  if (!published || typeof published !== 'object' || published.format !== FORMAT || published.unit !== UNIT) return null;
-  const at = Date.parse(published.made);
-  if (!Number.isFinite(at)) return null;
-  const mine = published.leagues && typeof published.leagues === 'object' && typeof league === 'string' && Object.prototype.hasOwnProperty.call(published.leagues, league) ? published.leagues[league] : null;
-  const theirs = mine && mine.prices && typeof mine.prices === 'object' ? mine.prices : null;
+  const mine = leagueOf(published, league);
   const base = shipped && shipped.prices && typeof shipped.prices === 'object' ? shipped.prices : null;
-  if (!theirs || !base) return null;
+  if (!mine || !base) return null;
   const prices = { ...base };
   let taken = 0;
   for (const name of Object.keys(base)) {
-    const v = theirs[name];
-    if (name === UNIT || !NAMES.has(name) || typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > MAX_PRICE) continue;
+    const v = num(own(mine.prices, name));
+    if (name === UNIT || !v || v > MAX_PRICE) continue;
     prices[name] = v;
     taken += 1;
   }
   if (!taken) return null;
-  return { ...shipped, asOf: new Date(at).toISOString().slice(0, 10), league, unit: UNIT, prices, source: 'exchange', fetched: taken };
+  return { ...shipped, asOf: mine.made, league, unit: UNIT, prices, source: 'published', fetched: taken };
 }
 
-module.exports = { UNIT, EXALTED, ORBS, MIN_TRADED, FORMAT, PRICES_URL, MAX_FILE, digest, makeFile, overlay };
+/**
+ * What one of a named stackable item is worth in the player's league.
+ * An uncut gem is listed with its level ("Uncut Skill Gem (Level 12)"), so a level may be given.
+ * @returns {{name: string, each: number, thin: boolean, made: string}|null}
+ */
+function worthOf(published, league, name, level) {
+  const mine = leagueOf(published, league);
+  if (!mine || typeof name !== 'string' || !name) return null;
+  const tries = [name];
+  if (Number.isFinite(level)) tries.unshift(`${name} (Level ${level})`);
+  for (const n of tries) {
+    const each = num(own(mine.prices, n));
+    if (each && each <= MAX_PRICE) return { name: n, each, thin: mine.thin.has(n), made: mine.made };
+  }
+  return null;
+}
+
+module.exports = { UNIT, FORMAT, PRICES_URL, MAX_FILE, TYPES, THIN_UNDER, readOverview, makeFile, leagueOf, overlay, worthOf };

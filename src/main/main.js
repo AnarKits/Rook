@@ -1566,7 +1566,7 @@ function boot() {
       }
     },
   });
-  // Orb prices: Rook's own published file (made on his page from the game's Currency Exchange feed), read
+  // Prices: Rook's own published file (made on his page from poe.ninja's figures, league by league), read
   // once when he starts. Nothing about the player is sent, and nothing repeats.
   setTimeout(() => { readPublishedPrices().catch((err) => logLine(`Prices: not read (${err && err.message}).`)); }, 6000);
   session.setUpdate(updater.view());

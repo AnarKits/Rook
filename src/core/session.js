@@ -31,7 +31,7 @@ const { wantedFor } = require('./craft-wanted');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
 const { findSignals, applySignals } = require('./signals');
-const { overlay: overlayPrices } = require('./price-feed');
+const { overlay: overlayPrices, worthOf } = require('./price-feed');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -465,13 +465,32 @@ class Session {
 
   /** What the app knows of a newer Rook (src/main/updater.js). Kept here only so the page is shown it. */
   /**
-   * Rook's published price file (the Currency Exchange's figures), read once at start by the main process.
+   * Rook's published price file (poe.ninja's figures, league by league), read once at start by the main process.
    * Laid over the shipped prices for the player's league; the player's own figures still win.
    */
   setPublishedPrices(published) {
     this.publishedPrices = published && typeof published === 'object' ? published : null;
     this._applyPrices();
     this._changed();
+  }
+
+  /** What a copied stackable item is worth in the chosen league, or null. `text` is the item as copied. */
+  _worth(item, text) {
+    const raw = String(text || '');
+    const level = /^Level:\s*(\d+)/m.exec(raw);
+    const found = worthOf(this.publishedPrices, this.settings.league, item.name || item.baseType, level ? Number(level[1]) : NaN)
+      || (item.baseType && item.baseType !== item.name ? worthOf(this.publishedPrices, this.settings.league, item.baseType, level ? Number(level[1]) : NaN) : null);
+    if (!found) return null;
+    const stackText = /^Stack Size:\s*([\d,.\u00a0 ]+?)\s*\//m.exec(raw);
+    const stack = stackText ? Number(stackText[1].replace(/[^\d]/g, '')) : 1;
+    const many = Number.isFinite(stack) && stack > 1 ? stack : 1;
+    const isUnit = found.name === ORB_UNIT;
+    let say;
+    if (isUnit) say = 'The Exalted Orb is what Rook counts prices in.';
+    else if (found.each >= 1) say = `Worth ${sayAmount(found.each)} each${many > 1 ? `, ${sayAmount(found.each * many)} for these ${many}` : ''}.`;
+    else say = `About ${Math.max(2, Math.round(1 / found.each))} of these make 1 ${ORB_UNIT}${many > 1 ? `; these ${many} are worth ${sayAmount(found.each * many)}` : ''}.`;
+    if (!isUnit) say += ` ${found.thin ? 'Few are traded, so that is rough. ' : ''}(poe.ninja, ${this.settings.league}, ${found.made}.)`;
+    return { name: found.name, each: found.each, stack: many, total: found.each * many, thin: found.thin, made: found.made, league: this.settings.league, say };
   }
 
   _applyPrices() {
@@ -2318,6 +2337,16 @@ class Session {
       // (For a slot he has not seen, the two sentences about showing him give way to the one about pricing.)
       if (what && what.kind === 'price' && unseen) note = `Rook has not seen your ${slotLabel}. ${what.title}.`;
       else if (what && (what.kind === 'price' || what.kind === 'later')) note = `${note} ${what.title}.`;
+    }
+
+    // Something that stacks (an orb, an essence, a rune, an omen, an uncut gem): what it is worth, in the
+    // player's own league, when Rook's published prices have it. Said as a rough figure, with its source.
+    if (!slots.length && !this.coach.active && !item.flags.unidentified) {
+      const worth = this._worth(item, text);
+      if (worth) { note = worth.say; tone = 'info'; }
+      this.lastWorth = worth;
+    } else {
+      this.lastWorth = null;
     }
 
     this._changed();
