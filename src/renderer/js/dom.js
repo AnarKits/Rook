@@ -74,6 +74,11 @@
     return s.clipboardMode === 'key' && key ? `${copy}, then ${key}` : copy;
   };
 
+  /** Whether the player is on the Simple stage: one thing at a time, the rest a press away. */
+  UI.isSimple = function isSimple(state) {
+    return Boolean(state && state.settings && state.settings.preset === 'simple');
+  };
+
   UI.rarityClass = function rarityClass(rarity) {
     const r = String(rarity || '').toLowerCase();
     return ['normal', 'magic', 'rare', 'unique'].includes(r) ? `rarity-${r}` : 'rarity-normal';

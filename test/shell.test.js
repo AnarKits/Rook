@@ -304,7 +304,7 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   assert.equal(state.ok, true);
   assert.equal(state.value.version, '0.1.0-test');
   assert.equal(state.value.log.found, false);
-  assert.equal(state.value.recipes.length, 4);
+  assert.equal('recipes' in state.value, false, 'the old recipe list is not sent to the page');
 
   // Size on screen: Auto on a 1080p screen is 100%; a chosen size is applied to the page and reported.
   assert.equal(record.zoom, 1);
@@ -342,26 +342,27 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   assert.equal((await invoke('settings.set', { capResists: false })).value.capResists, false);
   await invoke('settings.set', { capResists: true, planBudget: { amount: 250 } });
 
-  // Hotkeys: two registered; a bad one is reported to the page.
+  // Hotkeys: the summon key and the copy key; a bad one is reported to the page. No key hides the whole overlay
+  // (hiding and re-showing it over the game stops it being clickable): the summon key puts Rook away instead.
   // Off Windows the one key cannot work, so the two-key way's read key is registered from the start.
-  assert.deepEqual(Object.keys(electron.globalShortcut.registered).sort(), process.platform === 'win32' ? ['Alt+Shift+O', 'Ctrl+C', 'Shift+Tab'] : ['Alt+Shift+C', 'Alt+Shift+O', 'Shift+Tab']);
+  assert.deepEqual(Object.keys(electron.globalShortcut.registered).sort(), process.platform === 'win32' ? ['Ctrl+C', 'Shift+Tab'] : ['Alt+Shift+C', 'Shift+Tab']);
   electron.globalShortcut.registered['Shift+Tab']();
   assert.equal(types().at(-1), 'summon', 'the summon key tells the page to bring Rook up or put him away');
-  electron.globalShortcut.registered['Alt+Shift+O']();
-  assert.equal(win.visible, false);
-  electron.globalShortcut.registered['Alt+Shift+O']();
   assert.equal(win.visible, true);
+  // A state file or a page that still names the old key gets nowhere with it.
+  assert.equal('toggleOverlay' in (await invoke('settings.set', { hotkeys: { toggleOverlay: 'Alt+Shift+O' } })).value.hotkeys, false);
+  assert.equal('Alt+Shift+O' in electron.globalShortcut.registered, false);
   await invoke('settings.set', { hotkeys: { summon: 'Bad+Key', toggleMenu: 'Alt+Shift+R' } });
   assert.equal(types().at(-1), 'notice');
-  assert.deepEqual(Object.keys(electron.globalShortcut.registered).filter((k) => k !== 'Alt+Shift+C' && k !== 'Ctrl+D' && k !== 'Ctrl+C'), ['Alt+Shift+O'], 'the bad key is not registered; the copy key is beside the point here');
+  assert.deepEqual(Object.keys(electron.globalShortcut.registered).filter((k) => k !== 'Alt+Shift+C' && k !== 'Ctrl+D' && k !== 'Ctrl+C'), [], 'the bad key is not registered; the copy key is beside the point here');
   // Two of Rook's own hotkeys on one key: only one of them can work, and the player is told so in those words
   // (not that "another program" has the key). The one already working keeps working.
-  await invoke('settings.set', { hotkeys: { summon: 'Alt+Shift+O' } });
+  await invoke('settings.set', { clipboardMode: 'key', hotkeys: { summon: 'Alt+Shift+O', readClipboard: 'Alt+Shift+O' } });
   assert.match(record.sent.at(-1).payload.text, /Two of Rook’s hotkeys are both set to Alt\+Shift\+O/);
   electron.globalShortcut.registered['Alt+Shift+O']();
-  assert.equal(win.visible, false, 'the key still shows and hides Rook');
-  electron.globalShortcut.registered['Alt+Shift+O']();
-  await invoke('settings.set', { hotkeys: { summon: 'Bad+Key' } });
+  assert.equal(types().at(-1), 'summon', 'the key still calls Rook');
+  await invoke('settings.set', { hotkeys: { summon: 'Bad+Key', readClipboard: 'Alt+Shift+C' } });
+  await invoke('settings.set', { clipboardMode: 'one' });
 
   // Music was removed in 0.27.0: the page is told nothing about it and its commands are gone. No donation page is set, so none opens.
   assert.equal('music' in (await invoke('state')).value, false);
@@ -631,14 +632,16 @@ test('shell: boots, opens a click-through window and answers commands', async ()
   assert.equal((await invoke('preset.apply', 'nope')).ok, false);
   assert.equal((await invoke('notice.dismiss', 'link:https://pobb.in/x')).ok, true);
   assert.equal((await invoke('bond.look', 'raven')).ok, false, 'the nest is gone');
-  // Whisper, item text and link go to the clipboard for the player to paste; Rook types nothing.
+  // Whisper and item text go to the clipboard for the player to paste; Rook types nothing.
   assert.equal((await invoke('listing.whisper', { slot: 'gloves', id: 'g2' })).ok, true);
   assert.match(electron.clipboard.text, /^@sellerg2 Hi, I would like to buy your/);
   assert.match((await invoke('listing.whisper', { slot: 'gloves', id: 'g1' })).error, /Instant Buyout/);
   assert.equal((await invoke('listing.copyItem', { slot: 'gloves', id: 'g1' })).ok, true);
   assert.match(electron.clipboard.text, /^Rarity: RARE\nTest Grasp\nFurtive Wraps\n/);
-  assert.equal((await invoke('listing.copyLink', { slot: 'gloves', id: 'g2' })).ok, true);
-  assert.match(electron.clipboard.text, /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Test%20League\//);
+  // Commands no page calls are gone.
+  for (const gone of ['listing.copyLink', 'help.copy', 'coach.start', 'coach.stop', 'reward.toggle', 'clipboard.read']) {
+    assert.deepEqual(await invoke(gone, { slot: 'gloves', id: 'g2' }), { ok: false, error: `Unknown command: ${gone}` });
+  }
   const copies = (await invoke('state')).value.clip.count;
   await invoke('clipboard.recheck');
   assert.equal((await invoke('state')).value.clip.count, copies, 'what Rook copied himself is not read back as an item');

@@ -23,6 +23,14 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.42.0 (9 Dec 2026): Currency Exchange prices, a clutter pass, the rules in tiers
+
+- **Prices.** GGG's developer docs list a public Currency Exchange API (`web.poecdn.com/api/currency-exchange/poe2/<hour>`: hourly digests of every pair traded, per league; never the running hour; about 700 KB an hour). `scripts/make-prices.js` (run by `.github/workflows/prices.yml` every six hours, 12 hours read, 2 s apart, stops at any refusal) writes `prices.json` to the `prices` branch; `src/core/price-feed.js` holds the sums (`digest`, `makeFile`) and `overlay`, which lays a published file over `data/orb-prices.json` for `settings.league`. `main.js` reads it once, 6 s after boot; `session.setPublishedPrices`. Private leagues and orbs with under 20 traded are left out. The ids for the eight orbs follow GGG's naming and one live hour looked right (Divine near 900 Exalted in Standard); **Ryan should check one price against the game.** poe.ninja still refuses automated reading (403) and is not used. GGG's general rule asks API apps for a registered client id in the User-Agent and registration is closed: the feed is marked public and needs no sign-in, so this was read as allowed; a judgement.
+- **Not yet:** the feed has some 500 tradeable things (essences, runes, omens, uncut gems); pricing those needs a map from GGG's item ids to names.
+- **Clutter pass** (audit by a subagent, fixes on `work-declutter`): see the README. Left: `open.trade` and `clipboard.recheck` (shell tests enter by them), `state.leveling` and `levelingNotices` (tests and crow-brain read them), session methods behind removed commands, demo leftovers. In Settings a "?" on a heading that is its fold's only section is dropped (Hotkeys, Vendor search): to fix.
+- **Rules.** CLAUDE.md's rules are now three tiers (hard limits, product principles, current preferences). Loosened on Ryan's say: the timer limit covers the game, clipboard, screen and trade site only; a labelled estimate is not a false number; "Your gear open", no loot filters, no flask tiles and not asking Craft of Exile are preferences, not limits; two modes is the direction.
+- Not run on Windows or GitHub yet: the Prices job, and the read at start.
+
 ## 0.41.0 (9 Dec 2026): a proper application: setup file, update offer
 
 Ryan: "I would like it to feel like a proper computer application… an installer, automatically check for updates and offer to install those".

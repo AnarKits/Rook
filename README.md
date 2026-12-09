@@ -26,6 +26,20 @@ An installed Rook looks at that page once each time he starts. If there is a new
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.42.0
+
+- **Orb prices from the game's own Currency Exchange.** Grinding Gear Games publish what is traded on the Currency Exchange, hour by hour. A job on Rook's page reads that every six hours and makes one small price file; Rook reads the file once when he starts. The Crafting coach then says "Costs use the Currency Exchange's prices from 9 December (Standard)". A price is what actually changed hands (Exalted Orbs paid, divided by orbs bought), your own figures still win, and with no file for your league the shipped prices are used as before. A player's copy never asks the game's feed itself, and nothing is taken from poe.ninja.
+- **Less clutter** (from a pass over every screen):
+  - Comparing an item in Simple shows the verdict, what it does to your survival and the button; the rest is under "The item, line by line".
+  - "Quiet" is gone from "How much Rook shows": it was Standard with less talk. If you were on it you are on Standard, as quiet as before.
+  - Sign-in and "Listings open in" live in one place (Gear checker, Trade site), not in Settings as well.
+  - Rook's perch settings show only when he is always on screen.
+  - The "Hide or show everything" key is gone (his own key puts him away); "Read what I just copied" is listed only with "Two keys".
+  - Getting started links to the Path of Building page instead of repeating its seven steps.
+  - The Crafting coach's foot in Simple is "Help" and "More".
+  - The switch "List uniques after upgrades that fit" is gone; they are always listed after.
+  - Old commands and settings from removed features were taken out.
+
 ## What changed in 0.41.0
 
 - **A setup file, published with every version.** `Rook-Setup-<version>.exe` is now built on GitHub's own machines for each release and put on Rook's Releases page, with its checksum. No more unzipping a folder.
@@ -832,7 +846,6 @@ Set the game to **Windowed Fullscreen** (Options, Graphics). In exclusive fullsc
 |---|---|
 | Bring Rook up (his card and your last window), or put him away | Shift+Tab |
 | Open Rook's card only | Rest the pointer on him |
-| Hide or show everything | Alt+Shift+O |
 | Move him | Rest the pointer on him, then drag. He keeps to the edges |
 | Switch windows | Click the window's title |
 | Move the window to the other edge | Its ⇄ button |
@@ -1003,7 +1016,7 @@ The research notes list what a new release can break. For Rook:
 - **Build links for your own build.** A link is only read as a guide (the Guide tab). For your own character, Rook follows the saved file or reads a copied code.
 - **Sending things into Path of Building.** Path of Building has no way for another program to hand it an item, so that direction is copy and Ctrl+V.
 - **Spotting loot on the ground by himself.** Not included. Without reading game memory (not allowed) it would mean reading the screen, which is unsettled ground with the game's rules. He can fly to an item when you hover it and copy it (Settings, "Fly over to an upgrade").
-- **Following the game window.** He covers the primary display and stays visible when you Alt+Tab; hide him with Alt+Shift+O.
+- **Following the game window.** He covers the primary display and stays visible when you Alt+Tab; put him away with his own key or the tray menu.
 - **Exchange rates and orb prices are set by hand.** poe.ninja asks desktop apps not to call it directly from players' machines, so nothing is fetched. Rook ships a dated reading of each as a starting point.
 - **Crafting costs count orbs, not luck.** "Filling every empty Modifier" is one orb for each; how many tries a good roll takes is not something Rook knows.
 - **Best buys add up gains one by one.** Each listing's gain is worked out against what you wear now. Two picks that both top up the same Resistance can overshoot the maximum between them; Rook says so when that happens, but does not re-score the set as a whole.

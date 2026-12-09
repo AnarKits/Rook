@@ -221,8 +221,6 @@
     if (UI.hudMode && UI.hudMode()) UI.setHud(true); // a window asked for (by a key, a button of his, a new install) brings the overlay up
     if (current && current.id === id) {
       if (local) Object.assign(current.local, local);
-      // A window asked for with a slot named has had its slot picked (the Gear checker's Simple page waits for that).
-      if (local && typeof local.slot === 'string') current.local.slotPicked = true;
       render(current);
       place(current);
       return current;
@@ -245,7 +243,7 @@
       ),
     );
     const el = h('section', { class: `panel panel-${id}${replacing ? ' no-enter' : ''}`, 'aria-label': def.title, data: { hit: '1' } }, head, body);
-    const panel = { id, el, head, body, title, move, def, stale: false, local: Object.assign(kept.get(id) || {}, local || {}, local && typeof local.slot === 'string' ? { slotPicked: true } : {}), side: 'left', switchEl: null };
+    const panel = { id, el, head, body, title, move, def, stale: false, local: Object.assign(kept.get(id) || {}, local || {}), side: 'left', switchEl: null };
     current = panel;
     last = null;
     stage().appendChild(el);
@@ -306,10 +304,10 @@
 
   /**
    * The character has walked out of town: put the window away so the view is
-   * clear. The Leveling buddy stays, since it is about the area being entered.
+   * clear.
    */
   UI.tidy = function tidy() {
-    if (current && current.id !== 'leveling' && !isTyping(current)) UI.closePanel(current.id);
+    if (current && !isTyping(current)) UI.closePanel(current.id);
   };
 
   /** Whether one of his windows is showing: its head is then the way round, and his card need not repeat it. */
@@ -497,9 +495,8 @@
     // An offer of Rook's taken up: the stage he named is put in force (it can be changed back in Settings).
     if (typeof action === 'string' && /^preset-[a-z0-9-]{1,30}$/.test(action)) UI.run('preset.apply', action.slice(7));
     // To where the question is asked: the checklist, unfolded, on the Upgrades tab.
-    if (action === 'open-killer') UI.openPanel('gear', { tab: 'find', view: 'slot', checkFold: false, dollOpen: null, askKiller: true });
+    if (action === 'open-killer') UI.openPanel('gear', { tab: 'find', view: 'slot', checkFold: false });
     else if (action === 'open-compare') UI.openPanel('gear', { tab: 'compare' });
-    else if (action === 'open-leveling') UI.openPanel('leveling');
     else if (action === 'open-coach') UI.openPanel('coach');
     else if (action === 'open-guide') UI.openPanel('gear', { tab: 'guide' });
     else if (action === 'open-check') UI.openPanel('gear', { tab: 'find', view: 'slot' });
