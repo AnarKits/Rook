@@ -5268,3 +5268,29 @@ details.more[open] > summary {
   color: var(--ink);
   background: var(--bone);
 }
+
+/* ---- The slimmer first view of the Gear checker in Simple: one "More" under the next step, and no slot open yet */
+
+.check-more {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.check-more > .link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  text-align: left;
+}
+
+.check-more .check-lines,
+.check-more .checkup,
+.check-more .vendor {
+  margin: 0;
+}
+
+.slot-none {
+  margin: 0;
+}

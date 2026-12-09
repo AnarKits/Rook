@@ -495,7 +495,7 @@
         'aria-checked': String(s.key === current),
         'aria-label': `${s.label}: ${name}${st.say ? `, ${st.say}` : ''}`,
         title: s.unused ? `${s.label}: not in use. ${s.unused.reason}` : `${s.label}: ${name}`,
-        onclick: () => { l.slot = s.key; l.view = 'slot'; refresh(); },
+        onclick: () => { l.slot = s.key; l.view = 'slot'; l.showSlot = true; refresh(); },
       },
         UI.icons.draw(UI.icons.forSlot(s), 2),
         h('span', { class: 'tile-label' }, s.label.replace(' Armour', '')),
@@ -1180,17 +1180,18 @@
 
   /**
    * The search and what it found. Before a search: what will be looked for, and the button. After one the
-   * listings are what is wanted, so they come straight after "Search again", and everything that tunes the
+   * listings are what is wanted, so they come straight after "Search again" (and `intro`, the first-trade
+   * walkthrough in Simple, while it is still on), and everything that tunes the
    * search or the list (budget, sellers, the filters, signing in, keeping the item) folds into one row.
    */
-  function searchAndResults(state, panel, slot, result, room) {
+  function searchAndResults(state, panel, slot, result, room, intro) {
     const l = local(panel);
     const unavailable = state.trade.available ? null : h('p', { class: 'box box-warn' }, 'Trade searches are not available in this copy of Rook.');
     const keep = !slot.kept && slot.choice !== false && slot.item
       ? h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('slot.keep', { slot: slot.key, keep: true }) }, 'Keep this item instead')
       : null;
     if (!result) {
-      return [searchOptions(state, panel, slot), unavailable, actionRow(state, slot, result), signedOutNote(state, panel), keep ? h('div', { class: 'row' }, keep, UI.help('For an item your build needs as it is. Rook stops suggesting replacements for this slot until you say otherwise.', 'Keep this item')) : null];
+      return [searchOptions(state, panel, slot), unavailable, actionRow(state, slot, result), intro, signedOutNote(state, panel), keep ? h('div', { class: 'row' }, keep, UI.help('For an item your build needs as it is. Rook stops suggesting replacements for this slot until you say otherwise.', 'Keep this item')) : null];
     }
     const open = l.open.tune === slot.key; // for this slot only: another slot's listings open with their options put away
     const filtering = Boolean(l.hideCorrupted || l.buyoutOnly || l.filterText || !l.upgradesOnly);
@@ -1202,6 +1203,7 @@
             h('button', { class: 'btn btn-small', type: 'button', disabled: !(state.trade.available && slot.category), onclick: () => UI.run('trade.scout', { slot: slot.key }) }, 'Search again'),
             h('button', { class: 'btn btn-quiet btn-small', type: 'button', 'aria-expanded': String(open), onclick: () => { l.open.tune = open ? null : slot.key; refresh(); } }, open ? 'Hide the options' : filtering ? 'Search and filter options (some are on)' : 'Search and filter options'),
           ),
+      intro,
       open
         ? h('div', { class: 'tune' },
             searchOptions(state, panel, slot),
@@ -1217,7 +1219,7 @@
   }
 
   /** One slot: what you wear, the search in a sentence, the next step, then what came back. */
-  function slotView(main, state, panel, slot) {
+  function slotView(main, state, panel, slot, intro) {
     const result = state.trade.results[slot.key] || null;
     UI.append(main, [
       h('div', { class: 'slot-head' },
@@ -1231,7 +1233,8 @@
       worn(state, panel, slot),
       planNoteLine(slot),
       carryLine(state, slot),
-      ...(slot.unused ? [] : searchAndResults(state, panel, slot, result, main.clientWidth)),
+      // (`intro`: in Simple the first-trade walkthrough comes after the slot's search row, not above the slot.)
+      ...(slot.unused ? [intro] : searchAndResults(state, panel, slot, result, main.clientWidth, intro)),
     ]);
   }
 
@@ -1378,6 +1381,8 @@
   function tradeIntro(state, panel) {
     if (state.settings.tradeIntro === false) return null;
     const l = local(panel);
+    // In Simple the page has one gold button, and it is the slot's or a listing's: the walkthrough's are plain there.
+    const main = UI.isSimple(state) ? '' : ' btn-primary';
     const signedIn = state.trade.auth && state.trade.auth.signedIn === true;
     const found = Object.values(state.trade.results || {}).some((r) => r && r.points && r.points.length);
     const steps = [
@@ -1386,7 +1391,7 @@
         body: () => [
           h('p', null, 'Other players sell gear on the official trade site, mostly for Exalted Orbs. Signed in, Rook can take you to a seller.'),
           h('div', { class: 'row' },
-            h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com'),
+            h('button', { class: `btn${main} btn-small`, type: 'button', onclick: () => UI.run('auth.signIn') }, 'Sign in on pathofexile.com'),
             h('button', { class: 'link', type: 'button', onclick: () => { l.tradeNoSignIn = true; skippedSignIn = true; refresh(); } }, 'Search without signing in')),
         ] },
       { done: found, title: 'Search for one piece',
@@ -1402,7 +1407,7 @@
           h('p', null, state.build && !state.build.typed && state.build.source && state.build.source.kind === 'file'
             ? 'Wear it, then import your character again in Path of Building and save.'
             : `Wear it, hover it, press ${UI.copyKeys(state)}, and choose “I’m wearing this” on the Compare tab.`),
-          h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => UI.run('settings.set', { tradeIntro: false }) }, 'Done: my first trade')),
+          h('div', { class: 'row' }, h('button', { class: `btn${main} btn-small`, type: 'button', onclick: () => UI.run('settings.set', { tradeIntro: false }) }, 'Done: my first trade')),
         ] },
     ];
     const at = steps.findIndex((step) => !step.done);
@@ -1486,7 +1491,7 @@
     if (!c) return null;
     const l = local(panel);
     const results = state.trade && state.trade.results ? state.trade.results : {};
-    const reading = l.view !== 'matrix' && Boolean(results[l.slot]);
+    const reading = l.view !== 'matrix' && Boolean(results[UI.gearSlim.openSlot(l, state.slots, UI.isSimple(state))]);
     const folded = l.checkFold === undefined ? reading : l.checkFold;
     if (!folded) return checklistCard(state, panel, reading);
     const where = c.stage.name.replace(/^By the end of /, '').replace(/^In /, '');
@@ -1517,10 +1522,48 @@
       l.tab = 'find';
       l.view = 'slot';
       l.slot = slot.key;
+      l.showSlot = true;
       refresh();
       if (state.trade.available && !state.trade.busy && slot.category) UI.run('trade.scout', { slot: slot.key });
     };
     const shown = n && !shows(state, 'scores') ? 0 : 3;
+    // Simple, with a next step named: one thing at a time. Everything else the checklist has (the other goals, the
+    // question, the check-up, the vendor search) is behind one "More" link; warnings stay in view.
+    const simple = UI.isSimple(state);
+    const slim = simple && Boolean(n);
+    const nextMain = UI.gearSlim.nextIsMain({ simple, open: UI.gearSlim.openSlot(l, state.slots, simple), pending: Boolean(state.pendingBuild) });
+    const others = c.lines.filter((line) => line.pass !== true && line.id !== (n && n.id));
+    const goalLine = (line) =>
+      h('li', { class: `check-line ${line.pass === true ? 'is-pass' : line.pass === false ? 'is-fail' : 'is-unknown'}` },
+        h('span', { class: 'check-mark', 'aria-hidden': 'true' }, mark(line)),
+        h('span', { class: 'check-text' }, h('strong', null, `${line.pass === false && line.problem ? line.problem : line.label}. `), h('span', { class: 'sr-only' }, line.pass === true ? 'Met. ' : line.pass === false ? 'Not yet. ' : ''), line.text));
+    const fine = () => (c.lines.some((line) => line.pass === true)
+      ? h('li', { class: 'check-line is-pass' },
+          h('span', { class: 'check-mark', 'aria-hidden': 'true' }, '✓'),
+          h('span', { class: 'check-text' }, h('strong', null, 'Already fine. '), `${c.lines.filter((line) => line.pass === true).map((line) => line.label).join(', ')}.`))
+      : null);
+    const coming = resists && resists.ahead
+      ? () => h('li', { class: 'check-line is-coming' },
+          h('span', { class: 'check-mark', 'aria-hidden': 'true' }, '!'),
+          h('span', { class: 'check-text' }, h('strong', null, 'Coming up. '), resists.ahead))
+      : null;
+    const asking = Boolean(state.killer && !state.killer.picked);
+    const killer = killerRow(state, panel, slot, go);
+    const checkup = checkupLines(c.checkup, l);
+    const vendor = vendorLine(state, panel, true);
+    const moreSays = slim ? UI.gearSlim.moreLabel({ goals: others.length, checkup: Boolean(checkup), vendor: Boolean(vendor), killer: asking && Boolean(killer) }) : null;
+    const more = moreSays
+      ? h('div', { class: `check-more${l.checkMore ? ' is-open' : ''}` },
+          h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.checkMore)), onclick: () => { l.checkMore = !l.checkMore; refresh(); } }, l.checkMore ? 'Show less' : moreSays),
+          l.checkMore
+            ? [
+                others.length ? h('ul', { class: 'check-lines' }, others.map(goalLine), fine()) : null,
+                asking ? killer : null,
+                checkup,
+                vendor,
+              ]
+            : null)
+      : null;
     return h('section', { class: 'check' },
       h('div', { class: 'row row-between' },
         UI.heading(goalsTitle(where), 'These are goals for an ordinary build to reach before this part of the campaign is over, not requirements. A build made around something else (Energy Shield with 1 Life, a large pool of effective health, a skill that needs a slot empty) can leave a line unmet on purpose.'),
@@ -1538,15 +1581,15 @@
               : null,
             h('div', { class: 'row' },
               // No button that does nothing: from typed numbers, Rook first needs to see the gear to say which piece to replace.
-              slot || !(state.build && state.build.typed) ? h('button', { class: 'btn btn-primary btn-small', type: 'button', disabled: !slot, onclick: go }, slot ? (slot.searched ? `Search again: ${slot.label}` : `Find a fix: ${slot.label}`) : 'Find a fix') : null,
-              h('span', { class: 'muted small' }, !slot && state.build && state.build.typed ? `${n.fix} For Rook to say which piece to replace, hover each piece you wear, press ${UI.copyKeys(state)}, and choose “I’m wearing this”. Or use the vendor search below.` : n.fix),
+              slot || !(state.build && state.build.typed) ? h('button', { class: `btn${nextMain ? ' btn-primary' : ''} btn-small`, type: 'button', disabled: !slot, onclick: go }, slot ? (slot.searched ? `Search again: ${slot.label}` : `Find a fix: ${slot.label}`) : 'Find a fix') : null,
+              h('span', { class: 'muted small' }, !slot && state.build && state.build.typed ? `${n.fix} For Rook to say which piece to replace, hover each piece you wear, press ${UI.copyKeys(state)}, and choose “I’m wearing this”. Or use the vendor search ${slim ? 'under More' : 'below'}.` : n.fix),
             ))
         : c.known === c.lines.length ? h('p', { class: 'box check-done gain' }, c.checkup && c.checkup.failed ? `The checklist passes here. The full check-up below has ${c.checkup.failed} more to fix.` : 'Everything passes for this part of the campaign.') : null,
       // What needs doing is listed line by line; what already passes takes one line between them,
       // so a new player's eye goes to the step that is next and not to a wall of marks.
       // The next step is in the box above. Under it, in Simple, nothing more until asked (one thing at a time);
       // otherwise at most three more of what needs doing.
-      h('ul', { class: 'check-lines' },
+      slim ? null : h('ul', { class: 'check-lines' },
         c.lines.filter((line) => (line.pass !== true || !n) && !(n && line.id === n.id)).slice(0, l.checkAll ? 99 : shown).map((line) =>
           h('li', { class: `check-line ${line.pass === true ? 'is-pass' : line.pass === false ? 'is-fail' : 'is-unknown'}` },
             h('span', { class: 'check-mark', 'aria-hidden': 'true' }, mark(line)),
@@ -1569,9 +1612,10 @@
               h('span', { class: 'check-text' }, h('strong', null, 'Coming up. '), resists.ahead))
           : null,
       ),
-      killerRow(state, panel, slot, go),
-      checkupLines(c.checkup, l),
-      vendorLine(state, panel, true),
+      // Simple: the one fold, then the warning (a warning is never folded away), then an answer already given.
+      more,
+      slim && coming ? h('ul', { class: 'check-lines' }, coming()) : null,
+      slim ? (asking ? null : killer) : [killer, checkup, vendor],
       c.outdated ? h('p', { class: 'box box-warn' }, c.outdated) : null,
       resists && resists.note ? h('p', { class: 'muted small check-note' }, resists.note) : null,
       c.stale
@@ -1585,8 +1629,10 @@
   function findTab(page, state, panel) {
     const l = local(panel);
     const slots = state.slots;
-    if (!slots.some((s) => s.key === l.slot)) l.slot = (slots.find((s) => s.item) || slots[0]).key;
-    const slot = slots.find((s) => s.key === l.slot);
+    // In Simple no slot is open until the player opens one (a tile, Rook's Next button, a link from another window).
+    const simple = UI.isSimple(state);
+    const openKey = UI.gearSlim.openSlot(l, slots, simple);
+    const slot = slots.find((s) => s.key === openKey) || null;
     const hasGear = slots.some((s) => s.item);
 
     if (l.view === 'matrix') {
@@ -1598,7 +1644,7 @@
     const starting = !state.build && !hasGear;
     UI.append(page, [checklistFold(state, panel)]);
     // (0.39.0, Ryan: "Your gear" stays open: it is never folded away.)
-    page.appendChild(h('div', { class: 'gear-cols' }, doll(state, panel, starting ? null : slot.key), main));
+    page.appendChild(h('div', { class: 'gear-cols' }, doll(state, panel, starting || !slot ? null : slot.key), main));
     if (starting) {
       UI.append(main, [
         h('div', { class: 'slot-head' }, h('h3', { class: 'slot-title' }, 'Start with your build')),
@@ -1607,11 +1653,30 @@
       ]);
       return;
     }
-    UI.append(main, [tradeIntro(state, panel)]);
     // One thing at a time: in Simple the slot's own section (what is worn, the search) waits until a slot is
-    // picked or has listings, so the page opens on the checklist and the picture of the slots.
-    // The slot's own section (what is worn there, the search) is open from the start: nothing of "Your gear" is folded away.
-    slotView(main, state, panel, slot);
+    // opened, so the page opens on the checklist's next step and the picture of the slots. The first-trade
+    // walkthrough waits with it, and comes after the slot's search row.
+    if (!slot) {
+      UI.append(main, [
+        // ("Check every slot" has no slot's section to report in.)
+        state.trade.busy ? progressRow(state) : null,
+        h('p', { class: 'muted small slot-none' }, 'Press a slot to look for upgrades there.'),
+      ]);
+      return;
+    }
+    // Otherwise the slot's own section is open from the start: nothing of "Your gear" is folded away.
+    if (simple) slotView(main, state, panel, slot, tradeIntro(state, panel));
+    else {
+      UI.append(main, [tradeIntro(state, panel)]);
+      slotView(main, state, panel, slot);
+    }
+    // A slot just opened in Simple appears under the tiles: its search button is brought into view.
+    const show = l.showSlot;
+    l.showSlot = false;
+    if (show && simple && !l.reveal) {
+      const to = main.querySelector('.btn-primary, .progress') || main.querySelector('.slot-head');
+      if (to && to.scrollIntoView) to.scrollIntoView({ block: 'nearest' });
+    }
 
     if (l.reveal) {
       const id = l.reveal;
