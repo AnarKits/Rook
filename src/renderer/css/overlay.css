@@ -3639,26 +3639,6 @@ th {
   word-break: break-word;
 }
 
-.start-subs {
-  display: grid;
-  gap: 10px;
-  list-style: decimal;
-  padding-left: 18px;
-}
-
-.start-sub::marker {
-  color: var(--ember);
-  font-weight: 700;
-}
-
-.start-sub-title {
-  font-weight: 600;
-}
-
-.start-sub > * + * {
-  margin-top: 4px;
-}
-
 .start-choices {
   display: grid;
   gap: 6px;

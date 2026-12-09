@@ -333,6 +333,8 @@
           signedIn
             ? h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('auth.signOut') }, 'Sign out')
             : h('button', { class: 'btn btn-small', type: 'button', title: 'Opens the official login page in its own window', onclick: () => UI.run('auth.signIn') }, 'Sign in'),
+          signedIn ? null : h('button', { class: 'link', type: 'button', onclick: () => UI.run('auth.check') }, 'Check again'),
+          UI.help('Signing in happens on the official site, in its own window. If you sign in there through Steam, Epic or another service, that service’s own page shows in the same window; its title says which site you are on. Rook never sees your password. The site’s session cookie is kept in Rook’s data folder on this computer and is only ever sent back to pathofexile.com.', 'signing in'),
         ),
         signedIn
           ? 'The trade site ranks listings by your stat weights, and Travel to Hideout works.'
@@ -439,7 +441,6 @@
         : null,
       l.open.build && !forcedBuild ? buildSources(state, panel) : null,
       t.leagueKnown === false ? h('p', { class: 'box box-warn' }, `“${state.settings.league}” is no longer on the trade site’s list of leagues: press Trade site and pick the one you play in.`) : null,
-      l.open.trade ? h('p', { class: 'muted small' }, `${signedIn ? 'Signed in.' : 'Not signed in.'} ${state.settings.league} league.`) : null,
       l.open.trade ? tradeSettings(state, panel) : null,
     );
   }
@@ -491,7 +492,7 @@
         'aria-checked': String(s.key === current),
         'aria-label': `${s.label}: ${name}${st.say ? `, ${st.say}` : ''}`,
         title: s.unused ? `${s.label}: not in use. ${s.unused.reason}` : `${s.label}: ${name}`,
-        onclick: () => { l.slot = s.key; l.view = 'slot'; l.dollOpen = false; l.slotPicked = true; refresh(); },
+        onclick: () => { l.slot = s.key; l.view = 'slot'; refresh(); },
       },
         UI.icons.draw(UI.icons.forSlot(s), 2),
         h('span', { class: 'tile-label' }, s.label.replace(' Armour', '')),
@@ -518,7 +519,7 @@
     const l = local(panel);
     const s = state.start;
     if (!s) return null;
-    const go = () => { l.slot = s.slot; l.view = 'slot'; l.slotPicked = true; refresh(); };
+    const go = () => { l.slot = s.slot; l.view = 'slot'; refresh(); };
     const text = s.kind === 'found' && (s.gainPct === null || s.gainPct === undefined) && !(state.slots.find((x) => x.key === s.slot) || {}).item
       ? `Found for your empty ${s.label}: something to wear for ${s.priceText}.`
       : s.kind === 'found'
@@ -716,24 +717,28 @@
     return h('div', { class: 'row' },
       h('button', { class: `btn${first ? ' btn-primary' : ''}`, type: 'button', disabled: !ready, onclick: () => UI.run('trade.scout', { slot: slot.key }) }, result ? 'Search again' : slot.kept && slot.kept.unique ? (slot.kept.held ? 'Find better copies' : `Find ${slot.kept.name}`) : 'Find upgrades'),
       h('button', { class: 'link', type: 'button', disabled: !ready, onclick: () => UI.run('trade.browse', slot.key) }, 'Open this search on the trade site'),
-      UI.help('“Find upgrades” searches the trade site once and lists here what beats the item you wear, best for the price first. “Open this search on the trade site” has the site run the same search itself and show every listing.', 'the search'),
+      UI.help('“Find upgrades” searches the trade site once and lists here what beats the item you wear, best for the price first. The link beside it has the site run the same search itself and show every listing.', 'the search'),
     );
   }
 
   // Set when the player chose to search without signing in: the note about signing in then has its place again.
   let skippedSignIn = false;
 
-  function signedOutNote(state) {
+  function signedOutNote(state, panel) {
     // While the first-trade walkthrough is on its sign-in step, that step says it.
     if (state.settings.tradeIntro !== false && !(state.trade.auth && state.trade.auth.signedIn) && !skippedSignIn && !Object.keys(state.trade.results || {}).length) return null;
     const auth = state.trade.auth || {};
     if (auth.mode === 'weighted') return null;
-    const why = auth.signedIn === true
-      ? 'The trade site refused a weighted search this session, so Rook scores the listings himself.'
-      : 'Signed in, the trade site ranks listings for your build. Signed out, Rook sorts them himself.';
+    const l = local(panel);
+    // Signing in has one home on this page, under "Trade site" at the top: signed out, this line says why it matters
+    // and opens it. A session the site has stopped honouring is a search going wrong here, so its button stays here.
     return h('div', { class: 'mode-note' },
-      h('p', { class: 'small' }, why),
-      h('button', { class: 'btn btn-small', type: 'button', title: 'Opens the official login page in its own window', onclick: () => UI.run('auth.signIn') }, auth.signedIn === true ? 'Sign in again' : 'Sign in'),
+      h('p', { class: 'small' }, auth.signedIn === true
+        ? 'The trade site refused a weighted search this session, so Rook scores the listings himself.'
+        : 'Signed in, the trade site ranks listings for your build. Signed out, Rook sorts them himself.'),
+      auth.signedIn === true
+        ? h('button', { class: 'btn btn-small', type: 'button', title: 'Opens the official login page in its own window', onclick: () => UI.run('auth.signIn') }, 'Sign in again')
+        : l.open.trade ? null : h('button', { class: 'link', type: 'button', onclick: () => { l.open.build = false; l.open.trade = true; refresh(); } }, 'Sign in under Trade site'),
     );
   }
 
@@ -942,7 +947,7 @@
     return h('div', { class: 'actions' },
       h('div', { class: 'row' },
         buy,
-        UI.help(`${hint} Rook never buys anything: the trade is yours to make.`, 'this button'),
+        UI.help(`${hint} The trade is yours to make.`, 'this button'),
         p.instantBuyout || p.whisper ? h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => act('listing.show', opened) }, 'Show on the trade site') : null,
         h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => act('listing.copyItem', 'Copied. In Path of Building, open Items and press Ctrl+V to try it on your build.') }, 'Copy for Path of Building'),
         UI.help('Copies the item as text Path of Building reads. There, open Items and press Ctrl+V to try it on your build before you buy.', 'Copy for Path of Building'),
@@ -1167,7 +1172,7 @@
       ? h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('slot.keep', { slot: slot.key, keep: true }) }, 'Keep this item instead')
       : null;
     if (!result) {
-      return [searchOptions(state, panel, slot), unavailable, actionRow(state, slot, result), signedOutNote(state), keep ? h('div', { class: 'row' }, keep, UI.help('For an item your build needs as it is. Rook stops suggesting replacements for this slot until you say otherwise.', 'Keep this item')) : null];
+      return [searchOptions(state, panel, slot), unavailable, actionRow(state, slot, result), signedOutNote(state, panel), keep ? h('div', { class: 'row' }, keep, UI.help('For an item your build needs as it is. Rook stops suggesting replacements for this slot until you say otherwise.', 'Keep this item')) : null];
     }
     const open = l.open.tune === slot.key; // for this slot only: another slot's listings open with their options put away
     const filtering = Boolean(l.hideCorrupted || l.buyoutOnly || l.filterText || !l.upgradesOnly);
@@ -1183,7 +1188,7 @@
         ? h('div', { class: 'tune' },
             searchOptions(state, panel, slot),
             filterRow(panel),
-            signedOutNote(state),
+            signedOutNote(state, panel),
             h('div', { class: 'row' },
               keep,
               h('button', { class: 'link', type: 'button', disabled: !(state.trade.available && slot.category), title: 'The trade site runs this search itself and shows every listing', onclick: () => UI.run('trade.browse', slot.key) }, 'Open this search on the trade site')),
@@ -1494,7 +1499,6 @@
       l.tab = 'find';
       l.view = 'slot';
       l.slot = slot.key;
-      l.slotPicked = true;
       refresh();
       if (state.trade.available && !state.trade.busy && slot.category) UI.run('trade.scout', { slot: slot.key });
     };
@@ -1575,17 +1579,8 @@
     const main = h('div', { class: 'gear-main' });
     const starting = !state.build && !hasGear;
     UI.append(page, [checklistFold(state, panel)]);
-    // Reading a slot's listings, the picture of every slot is one press away instead of a screen's height above them.
-    // (0.39.0, Ryan: "Your gear" stays open by default. It is put away only when the player presses "Hide your gear".)
-    const reading = !starting && Boolean(state.trade.results[slot.key]) && l.dollHidden === slot.key;
-    if (reading) {
-      page.appendChild(h('div', { class: 'row crumb' },
-        h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => { l.dollHidden = null; refresh(); } }, 'Show your gear'),
-        h('span', { class: 'muted small' }, ((n) => `${n} of your slots ${n === 1 ? 'has' : 'have'} an upgrade found.`)(state.slots.filter((s) => s.best).length))));
-      page.appendChild(h('div', { class: 'gear-cols is-reading' }, main));
-    } else {
-      page.appendChild(h('div', { class: 'gear-cols' }, doll(state, panel, starting ? null : slot.key), main));
-    }
+    // (0.39.0, Ryan: "Your gear" stays open: it is never folded away.)
+    page.appendChild(h('div', { class: 'gear-cols' }, doll(state, panel, starting ? null : slot.key), main));
     if (starting) {
       UI.append(main, [
         h('div', { class: 'slot-head' }, h('h3', { class: 'slot-title' }, 'Start with your build')),
@@ -1647,6 +1642,28 @@
     const wearing = fits.length
       ? h('div', { class: 'row' }, fits.map((s) => h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('equip.fromLast', s.key) }, `I’m wearing this: ${s.label}`)))
       : h('p', { class: 'muted' }, 'Rook only compares equipment: Weapons, Armour and Jewellery.');
+    const simple = UI.isSimple(state);
+    // Why it counts for more or less, then the same change as totals and as a table of stats.
+    const notes = cmp ? (cmp.notes || []).map((n) => h('p', { class: 'box box-note' }, n)) : null;
+    const figures = [
+      cmp && cmp.totals && cmp.totals.length
+        ? h('ul', { class: 'totals' }, cmp.totals.map((t) =>
+            h('li', { class: t.after > t.now ? 'gain' : t.after < t.now ? 'loss' : 'muted' }, `${t.label}: ${t.now}% now, ${t.after}% with this on (maximum ${t.cap}%)`)))
+        : null,
+      cmp && cmp.headline.length
+        ? h('table', { class: 'diffs' },
+            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Stat'), h('th', { scope: 'col', class: 'num' }, 'Yours'), h('th', { scope: 'col', class: 'num' }, 'This'), h('th', { scope: 'col', class: 'num' }, 'Change'))),
+            h('tbody', null, cmp.headline.map((d) =>
+              h('tr', null,
+                h('th', { scope: 'row' }, d.label),
+                h('td', { class: 'num' }, `${num(d.from)}${d.unit}`),
+                h('td', { class: 'num' }, `${num(d.to)}${d.unit}`),
+                h('td', { class: `num ${d.diff > 0 ? 'gain' : 'loss'}` }, `${d.diff > 0 ? '+' : ''}${num(d.diff)}${d.unit}`),
+              ),
+            )),
+          )
+        : null,
+    ];
     UI.append(body, [
       verdictLine(cmp, slotLabel, state),
       // What to do with it, when the answer is not simply "put it on": keep it, price it first, or how to be rid of it.
@@ -1667,7 +1684,7 @@
       !cmp && fits.length ? h('p', { class: 'muted' }, 'Nothing to compare it with yet. Wearing it? Say so.') : null,
       wearing,
       cmp ? (cmp.warnings || []).map((w) => h('p', { class: 'box box-warn' }, w)) : null,
-      cmp ? (cmp.notes || []).map((n) => h('p', { class: 'box box-note' }, n)) : null,
+      simple ? null : notes,
       cmp && cmp.survival && cmp.survival.length
         ? h('ul', { class: 'survival' }, cmp.survival.map((line) => h('li', { class: line.tone === 'gain' ? 'gain' : 'loss' }, line.text)))
         : null,
@@ -1675,24 +1692,10 @@
       cmp && cmp.engine && cmp.engine.text
         ? h('p', { class: `engine-says ${cmp.engine.tone === 'gain' ? 'gain' : cmp.engine.tone === 'loss' ? 'loss' : ''}`, role: 'status' }, cmp.engine.text)
         : null,
-      cmp && cmp.totals && cmp.totals.length
-        ? h('ul', { class: 'totals' }, cmp.totals.map((t) =>
-            h('li', { class: t.after > t.now ? 'gain' : t.after < t.now ? 'loss' : 'muted' }, `${t.label}: ${t.now}% now, ${t.after}% with this on (maximum ${t.cap}%)`)))
-        : null,
-      cmp && cmp.headline.length
-        ? h('table', { class: 'diffs' },
-            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Stat'), h('th', { scope: 'col', class: 'num' }, 'Yours'), h('th', { scope: 'col', class: 'num' }, 'This'), h('th', { scope: 'col', class: 'num' }, 'Change'))),
-            h('tbody', null, cmp.headline.map((d) =>
-              h('tr', null,
-                h('th', { scope: 'row' }, d.label),
-                h('td', { class: 'num' }, `${num(d.from)}${d.unit}`),
-                h('td', { class: 'num' }, `${num(d.to)}${d.unit}`),
-                h('td', { class: `num ${d.diff > 0 ? 'gain' : 'loss'}` }, `${d.diff > 0 ? '+' : ''}${num(d.diff)}${d.unit}`),
-              ),
-            )),
-          )
-        : null,
-      h('details', { class: 'more' }, h('summary', null, 'The item, line by line'), UI.itemCard(item)),
+      simple ? null : figures,
+      // In Simple the answer is said once (the verdict, what would be survived, the button); every figure behind
+      // it is a press away, with the item itself.
+      h('details', { class: 'more' }, h('summary', null, 'The item, line by line'), simple ? [notes, figures] : null, UI.itemCard(item)),
     ]);
   }
 

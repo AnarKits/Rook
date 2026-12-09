@@ -218,8 +218,12 @@
   }
 
   /** Craft or buy, and the orb prices the sums rest on. */
-  function costFooter(state, panel) {
+  function costFooter(state, panel, part) {
     if (state.settings.show && state.settings.show.costs === false) return null;
+    // `part`: 'buy' leaves the line about which prices are used (and the way to change them) for the foot's "More";
+    // 'prices' is that line alone. A warning that the prices are old is never put away.
+    const buy = part !== 'prices';
+    const dated = part !== 'buy';
     const m = state.coach.market;
     const prices = state.coach.prices;
     const l = panel.local;
@@ -237,22 +241,23 @@
       action = h('button', { class: 'link', type: 'button', onclick: openGear }, 'See the listings');
     }
     const when = prices && prices.asOf ? longDate(prices.asOf) : null;
+    if (!(m && buy) && !(prices && dated) && !(prices && prices.stale && buy)) return null;
     return h('div', { class: 'cost' },
-      m
+      m && buy
         ? h('div', { class: 'cost-buy' },
             h('p', { class: 'cost-line' }, h('strong', null, `${m.headline} `), m.say),
             h('div', { class: 'row' }, action, m.at && m.state !== 'none' ? h('span', { class: 'muted small' }, `Searched ${UI.ago(m.at)}.`) : null),
           )
         : null,
-      prices
+      prices && dated
         ? h('p', { class: 'muted small cost-dated' },
-            prices.allYours ? 'Costs use your own prices.' : `Costs use orb prices from ${when || 'an unknown date'}${prices.league ? ` (${prices.league})` : ''}${prices.yours ? `, ${prices.yours} of them yours` : ''}.`, ' ',
+            prices.allYours ? 'Costs use your own prices.' : `Costs use ${prices.source === 'exchange' ? 'the Currency Exchange’s prices' : 'orb prices'} from ${when || 'an unknown date'}${prices.league ? ` (${prices.league})` : ''}${prices.yours ? `, ${prices.yours} of them yours` : ''}.`, ' ',
             h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.prices)), onclick: () => { l.prices = !l.prices; refresh(); } }, l.prices ? 'Hide the prices' : 'Change prices'))
         : null,
-      prices && prices.stale
+      prices && prices.stale && buy
         ? h('p', { class: 'small snapshot-warn' }, prices.otherLeague ? `Those prices are from another league, not ${state.settings.league}. Put in what the Currency Exchange shows now.` : 'Those prices are more than three weeks old. Put in what the Currency Exchange shows now.')
         : null,
-      l.prices && prices ? pricesEditor(prices) : null,
+      l.prices && prices && dated ? pricesEditor(prices) : null,
     );
   }
 
@@ -357,6 +362,16 @@
       }
       const view = l.view || (state.lastItem ? 'item' : 'next');
       const detailOn = Boolean(state.settings.show && state.settings.show.craftDetail);
+      const simple = UI.isSimple(state);
+      // Open while the prices are being changed, and from the start when they are old (the warning asks for new ones).
+      const moreOpen = Boolean(l.prices || (l.more === undefined ? coach.prices && coach.prices.stale : l.more));
+      const footLinks = [
+        view === 'item' && coach.plan && coach.plan.detail
+          ? h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { show: { craftDetail: !detailOn } }) }, detailOn ? 'Hide the detail' : 'Show the detail: tiers and what can roll')
+          : null,
+        h('button', { class: 'link', type: 'button', onclick: () => UI.run('open.craftOfExile') }, 'Open Craft of Exile'),
+        UI.help('Path of Exile 2 does not publish how likely each Modifier is, so Rook shows what can roll, not the odds. Craft of Exile, a site of its own, collects the odds from players’ crafts.', 'Craft of Exile'),
+      ];
       UI.append(body, [
         h('div', { class: 'coach-views' }, UI.segmented({
           label: 'What the coach shows',
@@ -366,15 +381,15 @@
         })),
         view === 'item' ? itemPlan(state, panel) : nextBlock(state),
         view === 'item' ? wantedBlock(state, panel) : null,
-        costFooter(state, panel),
+        costFooter(state, panel, simple ? 'buy' : undefined),
         view === 'item' && detailOn ? detailBlock(state, panel) : null,
-        h('div', { class: 'row coach-foot' },
-          view === 'item' && coach.plan && coach.plan.detail
-            ? h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { show: { craftDetail: !detailOn } }) }, detailOn ? 'Hide the detail' : 'Show the detail: tiers and what can roll')
-            : null,
-          h('button', { class: 'link', type: 'button', onclick: () => UI.run('open.craftOfExile') }, 'Open Craft of Exile'),
-          UI.help('Path of Exile 2 does not publish how likely each Modifier is, so Rook shows what can roll, not the odds. Craft of Exile, a site of its own, collects the odds from players’ crafts.', 'Craft of Exile'),
-        ),
+        // In Simple the foot is two things: Help, and "More" for whoever wants the prices, the detail or the odds.
+        simple ? null : h('div', { class: 'row coach-foot' }, footLinks),
+        simple
+          ? h('div', { class: 'row coach-foot' },
+              h('button', { class: 'link', type: 'button', 'aria-expanded': String(moreOpen), onclick: () => { l.more = !moreOpen; if (moreOpen) l.prices = false; UI.refreshPanel('coach'); } }, moreOpen ? 'Less' : 'More: prices, detail, odds'))
+          : null,
+        simple && moreOpen ? h('div', { class: 'coach-more' }, costFooter(state, panel, 'prices'), h('div', { class: 'row coach-foot' }, footLinks)) : null,
         help(panel),
       ]);
     },

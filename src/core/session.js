@@ -33,6 +33,7 @@ const { wantedFor } = require('./craft-wanted');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
 const { findSignals, applySignals } = require('./signals');
+const { overlay: overlayPrices } = require('./price-feed');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -58,11 +59,10 @@ const DEFAULT_SETTINGS = {
   planBudget: { amount: 250, currency: 'exalted' }, // what there is to spend in all, for "best buys for a budget"
   capResists: true, // stop counting Resistance past the maximum, using the build's totals
   needsFirst: true, // what the character is short of counts extra until the gap is closed (src/core/needs.js)
-  uniquesAfterFit: true, // a unique is never ranked above an upgrade that brings utility, tech or synergy (src/core/fit.js)
   logPath: '',
   rates: { divine: null, chaos: null }, // how many Exalted Orbs one of each is worth
   // summon: bring Rook's card and his last window up, or put them away again
-  hotkeys: { toggleOverlay: 'Alt+Shift+O', summon: 'Shift+Tab', readClipboard: 'Alt+Shift+C', copyRead: 'Ctrl+C' },
+  hotkeys: { summon: 'Shift+Tab', readClipboard: 'Alt+Shift+C', copyRead: 'Ctrl+C' },
   clipboardMode: 'one', // 'one': one key of Rook's copies the item and reads it; 'key': the game's copy key, then Rook's key
   perch: { x: 0.045, y: 0.745 }, // where Rook sits, as a fraction of the screen: lower left, under the game's stash and above the Life globe
   clearClipboard: false, // empty the clipboard after reading an item, so copying the same item twice is noticed
@@ -73,7 +73,7 @@ const DEFAULT_SETTINGS = {
   alerts: 'answers',
   preset: 'simple', // which of data/overlay-presets.json is in force; 'custom' once a setting it governs is changed by hand
   // What is shown. Each part of the overlay asks about its own switch and nothing else.
-  show: { scores: false, graph: false, bestBuys: false, weights: false, recipes: false, allRewards: false, coach: true, leveling: true, guide: true, costs: true, craftDetail: false },
+  show: { scores: false, graph: false, bestBuys: false, weights: false, coach: true, guide: true, costs: true, craftDetail: false },
   look: 'raven', // Rook's plumage, one of data/looks.json
   wearableOnly: true, // searches leave out items the character cannot wear yet
   includeUniques: true, // searches may return uniques, and while levelling also look for cheap ones the character can wear
@@ -92,8 +92,6 @@ const DEFAULT_SETTINGS = {
   setupDone: false, // the Getting started guide has been finished or put away
   uiScale: 'auto', // how big everything is drawn: 'auto' (by the screen) or one of UI_SCALES
   frame: 'full', // on a wide screen, keep to: full | 21:9 | 16:9 (an area of that shape in the middle)
-  surface: 'solid', // the window's background: solid | glass (see-through)
-  skin: 'exile', // the windows' dress: exile | feather (no longer offered since 0.39.0: the colour wheel replaced it)
   opacity: 98, // how solid the window's background is, in percent (40 to 100); 0.39.0 replaced solid | glass with this
   tint: null, // the colour scheme: a hue on the colour wheel (0 to 359), or null for Rook's own bronze
   windowBox: null, // where the player dragged the window and how big they made it, as fractions of the screen ({x, y, w, h}); null: docked at an edge
@@ -142,7 +140,6 @@ const SWITCH_NEAR = 5;
 // How big Rook may be drawn, and the other look choices.
 const UI_SCALES = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 const FRAMES = ['full', '21:9', '16:9'];
-const SURFACES = ['solid', 'glass'];
 const cleanOpacity = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(40, Math.round(v))) : null);
 const cleanTint = (v) => (Number.isFinite(v) ? ((Math.round(v) % 360) + 360) % 360 : null);
 /** A window's place and size as fractions of the screen: kept on the screen, and never smaller than can be used. */
@@ -154,14 +151,18 @@ function cleanBox(b) {
   return { x: round(Math.min(1 - w, Math.max(0, b.x))), y: round(Math.min(1 - h, Math.max(0, b.y))), w: round(w), h: round(h) };
 }
 // The windows' dress: 'exile' (dark stone and bronze, to sit beside the game's own windows) or 'feather' (the original teal).
-const SKINS = ['exile', 'feather'];
 const CONTRASTS = ['normal', 'high'];
 const cleanScale = (v) => (v === 'auto' ? 'auto' : UI_SCALES.includes(v) ? v : null);
 
 // The Getting started steps a player can tick by hand.
 const SETUP_MARKS = ['preset', 'pob', 'trade']; // a mark Rook no longer knows (an older version's 'music') is dropped
 const cleanSetupMarks = (list) => (Array.isArray(list) ? [...new Set(list.filter((m) => SETUP_MARKS.includes(m)))] : null);
-const SHOW_KEYS = ['scores', 'graph', 'bestBuys', 'weights', 'recipes', 'allRewards', 'coach', 'leveling', 'guide', 'costs', 'craftDetail'];
+const SHOW_KEYS = ['scores', 'graph', 'bestBuys', 'weights', 'coach', 'guide', 'costs', 'craftDetail'];
+// Settings that were taken out: dropped from a state file as it is read, and never set again.
+// (surface and skin: the transparency slider and the colour wheel replaced them in 0.39.0. uniquesAfterFit: uniques are
+// always listed after upgrades that fit the build. hotkeys.toggleOverlay: the summon key puts Rook away.)
+const GONE_SETTINGS = ['music', 'spotify', 'surface', 'skin', 'uniquesAfterFit'];
+const GONE_HOTKEYS = ['toggleOverlay'];
 const ALERTS = ['answers', 'line', 'mark'];
 
 const TRADE_STATUS = [
@@ -290,7 +291,6 @@ class Session {
     if (typeof savedSettings.setupDone !== 'boolean') this.settings.setupDone = Boolean(savedSettings.greeted);
     this.settings.setupMarks = cleanSetupMarks(this.settings.setupMarks) || [];
     // Music was removed in 0.27.0: anything a state file still says about it is dropped, not carried along.
-    for (const gone of ['music', 'spotify']) delete this.settings[gone];
     // 0.24.0 moved the default places: the window beside the game's Inventory, Rook at the lower left, where neither
     // covers the stash or the Inventory. An install that never moved them from the old defaults is moved once;
     // one whose owner chose a place keeps it.
@@ -305,13 +305,18 @@ class Session {
     this.settings.placement = 2;
     if (!cleanScale(this.settings.uiScale)) this.settings.uiScale = 'auto';
     if (!FRAMES.includes(this.settings.frame)) this.settings.frame = 'full';
-    if (!SURFACES.includes(this.settings.surface)) this.settings.surface = 'solid';
-    if (!SKINS.includes(this.settings.skin)) this.settings.skin = 'exile';
     // 0.39.0: see-through became a slider, and the two window styles a colour wheel. What was chosen carries over once.
     if (!('opacity' in savedSettings) && savedSettings.surface === 'glass') this.settings.opacity = 80;
     if (!('tint' in savedSettings) && savedSettings.skin === 'feather') this.settings.tint = 183;
     this.settings.opacity = cleanOpacity(this.settings.opacity) || DEFAULT_SETTINGS.opacity;
     this.settings.tint = cleanTint(this.settings.tint);
+    // Music was removed in 0.27.0, and other settings since: anything a state file still says about them is dropped, not carried along.
+    for (const gone of GONE_SETTINGS) delete this.settings[gone];
+    for (const gone of GONE_HOTKEYS) delete this.settings.hotkeys[gone];
+    // The Quiet stage was Standard with less talk, and was taken out: whoever chose it is on Standard, and Rook
+    // talks as little as he did for them (how much he says, and how, are left as they were saved).
+    if (this.settings.preset === 'quiet') this.settings.preset = 'standard';
+    if (this.settings.offerPending === 'quiet') this.settings.offerPending = null;
     this.settings.windowBox = cleanBox(this.settings.windowBox);
     if (!['call', 'always'].includes(this.settings.presence)) this.settings.presence = 'call';
     if (!CONTRASTS.includes(this.settings.contrast)) this.settings.contrast = 'normal';
@@ -355,6 +360,8 @@ class Session {
     registerLabels(this.data.seed && this.data.seed.labels);
     this.recipeProblems = validateRecipes(this.data.recipes.recipes);
     // The orb prices file is one a player is invited to edit, so a mistake in it is reported, not fatal.
+    this.shippedPrices = this.data.orbPrices; // as shipped (or hand-edited); the Currency Exchange's figures are laid over a copy
+    this.publishedPrices = null;
     this.priceProblems = this.data.orbPricesError ? [String(this.data.orbPricesError)] : validateOrbPrices(this.data.orbPrices);
     this.levelGuide = new LevelingGuide(this.data.leveling);
     this.tracker = new LogTracker();
@@ -467,6 +474,21 @@ class Session {
   }
 
   /** What the app knows of a newer Rook (src/main/updater.js). Kept here only so the page is shown it. */
+  /**
+   * Rook's published price file (the Currency Exchange's figures), read once at start by the main process.
+   * Laid over the shipped prices for the player's league; the player's own figures still win.
+   */
+  setPublishedPrices(published) {
+    this.publishedPrices = published && typeof published === 'object' ? published : null;
+    this._applyPrices();
+    this._changed();
+  }
+
+  _applyPrices() {
+    this.data.orbPrices = overlayPrices(this.publishedPrices, this.settings.league, this.shippedPrices) || this.shippedPrices;
+    this._craftMemo = null;
+  }
+
   setUpdate(update) {
     this.update = update || null;
     this._changed();
@@ -965,7 +987,7 @@ class Session {
       needs: this._needs(),
       // What an upgrade brings beyond its score, and where uniques stand beside one that brings something.
       fit: { data: this.data.fit || null, signature: this._signature(), weights: this.weights },
-      uniquesAfterFit: this.settings.uniquesAfterFit !== false,
+      uniquesAfterFit: true, // always: a unique is never ranked above an upgrade that brings utility, tech or synergy (src/core/fit.js)
       quiver: offHand && offHand.itemClass === 'Quivers' ? offHand : null,
       bowBoost: quiverBoost(this._equipped('weapon1')),
     };
@@ -1316,7 +1338,6 @@ class Session {
       this.settings.rates,
       this.settings.capResists !== false,
       this._needs(),
-      this.settings.uniquesAfterFit !== false,
       Object.entries(this.tradeState.results).map(([slot, r]) => [slot, r.at, r.rev || 0, (r.deals || []).length]),
     ]);
     if (this._planMemo && this._planMemo.key === key) return this._planMemo.plan;
@@ -1516,8 +1537,6 @@ class Session {
         market: this._craftOrBuy(!this.coach.active && plan && plan.kind === 'cannot' ? null : this.coach.active || !craftCost || !(craftCost.next || craftCost.finish) ? craftCost : planCost || craftCost),
         priceProblems: this.priceProblems,
       },
-      recipes: this.data.recipes.recipes.map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, needs: r.needs, steps: r.steps })),
-      recipeProblems: this.recipeProblems,
       leveling: {
         asOf: this.data.leveling.asOf,
         zone: zone ? { code: zone.code, name: zone.name, rewards: (zone.rewards || []).map((r) => ({ ...r, done: done.has(r.id) })) } : null,
@@ -1636,8 +1655,8 @@ class Session {
     // Anything else is refused and the setting stands.
     if ('uiScale' in p) next.uiScale = cleanScale(p.uiScale) || this.settings.uiScale;
     if ('frame' in p && !FRAMES.includes(p.frame)) next.frame = this.settings.frame;
-    if ('surface' in p && !SURFACES.includes(p.surface)) next.surface = this.settings.surface;
-    if ('skin' in p && !SKINS.includes(p.skin)) next.skin = this.settings.skin;
+    for (const gone of GONE_SETTINGS) delete next[gone];
+    for (const gone of GONE_HOTKEYS) delete next.hotkeys[gone];
     for (const key of ['updates', 'startWithWindows']) if (key in p && typeof p[key] !== 'boolean') next[key] = this.settings[key];
     if ('skipVersion' in p && !(p.skipVersion === null || /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(String(p.skipVersion)))) next.skipVersion = this.settings.skipVersion;
     if ('opacity' in p) next.opacity = cleanOpacity(p.opacity) || this.settings.opacity;
@@ -1652,12 +1671,12 @@ class Session {
     next.preset = this.settings.preset;
     if (!p._preset && ('alerts' in p || 'tidy' in p || 'chattiness' in p || p.show)) next.preset = this._presetFor(next);
     delete next._preset;
-    if ('uniquesAfterFit' in p && typeof p.uniquesAfterFit !== 'boolean') next.uniquesAfterFit = this.settings.uniquesAfterFit !== false;
-    const uniquesMoved = next.uniquesAfterFit !== (this.settings.uniquesAfterFit !== false);
     // Only a true or a false moves the switch for what the character is short of.
     if ('needsFirst' in p && typeof p.needsFirst !== 'boolean') next.needsFirst = this.settings.needsFirst !== false;
     const capChanged = ('capResists' in p && Boolean(p.capResists) !== (this.settings.capResists !== false)) || next.needsFirst !== (this.settings.needsFirst !== false);
+    const leagueChanged = next.league !== this.settings.league;
     this.settings = next;
+    if (leagueChanged) this._applyPrices();
     this.brain.setSettings(this.settings);
     if (capChanged) {
       // The suggestions lean on this too; weights set by hand are left alone.
@@ -1667,7 +1686,7 @@ class Session {
       }
       this._rerankDeals();
     }
-    if (p.rates || (uniquesMoved && !capChanged)) this._rerankDeals();
+    if (p.rates) this._rerankDeals();
     this._save();
     this._changed();
     return this.settings;
@@ -1710,7 +1729,7 @@ class Session {
       ...this.settings,
       ...(ALERTS.includes(sets.alerts) ? { alerts: sets.alerts } : {}),
       ...(typeof sets.tidy === 'boolean' ? { tidy: sets.tidy } : {}),
-      // How much he says of his own accord goes with the stage: Quiet is quiet, the others put his voice back.
+      // How much he says of his own accord goes with the stage: picking one puts his voice back to that stage's.
       // (Only when the player picks a stage: settings read at start-up keep the loudness they were saved with.)
       ...(voice && ['quiet', 'normal', 'chatty'].includes(sets.chattiness) ? { chattiness: sets.chattiness } : {}),
       show,
@@ -3235,6 +3254,7 @@ class Session {
       prices: {
         asOf: book.asOf,
         league: book.league,
+        source: book.source,
         old: book.old,
         otherLeague: book.otherLeague,
         stale: book.stale,
@@ -3302,7 +3322,7 @@ class Session {
     if (!Object.keys(pricesOf(this.data.orbPrices)).length) return null;
     const book = priceBook(this.data.orbPrices, this.settings, this.now());
     const list = Object.keys(book.shipped).map((name) => ({ name, each: book.each[name], shipped: book.shipped[name], yours: book.yours.includes(name), ...(RATE_FOR[name] ? { rate: RATE_FOR[name] } : {}) }));
-    return { asOf: book.asOf, league: book.league, old: book.old, otherLeague: book.otherLeague, stale: book.stale, yours: list.filter((orb) => orb.yours).length, allYours: book.allYours, list };
+    return { asOf: book.asOf, league: book.league, source: book.source, old: book.old, otherLeague: book.otherLeague, stale: book.stale, yours: list.filter((orb) => orb.yours).length, allYours: book.allYours, list };
   }
 
   _craftPlan() {

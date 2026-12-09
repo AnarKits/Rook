@@ -326,7 +326,7 @@ test('session: presets set what is shown, a change by hand makes it Custom, and 
   assert.equal(state.settings.alerts, 'answers');
   assert.equal(state.settings.show.scores, false);
   assert.equal(state.settings.show.guide, true);
-  assert.deepEqual(state.presets.map((x) => x.id), ['simple', 'standard', 'quiet', 'full']);
+  assert.deepEqual(state.presets.map((x) => x.id), ['simple', 'standard', 'full']);
   assert.equal(state.bond, undefined, 'the nest is gone');
 
   session.applyPreset('full');
@@ -643,21 +643,21 @@ test('session: what the character is short of counts first, in the scores, the s
   const cu = state.checklist.checkup;
   assert.deepEqual(cu.lines.map((line) => line.id), ['attributes', 'spirit', 'mana', 'accuracy', 'chaos', 'wearable', 'maxhit']);
   assert.equal(cu.lines.find((line) => line.id === 'chaos').pass, true, 'Chaos Resistance 11% of the 0% asked for after the acts');
-  assert.equal(state.settings.uniquesAfterFit, true);
-  session.setSettings({ uniquesAfterFit: 'no' });
-  assert.equal(session.getState().settings.uniquesAfterFit, true, 'only a true or false moves the switch');
+  // Uniques are always listed after upgrades that fit the build: it is no longer a switch.
+  assert.equal('uniquesAfterFit' in state.settings, false);
+  session.setSettings({ uniquesAfterFit: false });
+  assert.equal('uniquesAfterFit' in session.getState().settings, false);
+  assert.equal(session._buildContext().uniquesAfterFit, true);
 
   // A piece that is not worn (a guide's, say) is scored as the slot sees it, like any listing.
   const { compareItems } = require('../src/core/upgrade-score');
   const theirs = parseItemText('Item Class: Rings\nRarity: Rare\nGuide Loop\nIron Ring\n--------\nItem Level: 60\n--------\n+40% to Cold Resistance\n+150 to maximum Life');
   assert.equal(session._wornScore(theirs, 'ring1'), compareItems(theirs, session._equipped('ring1'), session.weights, session._buildContext()).candidate.total);
 
-  // The windows' dress: stone and bronze unless the player chooses the feather; anything else is refused.
-  assert.equal(session.getState().settings.skin, 'exile');
-  session.setSettings({ skin: 'neon' });
-  assert.equal(session.getState().settings.skin, 'exile');
-  session.setSettings({ skin: 'feather' });
-  assert.equal(session.getState().settings.skin, 'feather');
+  // The windows' dress and background are no longer settings: the colour wheel and the transparency slider replaced them.
+  session.setSettings({ skin: 'feather', surface: 'glass' });
+  assert.equal('skin' in session.getState().settings, false);
+  assert.equal('surface' in session.getState().settings, false);
 
   // The build's main skill decides which skill levels are worth anything, and the page is told which skill that is.
   {
@@ -4027,6 +4027,7 @@ test('0.39.0: how solid the window is, its colour, and where it was dragged to a
   const old = makeSession({ saved: { settings: { league: 'Standard', surface: 'glass', skin: 'feather' } } });
   old.session.start();
   assert.deepEqual([old.session.settings.opacity, old.session.settings.tint], [80, 183]);
+  assert.equal('surface' in old.session.settings || 'skin' in old.session.settings, false, 'the old settings themselves are dropped');
 });
 
 test('0.20.0: size, wide-screen area, window background and contrast are settings, kept clean', () => {
@@ -4035,14 +4036,13 @@ test('0.20.0: size, wide-screen area, window background and contrast are setting
   const s = () => session.getState().settings;
   assert.equal(s().uiScale, 'auto');
   assert.equal(s().frame, 'full');
-  assert.equal(s().surface, 'solid');
   assert.equal(s().contrast, 'normal');
-  session.setSettings({ uiScale: 1.5, frame: '16:9', surface: 'glass', contrast: 'high' });
-  assert.deepEqual([s().uiScale, s().frame, s().surface, s().contrast], [1.5, '16:9', 'glass', 'high']);
+  session.setSettings({ uiScale: 1.5, frame: '16:9', contrast: 'high' });
+  assert.deepEqual([s().uiScale, s().frame, s().contrast], [1.5, '16:9', 'high']);
   assert.equal(saved().settings.uiScale, 1.5);
   // Nonsense is refused and the setting stands.
-  session.setSettings({ uiScale: 9, frame: '4:3', surface: 'mirror', contrast: 'loud' });
-  assert.deepEqual([s().uiScale, s().frame, s().surface, s().contrast], [1.5, '16:9', 'glass', 'high']);
+  session.setSettings({ uiScale: 9, frame: '4:3', contrast: 'loud' });
+  assert.deepEqual([s().uiScale, s().frame, s().contrast], [1.5, '16:9', 'high']);
   session.setSettings({ uiScale: 'auto' });
   assert.equal(s().uiScale, 'auto');
   // A file edited by hand is put right on reading.
@@ -4460,12 +4460,12 @@ test('0.33.0 what now: Rook always has one next thing, and it follows what has h
   assert.equal(now.open.panel, 'coach');
 });
 
-test('0.34.0 stages: a Quiet preset, and Rook offers the next stage once when he sees progress', () => {
+test('0.34.0 stages: Rook offers the next stage once when he sees progress (the Quiet stage is gone: three remain)', () => {
   const { session, events, saved } = makeSession();
   session.start();
   session.importSample();
   let state = session.getState();
-  assert.deepEqual(state.presets.map((x) => x.id), ['simple', 'standard', 'quiet', 'full']);
+  assert.deepEqual(state.presets.map((x) => x.id), ['simple', 'standard', 'full']);
   assert.equal(state.settings.preset, 'simple');
 
   // Not on a few copies, nor before a first trade.
@@ -4509,18 +4509,16 @@ test('0.34.0 stages: a Quiet preset, and Rook offers the next stage once when he
     assert.ok(crowSays(mute.events).includes('stageOffer'));
   }
 
-  // Taken up: Standard. Much later, Quiet is offered the same way.
+  // Taken up: Standard. Nothing follows it: the Quiet stage was Standard with less talk, and is no longer offered.
   session.applyPreset('standard');
-  for (let i = 0; i < 200; i += 1) copy();
-  assert.ok(saved().settings.offered.includes('quiet'));
-  assert.deepEqual(session.getState().stageOffer, { to: 'quiet', name: 'Quiet' });
-  session.applyPreset('quiet');
+  for (let i = 0; i < 200; i += 1) assert.ok(!copy().includes('stageOffer'), 'Standard is the last stage offered');
   assert.equal(session.getState().stageOffer, null, 'answered');
+  assert.deepEqual(saved().settings.offered, ['standard']);
+  assert.throws(() => session.applyPreset('quiet'), /does not exist/);
   state = session.getState();
-  assert.equal(state.settings.preset, 'quiet');
-  assert.equal(state.settings.chattiness, 'quiet', 'in Quiet he speaks only when it matters');
-  assert.equal(state.settings.show.scores, true, 'and shows what Standard shows');
+  assert.equal(state.settings.show.scores, true);
   // Back to Simple puts his voice back.
+  session.setSettings({ chattiness: 'quiet' });
   session.applyPreset('simple');
   assert.equal(session.getState().settings.chattiness, 'normal');
   // (0.34.0 review) How much he says is part of a stage: changed by hand, the name no longer fits.
@@ -4529,13 +4527,24 @@ test('0.34.0 stages: a Quiet preset, and Rook offers the next stage once when he
   assert.equal(session.getState().settings.preset, 'custom');
   session.setSettings({ chattiness: 'normal' });
   assert.equal(session.getState().settings.preset, 'standard');
-  session.applyPreset('quiet');
-  session.setSettings({ chattiness: 'chatty' });
-  assert.equal(session.getState().settings.preset, 'custom', 'Quiet and chatty is not Quiet');
   session.applyPreset('simple');
   session.hush();
   assert.equal(session.getState().settings.preset, 'custom', 'hushed by hand');
   session.applyPreset('simple');
+  // A player who had chosen Quiet is on Standard now, and Rook talks as little as he did for them.
+  {
+    const was = makeSession({ saved: { settings: { preset: 'quiet', chattiness: 'quiet', alerts: 'answers', tidy: true, offered: ['standard', 'quiet'], offerPending: 'quiet', show: { scores: true, graph: true, bestBuys: true, weights: false, recipes: true, craftDetail: true } } } });
+    was.session.start();
+    const st = was.session.getState();
+    assert.equal(st.settings.preset, 'standard');
+    assert.equal(st.settings.chattiness, 'quiet', 'the quieter talk is kept');
+    assert.equal(st.settings.alerts, 'answers', 'and so is how he tells them things');
+    assert.equal(st.settings.show.scores, true);
+    assert.equal(st.stageOffer, null, 'an offer of a stage that is gone does not wait in Settings');
+    was.session.setSettings({ tradeIntro: false });
+    assert.equal(was.saved().settings.preset, 'standard');
+    assert.equal(was.saved().settings.chattiness, 'quiet');
+  }
   // A player on Full, or with settings of their own, is never offered a stage.
   const full = makeSession();
   full.session.start(); full.session.importSample(); full.session.applyPreset('full'); full.session.setSettings({ tradeIntro: false });
@@ -4605,4 +4614,44 @@ test('0.37.0: after a release that rebuilt the game, Rook says his own lists are
   // Lists made after the release: nothing to say.
   after.session.data = { ...after.session.data, book: { ...after.session.data.book, madeAt: '2026-12-20' }, gems: { ...after.session.data.gems, made: '2026-12-20' } };
   assert.equal(after.session.getState().dataStale, null);
+});
+
+test('prices: the session lays the published figures over the shipped ones for the player\'s league, and takes them off in another', () => {
+  const feed = require('../src/core/price-feed');
+  const { session } = makeSession();
+  const market = (other, orbs, exalted) => ({ league: 'Standard', market_pair: [other, feed.EXALTED], volume_traded: { [other]: orbs, [feed.EXALTED]: exalted } });
+  const published = feed.makeFile([{ markets: [market('Metadata/Items/Currency/CurrencyUpgradeMagicToRare', 100, 20)] }], session.now());
+  session.setSettings({ league: 'Standard' });
+  session.setPublishedPrices(published);
+  let list = session._priceList();
+  assert.equal(list.source, 'exchange');
+  assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, 0.2);
+  assert.equal(list.list.find((o) => o.name === 'Orb of Transmutation').each, P('Orb of Transmutation'), 'not in the file: as shipped');
+  session.setSettings({ league: 'Hardcore' });
+  list = session._priceList();
+  assert.equal(list.source, 'shipped');
+  assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, P('Regal Orb'));
+  session.setPublishedPrices('rubbish');
+  assert.equal(session._priceList().source, 'shipped');
+});
+
+test('declutter: settings and state that no page uses are gone, and an old state file is put right', () => {
+  const old = makeSession({ saved: { settings: { league: 'Standard', preset: 'custom', hotkeys: { toggleOverlay: 'Alt+Shift+O', summon: 'Alt+Shift+R' }, show: { recipes: true, allRewards: true, leveling: false, scores: true } } } });
+  old.session.start();
+  const st = old.session.getState();
+  // The key that hid the whole overlay is gone (the summon key puts Rook away); the others stand.
+  assert.deepEqual(Object.keys(st.settings.hotkeys).sort(), ['copyRead', 'readClipboard', 'summon']);
+  assert.equal(st.settings.hotkeys.summon, 'Alt+Shift+R');
+  old.session.setSettings({ hotkeys: { toggleOverlay: 'F9' } });
+  assert.equal('toggleOverlay' in old.session.getState().settings.hotkeys, false);
+  assert.equal('toggleOverlay' in old.saved().settings.hotkeys, false);
+  // Switches for pages taken out long ago.
+  assert.deepEqual(Object.keys(st.settings.show).sort(), ['bestBuys', 'coach', 'costs', 'craftDetail', 'graph', 'guide', 'scores', 'weights']);
+  assert.equal(st.settings.show.scores, true);
+  old.session.setSettings({ show: { recipes: true } });
+  assert.equal('recipes' in old.session.getState().settings.show, false);
+  // The old recipe list is no longer sent to the page (the coach's plans replaced it); a mistake in the file is still found.
+  assert.equal('recipes' in st, false);
+  assert.equal('recipeProblems' in st, false);
+  assert.deepEqual(old.session.recipeProblems, []);
 });

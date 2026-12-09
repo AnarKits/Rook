@@ -1,0 +1,41 @@
+# Makes Rook's price file from the game's public Currency Exchange feed and publishes it on the `prices`
+# branch, where a player's copy of Rook reads it once when he starts (src/core/price-feed.js).
+# One reader here, a few requests every six hours, instead of every player's PC asking the game.
+name: Prices
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the feed and make the file
+        run: |
+          mkdir -p out
+          node scripts/make-prices.js out/prices.json 12
+      - name: Publish on the prices branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          printf 'Orb prices for Rook, made by .github/workflows/prices.yml on main. Nothing here is edited by hand.\n' > README.md
+          git init -q -b prices
+          git config user.name "Rook"
+          git config user.email "noreply@github.com"
+          git add prices.json README.md
+          git commit -q -m "Prices"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" prices

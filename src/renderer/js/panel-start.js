@@ -101,9 +101,9 @@
   }
 
   /** A minute with the character sheet first; Path of Building, which reads everything, for those who want it. */
-  function characterStep(state, panel) {
-    const l = panel.local;
+  function characterStep(state) {
     const typed = state.build && state.build.typed;
+    const following = state.build && state.build.source && state.build.source.kind === 'file';
     return [
       state.build && !typed
         ? h('p', { class: 'box box-ok' }, 'Rook has your build from Path of Building.')
@@ -111,64 +111,14 @@
             typed ? h('p', { class: 'box box-ok' }, 'Rook has your numbers. Next: show him your weapon. Hover it in game, copy it, and say you are wearing it.') : h('p', null, 'Five numbers, one minute: Rook says what to fix first.'),
             UI.typedForm(state, () => UI.refreshPanel('start')),
           ],
-      h('button', { class: 'link', type: 'button', 'aria-expanded': String(Boolean(l.pobOpen)), onclick: () => { l.pobOpen = !l.pobOpen; UI.refreshPanel('start'); } }, l.pobOpen ? 'Hide Path of Building' : 'Or use Path of Building: gear and skills too, about ten minutes'),
-      l.pobOpen ? pobStep(state, panel) : null,
+      // Path of Building has a page of its own (panel-pob.js): here, one line and the way there.
+      h('div', { class: 'row' },
+        h('span', { class: 'small' }, following ? `Following ${state.build.source.name}.` : 'Or use Path of Building: gear and skills too, about ten minutes.'),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.openPanel('pob') }, 'Path of Building, step by step'),
+        UI.help(`Path of Building is a free community planner. Rook reads the build you save there: your gear, skills and Resistances. Following a build guide? Copy its Path of Building code${state.support && state.support.hasContact ? ' or link' : ''}, then open the Gear checker, Guide: Rook compares you with it.`, 'Path of Building'),
+      ),
       // Following a guide: the build file the game's own Build Planner shows says which skills and passives it uses.
       state.build && !typed ? null : UI.planPicker(state, () => UI.refreshPanel('start')),
-    ];
-  }
-
-  function pobStep(state, panel) {
-    const l = panel.local;
-    const files = l.files || null;
-    const sub = (title, ...body) => h('li', { class: 'start-sub' }, h('p', { class: 'start-sub-title' }, title), ...body);
-    return [
-      h('p', null, 'Path of Building is a free community planner. Rook reads the build you save there: your gear, skills and Resistances.'),
-      h('ol', { class: 'start-subs' },
-        sub('Install Path of Building for Path of Exile 2',
-          h('p', { class: 'small' }, 'Run the Setup file from its makers’ page. Take the PoE2 version.'),
-          h('div', { class: 'row' }, h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('open.pob') }, 'Open the download page')),
-        ),
-        sub('Let your characters be seen',
-          h('p', { class: 'small' }, 'Signed in on pathofexile.com, open My Account, then Privacy, and make sure your characters are not hidden.'),
-        ),
-        sub('Import your character',
-          h('p', { class: 'small' }, 'Start a new build and press Import/Export Build (top left). Under Character Import, type your account name exactly as pathofexile.com shows it, capitals and # numbers included, and press Start. Pick your league and character, then press Passive Tree and Jewels, and Items and Skills.'),
-        ),
-        sub('Tell it how far into the campaign you are',
-          h('p', { class: 'small' }, 'On the Configuration tab, set the resistance penalty to the act you have reached. Its Resistances then match your character sheet.'),
-        ),
-        sub('Save it',
-          h('p', { class: 'small' }, 'Press Ctrl+S and name the build. It saves to Documents, Path of Building (PoE2), Builds, where Rook looks.'),
-        ),
-        sub('Point Rook at it',
-          state.build && state.build.source && state.build.source.kind === 'file'
-            ? h('p', { class: 'box box-ok' }, `Following ${state.build.source.name}.`)
-            : files === null
-              ? h('div', { class: 'row' }, h('button', { class: 'btn btn-primary btn-small', type: 'button', onclick: () => loadFiles(panel) }, 'Show my saved builds'))
-              : files.length
-                ? h('ul', { class: 'files' }, files.slice(0, 5).map((f) =>
-                    h('li', null, h('button', { class: 'file', type: 'button', onclick: () => follow(panel, f.path) },
-                      h('span', { class: 'file-name' }, f.name),
-                      h('span', { class: 'file-when' }, `saved ${UI.ago(f.at)}`),
-                    ))))
-                : [
-                    h('p', { class: 'muted small' }, 'No saved builds found yet. Save one in Path of Building (step 5), then look again.'),
-                    h('div', { class: 'row' },
-                      h('button', { class: 'btn btn-small', type: 'button', onclick: () => loadFiles(panel) }, 'Look again'),
-                      h('button', { class: 'link', type: 'button', onclick: () => follow(panel, null) }, 'Choose the file myself'),
-                    ),
-                  ],
-          l.error ? h('p', { class: 'box box-warn', role: 'alert' }, l.error) : null,
-        ),
-        sub('Keep it up to date',
-          h('p', { class: 'small' }, 'When your gear changes: Import/Export Build, import Items and Skills again, then Ctrl+S. Rook reads the file again himself.'),
-        ),
-      ),
-      h('div', { class: 'row' }, h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.openPanel('pob') }, 'Path of Building, step by step')),
-      h('p', { class: 'muted small' }, 'The long version, with fixes for when something does not match the game.'),
-      h('p', { class: 'muted small' }, `Following a build guide? Copy its Path of Building code${state.support && state.support.hasContact ? ' or link' : ''}, then open the Gear checker, Guide. Rook compares you with it.`),
-      state.build ? null : h('p', { class: 'muted small' }, `No Path of Building? Hover each item you wear, press ${UI.copyKeys(state)}, and choose “I’m wearing this” on the Compare tab.`),
     ];
   }
 
@@ -184,31 +134,6 @@
         h('button', { class: 'link', type: 'button', onclick: () => mark(state, 'trade') }, 'Not now'),
       ),
     ];
-  }
-
-  // ------------------------------------------------------------------ helpers
-
-  async function loadFiles(panel) {
-    try {
-      const found = await UI.call('build.files');
-      panel.local.files = (found && found.files) || [];
-      panel.local.error = null;
-    } catch (err) {
-      panel.local.files = [];
-      panel.local.error = err.message || String(err);
-    }
-    UI.renderPanels();
-  }
-
-  async function follow(panel, path) {
-    try {
-      if (path) await UI.call('build.follow', path);
-      else await UI.call('build.pick');
-      panel.local.error = null;
-    } catch (err) {
-      panel.local.error = err.message || String(err);
-    }
-    UI.renderPanels();
   }
 
   // ------------------------------------------------------------------ the page
