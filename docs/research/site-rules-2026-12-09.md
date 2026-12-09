@@ -85,6 +85,8 @@ Says (https://poe2db.tw/us/General_disclaimer): "Wikis Content is available unde
 
 Inferred: non-commercial share-alike cannot be mixed into GPL-3.0, so link and restate by hand only. A permissive robots file is not permission to copy.
 
+Privacy page (pasted by the owner on 9 Dec 2026; "Last updated: (2020/9/1)", written for poedb.tw): about visitors only (log data such as IP address and pages visited, Google Analytics, cookies). Nothing about tools, an API or automated reading. Its last line repeats the licence: "Wikis Content is available under CC BY-NC-SA 3.0 unless otherwise noted." So the page changes nothing, and confirms the licence at first hand: Rook may link to poe2db and a person may read it and restate a fact in their own words, with credit; its text and tables may not be shipped inside Rook (GPL lets anyone sell a copy, which "non-commercial" forbids, and "share-alike" would require Rook's data to take poe2db's licence). To do more, the only route is to ask its owner (Reddit: /u/chuanhsing).
+
 ## 4. PoE2 wiki
 
 Could not read: poe2wiki.net and poewiki.net copyright pages both returned an "Access Denied" page from the Anubis bot filter. Licence (CC BY-NC-SA 3.0, from the earlier research and poe2db's statement that it reuses wiki content under it) is second-hand. API and bot policy: unknown.
@@ -148,7 +150,7 @@ Inferred: one small price file a day, published as part of Rook's own project an
 | https://poe.ninja/privacy | 403 here; pasted by the owner, see section 2 |
 | https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki:Copyrights | Access Denied (Anubis) |
 | https://www.poewiki.net/wiki/Path_of_Exile_Wiki:Copyrights | Access Denied (Anubis) |
-| https://poe2db.tw/us/Privacy | 404 |
+| https://poe2db.tw/us/Privacy | 404 here; pasted by the owner, see section 3 |
 | https://api.poe2scout.com/swagger | Needs JavaScript; `/openapi.json` 404 |
 | https://www.craftofexile.com/weightings?game=poe2 | Not re-fetched; owner's paste stands |
 | https://maxroll.gg/terms-of-service, https://maxroll.gg/terms | 404 |
