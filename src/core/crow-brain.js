@@ -95,7 +95,7 @@ class CrowBrain {
   _copyKeys() {
     const key = this.settings.hotkeys && this.settings.hotkeys.readClipboard;
     // The one-key way: his key does both.
-    if (this.settings.clipboardMode === 'one') return (this.settings.hotkeys && this.settings.hotkeys.copyRead) || 'Ctrl+D';
+    if (this.settings.clipboardMode === 'one') return (this.settings.hotkeys && this.settings.hotkeys.copyRead) || 'Ctrl+C';
     return this.settings.clipboardMode === 'key' && key ? `Ctrl+Alt+C, then ${key}` : 'Ctrl+Alt+C';
   }
 

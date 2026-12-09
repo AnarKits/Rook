@@ -291,6 +291,103 @@
     );
   };
 
+  /**
+   * A slider: press anywhere on the track or drag along it (mouse alone, nothing typed). `onInput` is told the
+   * value under the pointer as it moves, to show the change; `onChange` is told once, when the button is let go.
+   * @param {{label: string, value: number, min: number, max: number, step?: number, unit?: string, onInput?: (v: number) => void, onChange: (v: number) => void}} o
+   */
+  UI.slider = function slider(o) {
+    const step = o.step || 1;
+    let value = UI.clamp(Number.isFinite(o.value) ? o.value : o.min, o.min, o.max);
+    const knob = h('span', { class: 'slider-knob' });
+    const said = h('span', { class: 'slider-value' });
+    const track = h('div', { class: 'slider-track', role: 'slider', tabindex: '0', 'aria-label': o.label, 'aria-valuemin': String(o.min), 'aria-valuemax': String(o.max) }, knob);
+    const show = () => {
+      knob.style.left = `${((value - o.min) / (o.max - o.min)) * 100}%`;
+      said.textContent = `${value}${o.unit || ''}`;
+      track.setAttribute('aria-valuenow', String(value));
+    };
+    const at = (e) => {
+      const box = track.getBoundingClientRect();
+      const share = UI.clamp((e.clientX - box.left) / Math.max(1, box.width), 0, 1);
+      value = UI.clamp(Math.round((o.min + share * (o.max - o.min)) / step) * step, o.min, o.max);
+      show();
+      if (o.onInput) o.onInput(value);
+    };
+    let held = false;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      held = true;
+      try { track.setPointerCapture(e.pointerId); } catch (_) { /* the pointer has already gone */ }
+      at(e);
+    });
+    track.addEventListener('pointermove', (e) => { if (held) at(e); });
+    const end = () => { if (!held) return; held = false; o.onChange(value); };
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+    track.addEventListener('lostpointercapture', end);
+    // Keyboard (in typing mode): the arrow keys step once.
+    track.addEventListener('keydown', (e) => {
+      const by = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0;
+      if (!by) return;
+      e.preventDefault();
+      value = UI.clamp(value + by, o.min, o.max);
+      show();
+      if (o.onInput) o.onInput(value);
+      o.onChange(value);
+    });
+    show();
+    return h('div', { class: 'slider' }, track, said);
+  };
+
+  /**
+   * A colour wheel: press or drag on the ring to pick a hue. The middle shows the scheme as it would be.
+   * @param {{label: string, value: number|null, onInput?: (hue: number) => void, onChange: (hue: number) => void}} o
+   */
+  UI.colourWheel = function colourWheel(o) {
+    const dot = h('span', { class: 'wheel-dot' });
+    const middle = h('span', { class: 'wheel-middle' }, 'Rook');
+    const wheel = h('div', { class: 'wheel', role: 'slider', tabindex: '0', 'aria-label': o.label, 'aria-valuemin': '0', 'aria-valuemax': '359' }, middle, dot);
+    let hue = Number.isFinite(o.value) ? o.value : UI.theme.OWN_HUE;
+    const show = () => {
+      const a = ((hue - 90) * Math.PI) / 180;
+      // On the ring, halfway between its outer edge and the middle.
+      dot.style.left = `${50 + Math.cos(a) * 41}%`;
+      dot.style.top = `${50 + Math.sin(a) * 41}%`;
+      dot.style.background = `hsl(${hue}, 45%, 58%)`;
+      wheel.setAttribute('aria-valuenow', String(hue));
+    };
+    const at = (e) => {
+      const box = wheel.getBoundingClientRect();
+      hue = UI.theme.hueAt(e.clientX, e.clientY, box.left + box.width / 2, box.top + box.height / 2);
+      show();
+      if (o.onInput) o.onInput(hue);
+    };
+    let held = false;
+    wheel.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      held = true;
+      try { wheel.setPointerCapture(e.pointerId); } catch (_) { /* the pointer has already gone */ }
+      at(e);
+    });
+    wheel.addEventListener('pointermove', (e) => { if (held) at(e); });
+    const end = () => { if (!held) return; held = false; o.onChange(hue); };
+    wheel.addEventListener('pointerup', end);
+    wheel.addEventListener('pointercancel', end);
+    wheel.addEventListener('lostpointercapture', end);
+    wheel.addEventListener('keydown', (e) => {
+      const by = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 5 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -5 : 0;
+      if (!by) return;
+      e.preventDefault();
+      hue = (hue + by + 360) % 360;
+      show();
+      if (o.onInput) o.onInput(hue);
+      o.onChange(hue);
+    });
+    show();
+    return wheel;
+  };
+
   // ---- The "?" mark: how to use a thing, said only when asked for.
   // One bubble for the whole page, shown beside whichever mark the pointer rests on. A click pins it (for a
   // touch screen, or to read it without holding still); a click anywhere else, a scroll or Escape puts it away.

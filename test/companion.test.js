@@ -1382,6 +1382,45 @@ test('session: the stat list can be fetched afresh, listings teach new stats, an
 
 const layout = require('../src/renderer/js/layout.js');
 
+test('layout: a window the player dragged or resized keeps its place, on the screen and big enough to use', () => {
+  const screen = { w: 1920, h: 1080 };
+  assert.deepEqual(layout.boxRect(screen, { x: 0.5, y: 0.25, w: 0.25, h: 0.5 }), { x: 960, y: 270, w: 480, h: 540 });
+  // Dragged off the edge, or kept from a bigger screen: held on this one.
+  const held = layout.boxRect(screen, { x: 0.95, y: 0.9, w: 0.25, h: 0.5 });
+  assert.ok(held.x + held.w <= 1920 - layout.MARGIN && held.y + held.h <= 1080 - layout.MARGIN);
+  assert.deepEqual([layout.boxRect(screen, { x: 0.1, y: 0.1, w: 0.01, h: 0.01 }).w, layout.boxRect(screen, { x: 0.1, y: 0.1, w: 0.01, h: 0.01 }).h], [layout.MIN_BOX.w, layout.MIN_BOX.h]);
+  // What is kept gives the same pixels back.
+  const rect = { x: 400, y: 120, w: 700, h: 600 };
+  assert.deepEqual(layout.boxRect(screen, layout.boxOf(screen, rect)), rect);
+  // A corner follows the pointer; the opposite corner stays where it was.
+  const se = layout.resizeRect(rect, 'se', { dx: 100, dy: -50 }, screen);
+  assert.deepEqual(se, { x: 400, y: 120, w: 800, h: 550 });
+  const nw = layout.resizeRect(rect, 'nw', { dx: 100, dy: 50 }, screen);
+  assert.deepEqual([nw.x, nw.y, nw.x + nw.w, nw.y + nw.h], [500, 170, 1100, 720]);
+  // Never smaller than can be used, never off the screen.
+  const tiny = layout.resizeRect(rect, 'nw', { dx: 5000, dy: 5000 }, screen);
+  assert.deepEqual([tiny.w, tiny.h, tiny.x + tiny.w, tiny.y + tiny.h], [layout.MIN_BOX.w, layout.MIN_BOX.h, 1100, 720]);
+  const huge = layout.resizeRect(rect, 'se', { dx: 5000, dy: 5000 }, screen);
+  assert.deepEqual([huge.x + huge.w, huge.y + huge.h], [1920 - layout.MARGIN, 1080 - layout.MARGIN]);
+});
+
+test('theme: one hue on the colour wheel gives the whole colour scheme, and no hue gives Rook his own', () => {
+  const theme = require('../src/renderer/js/theme.js');
+  assert.deepEqual(theme.vars(null), {});
+  const own = theme.vars(theme.OWN_HUE);
+  // Rook's own hue gives back his bronze, near enough (the edge is 196, 158, 98).
+  own['--edge-rgb'].split(', ').map(Number).forEach((v, i) => assert.ok(Math.abs(v - [196, 158, 98][i]) <= 4, own['--edge-rgb']));
+  const blue = theme.vars(215);
+  const [r, g, b] = blue['--edge-rgb'].split(', ').map(Number);
+  assert.ok(b > r && b > g, 'a blue hue gives a blue edge');
+  for (const name of theme.NAMES) assert.ok(blue[name], name);
+  // The ground stays dark enough to read on, whatever the hue.
+  for (let h = 0; h < 360; h += 15) assert.ok(theme.vars(h)['--ink-rgb'].split(', ').every((v) => Number(v) < 26));
+  assert.deepEqual(theme.vars(400), theme.vars(40));
+  // The wheel: red at the top, turning clockwise.
+  assert.deepEqual([theme.hueAt(50, 0, 50, 50), theme.hueAt(100, 50, 50, 50), theme.hueAt(50, 100, 50, 50), theme.hueAt(0, 50, 50, 50)], [0, 90, 180, 270]);
+});
+
 test('layout: the middle of the screen is the game\'s', () => {
   const screen = { w: 1920, h: 1080 };
   const s = layout.strips(screen, 'regular');
@@ -2265,7 +2304,7 @@ test('settings: one key shows Rook an item; watching the clipboard is gone, and 
   const fresh = makeSession();
   fresh.session.start();
   assert.equal(fresh.session.settings.clipboardMode, 'one');
-  assert.equal(fresh.session.settings.hotkeys.copyRead, 'Ctrl+D');
+  assert.equal(fresh.session.settings.hotkeys.copyRead, 'Ctrl+C');
   assert.equal(fresh.session.settings.hotkeys.readClipboard, 'Alt+Shift+C');
   for (const saved of [{ league: 'Standard' }, { league: 'Standard', clipboardMode: 'watch' }]) {
     const old = makeSession({ saved: { settings: saved } });
@@ -2276,6 +2315,14 @@ test('settings: one key shows Rook an item; watching the clipboard is gone, and 
     old.session.setSettings({ clipboardMode: 'key' });
     assert.equal(old.session.settings.clipboardMode, 'key');
   }
+  // 0.39.0: the copy key is Ctrl+C. An install on the old default (Ctrl+D) is moved once; a key chosen after that is kept.
+  const onD = makeSession({ saved: { settings: { league: 'Standard', oneKey: 1, hotkeys: { copyRead: 'Ctrl+D' } } } });
+  assert.equal(onD.session.settings.hotkeys.copyRead, 'Ctrl+C');
+  onD.session.setSettings({ hotkeys: { copyRead: 'Ctrl+D' } });
+  const keptD = makeSession({ saved: onD.saved() });
+  assert.equal(keptD.session.settings.hotkeys.copyRead, 'Ctrl+D', 'chosen by hand after the move: kept');
+  const ownKey = makeSession({ saved: { settings: { league: 'Standard', oneKey: 1, hotkeys: { copyRead: 'Alt+X' } } } });
+  assert.equal(ownKey.session.settings.hotkeys.copyRead, 'Alt+X', 'a key of the player’s own is never moved');
   // An install from before 0.28.0 had 'key' saved as the old default: it is moved to the one key, once.
   const before = makeSession({ saved: { settings: { league: 'Standard', clipboardMode: 'key' } } });
   assert.equal(before.session.settings.clipboardMode, 'one');
@@ -3912,6 +3959,24 @@ test('0.19.0: the Leveling buddy is gone: none of its remarks are made', () => {
     assert.ok(b.tags.includes('str_int_armour'), 'Rope Cuffs are Armour and Energy Shield gloves: the new base is too');
   });
 
+  test('craft plan: the session answers for the Modifiers wanted on the item last copied, and keeps nothing', () => {
+    const { session } = makeSession();
+    session.start();
+    assert.equal(session.craftWanted([]), null, 'nothing copied yet');
+    session.importBuild(sampleBuild);
+    session.onClipboardText(ROOMY_GLOVES);
+    const before = JSON.stringify(session.getState().coach);
+    const open = session.craftWanted();
+    assert.equal(open.ok, true);
+    assert.ok(open.options.some((x) => x.wanted), 'with a build, what it wants is marked');
+    const pick = open.options.find((x) => x.type === 'suffix');
+    const w = session.craftWanted([pick.id, 42, null]);
+    assert.deepEqual(w.picks, [pick.id]);
+    assert.equal(w.steps.at(-1).orb, 'Exalted Orb');
+    assert.equal(w.steps.at(-1).each, P('Exalted Orb'));
+    assert.equal(JSON.stringify(session.getState().coach), before, 'the picks live in the page, not in the state');
+  });
+
   test('craft plan: the session shows the plan for the item last copied, and the piece to craft next', () => {
     const { session } = makeSession();
     session.start();
@@ -3935,6 +4000,34 @@ test('0.19.0: the Leveling buddy is gone: none of its remarks are made', () => {
     assert.equal(c.next, null);
   });
 }
+
+test('0.39.0: how solid the window is, its colour, and where it was dragged to are settings, kept clean', () => {
+  const { session, saved } = makeSession();
+  session.start();
+  const s = () => session.getState().settings;
+  assert.deepEqual([s().opacity, s().tint, s().windowBox], [98, null, null]);
+  session.setSettings({ opacity: 62.4, tint: 400, windowBox: { x: 0.9, y: -1, w: 0.3, h: 0.5 } });
+  assert.equal(s().opacity, 62);
+  assert.equal(s().tint, 40, 'a hue goes round the wheel');
+  assert.deepEqual(s().windowBox, { x: 0.7, y: 0, w: 0.3, h: 0.5 }, 'kept on the screen');
+  assert.equal(saved().settings.opacity, 62);
+  // Nonsense is refused; too see-through to read, or too small to use, is held at the limit.
+  session.setSettings({ opacity: 'clear' });
+  assert.equal(s().opacity, 62);
+  session.setSettings({ opacity: 5, windowBox: { x: 0.2, y: 0.2, w: 0.01, h: 0.01 } });
+  assert.equal(s().opacity, 40);
+  assert.deepEqual([s().windowBox.w, s().windowBox.h], [0.12, 0.15]);
+  session.setSettings({ windowBox: { x: 'left' } });
+  assert.equal(s().windowBox, null);
+  // Sent to an edge, the window gives up the place it was dragged to. Rook's own colour is "no hue".
+  session.setSettings({ windowBox: { x: 0.2, y: 0.2, w: 0.3, h: 0.5 } });
+  session.setSettings({ dock: 'left', tint: null });
+  assert.deepEqual([s().windowBox, s().tint], [null, null]);
+  // What was chosen before the slider and the wheel carries over once.
+  const old = makeSession({ saved: { settings: { league: 'Standard', surface: 'glass', skin: 'feather' } } });
+  old.session.start();
+  assert.deepEqual([old.session.settings.opacity, old.session.settings.tint], [80, 183]);
+});
 
 test('0.20.0: size, wide-screen area, window background and contrast are settings, kept clean', () => {
   const { session, saved } = makeSession();

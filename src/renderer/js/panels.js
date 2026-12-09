@@ -40,16 +40,32 @@
     return UI.layout.dockRect({ w: s.clientWidth, h: s.clientHeight }, { side, away: settings.perch && settings.perch.x < 0.5 ? 'right' : 'left', room: { room: settings.room, frame: settings.frame, scale }, wanted: WINDOW_WIDTH });
   }
 
+  const screenNow = () => ({ w: stage().clientWidth, h: stage().clientHeight });
+
+  /** The place and size the player gave the window by dragging it, if they did: in pixels, on this screen. */
+  function freeRect(panel) {
+    if (panel.dragRect) return panel.dragRect; // under the pointer right now
+    const box = UI.state && UI.state.settings && UI.state.settings.windowBox;
+    return box ? UI.layout.boxRect(screenNow(), box) : null;
+  }
+
   function place(panel) {
-    const rect = dock(panel.def.width);
-    panel.side = rect.side;
+    const free = freeRect(panel);
+    const rect = free || dock(panel.def.width);
+    panel.free = Boolean(free);
+    if (!free) panel.side = rect.side;
     panel.el.style.width = `${rect.w}px`;
     panel.el.style.left = `${rect.x}px`;
     panel.el.style.top = `${rect.y}px`;
-    panel.el.classList.toggle('on-right', rect.side === 'right');
-    panel.body.style.maxHeight = `${Math.max(120, rect.maxH - panel.head.offsetHeight)}px`;
-    panel.el.classList.toggle('is-beside', Boolean(rect.beside));
-    panel.move.title = rect.side === 'left' ? 'Move this window to the right edge of the screen' : 'Move this window to the left edge of the screen';
+    // A window the player sized keeps that size; a docked one is as tall as its page, up to the room it has.
+    panel.el.style.height = free ? `${rect.h}px` : '';
+    panel.el.classList.toggle('is-free', Boolean(free));
+    panel.el.classList.toggle('on-right', !free && rect.side === 'right');
+    panel.body.style.maxHeight = free ? '' : `${Math.max(120, rect.maxH - panel.head.offsetHeight)}px`;
+    panel.el.classList.toggle('is-beside', !free && Boolean(rect.beside));
+    panel.move.title = free
+      ? 'Put this window back at the edge of the screen, at its usual size'
+      : rect.side === 'left' ? 'Move this window to the right edge of the screen' : 'Move this window to the left edge of the screen';
     panel.move.setAttribute('aria-label', panel.move.title);
     placeNotices();
     if (UI.crow && UI.crow._placeAttached) UI.crow._placeAttached(); // what he is saying keeps clear of the window
@@ -133,6 +149,61 @@
     panel.el.classList.toggle('has-more', b.scrollHeight - b.scrollTop - b.clientHeight > 12);
   }
 
+  /**
+   * Moving and sizing by hand (0.39.0): hold the left button on the window's head to move it, or on a corner
+   * to make it larger or smaller. Where it is let go is kept (Settings, windowBox); the ⇄ button puts it back
+   * at the edge. Nothing here reaches the game: these are presses on Rook's own window.
+   */
+  function grips(panel) {
+    const rectNow = () => ({ x: panel.el.offsetLeft, y: panel.el.offsetTop, w: panel.el.offsetWidth, h: panel.el.offsetHeight });
+    const track = (handle, kind, corner) => {
+      let from = null;
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        // The head's own buttons (the tabs, ⇄, ×) keep their presses.
+        if (kind === 'move' && e.target.closest && e.target.closest('button, a, .howto')) return;
+        from = { x: e.clientX, y: e.clientY, rect: rectNow(), moved: false };
+        try { handle.setPointerCapture(e.pointerId); } catch (_) { /* the pointer has already gone */ }
+        e.preventDefault();
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!from) return;
+        const by = { dx: e.clientX - from.x, dy: e.clientY - from.y };
+        // A press that does not travel is a click, not a drag: a docked window stays docked.
+        if (!from.moved && Math.abs(by.dx) + Math.abs(by.dy) < 4) return;
+        from.moved = true;
+        const screen = screenNow();
+        const M = UI.layout.MARGIN;
+        panel.dragRect = kind === 'move'
+          ? { x: UI.clamp(from.rect.x + by.dx, M, Math.max(M, screen.w - from.rect.w - M)), y: UI.clamp(from.rect.y + by.dy, M, Math.max(M, screen.h - from.rect.h - M)), w: from.rect.w, h: from.rect.h }
+          : UI.layout.resizeRect(from.rect, corner, by, screen);
+        panel.el.classList.add(kind === 'move' ? 'is-moving' : 'is-sizing');
+        place(panel);
+        markMore(panel);
+      });
+      const end = () => {
+        if (!from) return;
+        const moved = from.moved;
+        from = null;
+        panel.el.classList.remove('is-moving', 'is-sizing');
+        if (!moved || !panel.dragRect) return;
+        const box = UI.layout.boxOf(screenNow(), panel.dragRect);
+        // Kept under the pointer until the setting comes back, so the window does not jump to the edge and return.
+        const done = () => { panel.dragRect = null; if (current === panel) place(panel); };
+        Promise.resolve(UI.run('settings.set', { windowBox: box })).then(done, done);
+      };
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+      handle.addEventListener('lostpointercapture', end);
+    };
+    track(panel.head, 'move');
+    for (const corner of ['nw', 'ne', 'sw', 'se']) {
+      const el = h('span', { class: `panel-corner panel-corner-${corner}`, 'aria-hidden': 'true', title: 'Drag to make this window larger or smaller' });
+      panel.el.appendChild(el);
+      track(el, 'size', corner);
+    }
+  }
+
   function remove(panel) {
     // The same object is kept, not a copy: a command still running finishes its bookkeeping on it.
     delete panel.local.capturing; // a hotkey being chosen does not outlive the window
@@ -181,7 +252,8 @@
 
     if (from && !UI.windows().some((w) => w.id === id)) panel.local.from = from;
     body.addEventListener('scroll', () => markMore(panel), { passive: true });
-    move.addEventListener('click', () => UI.dockTo(panel.side === 'left' ? 'right' : 'left'));
+    move.addEventListener('click', () => (panel.free ? UI.run('settings.set', { windowBox: null }) : UI.dockTo(panel.side === 'left' ? 'right' : 'left')));
+    grips(panel);
     el.addEventListener('focusout', () => {
       setTimeout(() => {
         if (panel.stale && current === panel && !isTyping(panel)) render(panel);

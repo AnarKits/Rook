@@ -518,6 +518,49 @@ function readClipboardNow() {
 }
 
 
+/** The key that copies and reads, when the one-key way is on and can work here. */
+function copyAccelerator() {
+  const hotkeys = session.settings.hotkeys || {};
+  if (!(session.settings.clipboardMode === 'one' && copyKey && copyKey.available())) return null;
+  return CopyKey.safeKey(hotkeys.copyRead) ? hotkeys.copyRead : 'Ctrl+C';
+}
+
+const isPlainCopy = (accelerator) => /^(ctrl|control|commandorcontrol|cmdorctrl)\+c$/i.test(String(accelerator || '').replace(/\s/g, ''));
+
+/**
+ * Rook's copy key was pressed with another program in front. A key he registers is his everywhere, so when it
+ * is Ctrl+C the press is handed back: he lets go of the key, the helper presses plain Ctrl+C once, and he takes
+ * the key again. If the helper cannot do it, the key stays let go (copying elsewhere must not break) and the
+ * player is told.
+ */
+let handingBack = null;
+function handBackCopy() {
+  const accelerator = copyAccelerator();
+  if (!isPlainCopy(accelerator) || handingBack) return;
+  const taken = registeredHotkeys.indexOf(accelerator);
+  if (taken < 0) return;
+  globalShortcut.unregister(accelerator);
+  registeredHotkeys.splice(taken, 1);
+  const again = () => {
+    if (!handingBack) return;
+    clearTimeout(handingBack);
+    handingBack = null;
+    if (copyAccelerator() !== accelerator || registeredHotkeys.includes(accelerator)) return;
+    let ok = false;
+    try { ok = globalShortcut.register(accelerator, () => { copyKey.press(); }); } catch (_) { ok = false; }
+    if (ok) registeredHotkeys.push(accelerator);
+    else logLine(`Copy key ${accelerator} could not be taken again after handing a press back.`);
+  };
+  handBackCopy.done = again;
+  if (copyKey.pass()) {
+    // (Not a timer that touches anything: only a limit on waiting for the helper's answer to this one press.)
+    handingBack = setTimeout(again, 1500);
+  } else {
+    logLine(`Copy key ${accelerator}: the press could not be handed back, so Rook has let go of the key.`);
+    send({ type: 'notice', text: `Rook could not hand ${accelerator} back to another program, so he has let go of it until he is started again. Pick another copy key in Settings (Advanced, Hotkeys) if this keeps happening.` });
+  }
+}
+
 function registerHotkeys() {
   for (const accelerator of registeredHotkeys) globalShortcut.unregister(accelerator);
   registeredHotkeys = [];
@@ -529,8 +572,10 @@ function registerHotkeys() {
     // (Also the way when the one key cannot work here: its helper is Windows' own.)
     [session.settings.clipboardMode === 'key' || !(copyKey && copyKey.available()) ? hotkeys.readClipboard : null, readClipboardNow],
     // One key for both: Rook sends the game's own copy key, once, and reads the clipboard when it has gone.
-    [session.settings.clipboardMode === 'one' && copyKey && copyKey.available() ? (CopyKey.safeKey(hotkeys.copyRead) ? hotkeys.copyRead : 'Ctrl+D') : null, () => { copyKey.press(); }],
+    [copyAccelerator(), () => { copyKey.press(); }],
   ];
+  // Ctrl+C is every program's copy: the helper is started now, so the first one pressed elsewhere is not kept waiting.
+  if (isPlainCopy(copyAccelerator())) copyKey.warm();
   const failed = [];
   const shared = [];
   for (const [accelerator, action] of wanted) {
@@ -1212,6 +1257,7 @@ const commands = {
   'coach.start': (id) => session.coachStart(String(id)),
   'coach.stop': () => session.coachStop(),
   'craft.reset': () => session.craftReset(),
+  'craft.wanted': (p) => session.craftWanted(p && Array.isArray(p.picks) ? p.picks.map(String) : []),
   'reward.toggle': (id) => session.toggleReward(String(id)),
   'trade.leagues': () => session.loadLeagues(),
   'trade.scout': async (p) => {
@@ -1370,6 +1416,12 @@ function sanitiseSettings(patch) {
       if (name === 'copyRead' && out.hotkeys[name] && !CopyKey.safeKey(out.hotkeys[name])) delete out.hotkeys[name];
     }
   }
+  if (typeof p.opacity === 'number' && Number.isFinite(p.opacity)) out.opacity = p.opacity;
+  if (p.tint === null || (typeof p.tint === 'number' && Number.isFinite(p.tint))) out.tint = p.tint;
+  if (p.windowBox === null) out.windowBox = null;
+  else if (p.windowBox && typeof p.windowBox === 'object' && ['x', 'y', 'w', 'h'].every((k) => typeof p.windowBox[k] === 'number' && Number.isFinite(p.windowBox[k]))) {
+    out.windowBox = { x: p.windowBox.x, y: p.windowBox.y, w: p.windowBox.w, h: p.windowBox.h };
+  }
   if (p.perch && Number.isFinite(p.perch.x) && Number.isFinite(p.perch.y)) {
     out.perch = { x: Math.min(0.98, Math.max(0.02, p.perch.x)), y: Math.min(0.98, Math.max(0.05, p.perch.y)) };
   }
@@ -1497,7 +1549,11 @@ function boot() {
     // Read as a copy the player made would be: only what is new counts, so if the game copied nothing (the
     // pointer was on no item) the item from before is not judged again.
     onSent: () => { setTimeout(() => { if (clipboardWatcher) { try { const done = clipboardWatcher.check(false); if (done && typeof done.catch === 'function') done.catch(() => {}); } catch (err) { logLine(`Clipboard read failed: ${err.stack || err}`); } } }, 150); },
-    onNotGame: (title) => logLine(`Copy key pressed with another window in front (“${String(title || '').slice(0, 80)}”): nothing sent.`),
+    onNotGame: (title) => {
+      if (isPlainCopy(copyAccelerator())) handBackCopy();
+      else logLine(`Copy key pressed with another window in front (“${String(title || '').slice(0, 80)}”): nothing sent.`);
+    },
+    onPassed: () => { if (handBackCopy.done) handBackCopy.done(); },
     onProblem: (text) => send({ type: 'notice', text: `${text} Use “Two keys” in Settings for now (Advanced, Game and build).` }),
   });
   // Where the one key cannot work (not Windows), the two-key way is the way.

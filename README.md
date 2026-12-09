@@ -26,7 +26,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.38.0-pob.5)
+## THIS IS AN EXPERIMENT (0.39.0-pob.6)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -40,6 +40,19 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.39.0
+
+Ryan's list after trying 0.38.0.
+
+- **Ctrl+C shows Rook an item.** Hover an item in game and press Ctrl+C. Rook answers by pressing the game's own copy-with-details key (Ctrl+Alt+C) once and reading the item, exactly as Ctrl+D did. In every other program Ctrl+C copies as it always has: Rook hands the press straight back. An install still on Ctrl+D is moved to Ctrl+C once; pick any other key in Settings, Advanced, Hotkeys, and it is kept.
+- **Move the window, and resize it.** Hold the left mouse button on the top of Rook's window and drag to move it anywhere. Drag any corner to make it larger or smaller. It stays where you leave it. The ⇄ button (or Settings, Advanced, Window, "Put it back at the edge") returns it to the edge of the screen at its usual size.
+- **A transparency slider.** Settings, Advanced, Window. It replaces Solid / See-through, and stops at 60% so the text stays readable.
+- **A colour wheel.** Settings, "Colour scheme": press or drag on the ring and the windows take that colour as you go. It replaces the two window styles. "Rook's own bronze" puts it back. The button to press next stays ember, and better and worse keep their own colours.
+- **"Your gear" stays open.** The picture of your slots and the slot's own section are on the Gear checker from the start, and no longer fold away when a slot has listings.
+- **Settings in a new order.** "How much Rook shows" comes first, then "Size on screen". The window's options (when Rook is on screen, transparency, contrast, which edge, room at the edges) are together under Advanced, Window.
+- **Choose the Modifiers you want** (Crafting coach, under the plan for the item you copied). Pick from the Prefixes and Suffixes that can still roll on that item, and Rook gives the surest way to each, in order, with the cost: an Essence where one guarantees it ("guaranteed, with Lesser Essence of the Body"), otherwise the orb that can roll it.
+- **Why there is no percentage.** The game does not publish how likely each Modifier is in Path of Exile 2, and Rook's data only says whether one can roll. So for a random orb he gives what can be checked: "one of 10 Prefixes that can roll here", and that each try costs one orb. That is a count, not a chance, and he says so.
 
 ## What changed in 0.38.0
 
