@@ -16,13 +16,20 @@ async function get(url) {
   return body;
 }
 (async () => {
-  const leagues = await get('https://poe.ninja/poe2/api/economy/leagues');
-  if (!leagues) return;
-  const league = Array.isArray(leagues) && leagues[0] && (leagues[0].id || leagues[0].name);
-  await wait(2000);
-  const cur = await get(`https://poe.ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=Currency`);
-  if (cur && cur.core) console.log('core.rates:', JSON.stringify(cur.core.rates), 'primary:', cur.core.primary, 'secondary:', cur.core.secondary);
-  if (cur && cur.lines) for (const id of ['chaos', 'divine', 'exalted', 'regal']) console.log(id, JSON.stringify((cur.lines.find((l) => l.id === id) || null)));
-  await wait(2000);
-  await get(`https://poe.ninja/poe2/api/economy/stash/current/item/overview?league=${encodeURIComponent(league)}&type=UniqueAccessories`);
+  const leagues = await (await fetch('https://poe.ninja/poe2/api/economy/leagues', { headers: { 'User-Agent': AGENT } })).json();
+  console.log('LEAGUES', JSON.stringify(leagues));
+  const league = leagues[0].id;
+  for (const type of ['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach', 'Verisium']) {
+    await wait(1500);
+    const r = await fetch(`https://poe.ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`, { headers: { 'User-Agent': AGENT, Accept: 'application/json' } });
+    if (!r.ok) { console.log('TYPE', type, r.status); continue; }
+    const b = await r.json();
+    const items = (b.core && b.core.items) || [];
+    const top = Object.keys(b).join(',');
+    const named = new Set((b.items || items).map((i) => i.id));
+    console.log('TYPE', type, 'keys', top, 'lines', (b.lines || []).length, 'core.items', items.length, 'items', (b.items || []).length, 'linesNamed', (b.lines || []).filter((l) => named.has(l.id)).length, 'bytes', JSON.stringify(b).length, 'etag', r.headers.get('etag'));
+    console.log('  sample items', JSON.stringify((b.items || items).slice(0, 4).map((i) => ({ id: i.id, name: i.name, category: i.category }))));
+    console.log('  sample lines', JSON.stringify((b.lines || []).slice(0, 3).map((l) => ({ id: l.id, primaryValue: l.primaryValue, volumePrimaryValue: l.volumePrimaryValue }))));
+    console.log('  rates', JSON.stringify(b.core && b.core.rates), b.core && b.core.primary);
+  }
 })().catch((e) => { console.log('failed:', e.message); });
