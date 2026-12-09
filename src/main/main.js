@@ -28,6 +28,7 @@ const { JsonStore } = require('./store');
 const { LogWatcher, findLog } = require('./log-watcher');
 const { ClipboardWatcher } = require('./clipboard-watcher');
 const { CopyKey } = require('./copy-key');
+const { Updater } = require('./updater');
 const { BuildWatcher, candidateBuildDirs, listBuilds, readBuildFile, buildName } = require('./build-watcher');
 const { plannerDirs, listPlans, readPlanFile, planName } = require('./plan-files');
 const { clipboardKind } = require('../core/clipboard-kind');
@@ -513,6 +514,18 @@ function readClipboardNow() {
 }
 
 
+let updater = null;
+
+/** "Start Rook when Windows starts": the installed app only (the source folder has no program of its own to start). */
+function applyStartWithWindows() {
+  if (!app.isPackaged || process.platform !== 'win32') return;
+  try {
+    app.setLoginItemSettings({ openAtLogin: session.settings.startWithWindows === true });
+  } catch (err) {
+    logLine(`Start with Windows could not be set: ${err && err.message}`);
+  }
+}
+
 /** The key that copies and reads, when the one-key way is on and can work here. */
 function copyAccelerator() {
   const hotkeys = session.settings.hotkeys || {};
@@ -625,6 +638,7 @@ function createTray() {
       { label: 'Sign in to pathofexile.com', click: openSignIn },
       { label: 'Sign out of pathofexile.com', click: () => signOut().catch((err) => logLine(`Sign out: ${err.message}`)) },
       { type: 'separator' },
+      { label: `Check for a newer Rook (this is ${app.getVersion()})`, click: () => { if (updater) updater.check(true).then((v) => { if (v && v.status === 'current') send({ type: 'notice', kind: 'ok', text: `Rook ${app.getVersion()} is the newest.` }); }).catch(() => {}); } },
       { label: 'Open the data folder', click: () => shell.openPath(app.getPath('userData')) },
       { label: 'Developer tools', click: () => win && win.webContents.openDevTools({ mode: 'detach' }) },
       { type: 'separator' },
@@ -1058,6 +1072,7 @@ const commands = {
     if (copyKey && (before.clipboardMode !== after.clipboardMode || JSON.stringify(before.hotkeys) !== JSON.stringify(after.hotkeys))) copyKey.reset();
     if (before.logPath !== after.logPath) await startLogWatcher();
     if (before.uiScale !== after.uiScale) applyLook();
+    if (before.startWithWindows !== after.startWithWindows) applyStartWithWindows();
     return after;
   },
   // Typing: a small box of its own opens over the field. See askText.
@@ -1334,6 +1349,10 @@ const commands = {
   // Only ever a page on the official trade site.
   'open.trade': (url) => openTradePage(url),
   'app.quit': () => app.quit(),
+  // A newer Rook: look when asked, install only on this press (src/main/updater.js).
+  'update.check': () => (updater ? updater.check(true) : null),
+  'update.install': () => (updater ? updater.install() : null),
+  'update.page': () => { shell.openExternal(require('../core/update-check').RELEASES_PAGE).catch((err) => logLine(`Could not open the browser: ${err.message}`)); return true; },
 };
 
 function userError(message) {
@@ -1383,6 +1402,9 @@ function sanitiseSettings(patch) {
   if (['auto', 'left', 'right', 'inventory'].includes(p.dock)) out.dock = p.dock;
   if (['slim', 'regular', 'roomy'].includes(p.room)) out.room = p.room;
   if (typeof p.tidy === 'boolean') out.tidy = p.tidy;
+  if (typeof p.updates === 'boolean') out.updates = p.updates;
+  if (typeof p.startWithWindows === 'boolean') out.startWithWindows = p.startWithWindows;
+  if (p.skipVersion === null || (typeof p.skipVersion === 'string' && p.skipVersion.length <= 16)) out.skipVersion = p.skipVersion;
   if (typeof p.capResists === 'boolean') out.capResists = p.capResists;
   if (typeof p.needsFirst === 'boolean') out.needsFirst = p.needsFirst;
   if (typeof p.uniquesAfterFit === 'boolean') out.uniquesAfterFit = p.uniquesAfterFit;
@@ -1522,6 +1544,33 @@ function boot() {
   });
   for (const problem of session.recipeProblems) logLine(`recipes.json: ${problem}`);
   forgetSpotifySignIn(userData);
+
+  // A newer Rook. He looks once, a little after starting (so the first screen is not kept waiting), and says so
+  // once; nothing is fetched or installed until the player presses the button.
+  let toldOf = null;
+  updater = new Updater({
+    version: app.getVersion(),
+    packaged: app.isPackaged,
+    platform: process.platform,
+    fetch: (url, init) => net.fetch(url, init),
+    fs,
+    path,
+    tempDir: path.join(app.getPath('temp'), 'rook-update'),
+    spawn: require('child_process').spawn,
+    quit: () => app.quit(),
+    log: logLine,
+    onChange: (view) => {
+      session.setUpdate(view);
+      if (view.status === 'available' && toldOf !== view.version && session.settings.skipVersion !== view.version) {
+        toldOf = view.version;
+        send({ type: 'notice', kind: 'ok', text: view.canInstall
+          ? `Rook ${view.version} is out. Open Settings to read what changed and install it.`
+          : `Rook ${view.version} is out. Close Rook and double-click update.bat in his folder to get it.` });
+      }
+    },
+  });
+  if (session.settings.updates !== false) setTimeout(() => { updater.check(false).catch((err) => logLine(`Update check failed: ${err && err.message}`)); }, 8000);
+  applyStartWithWindows();
 
   Menu.setApplicationMenu(null);
   registerIpc();

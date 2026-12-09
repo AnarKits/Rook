@@ -1,0 +1,52 @@
+# Builds Rook's setup file on Windows and publishes it as a release, when a version tag (v0.41.0) is pushed.
+# Rook looks at the latest release to offer an update (src/main/updater.js), so a tag is what players get.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tag must be the version in package.json
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          test "v$VERSION" = "$GITHUB_REF_NAME"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - run: npm install
+      - run: npm test
+      - name: NSIS
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress }
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (Test-Path $nsis) { Add-Content $env:GITHUB_PATH $nsis }
+      - name: Build the app folder
+        run: npx --yes electron-builder@26 --win --x64 --config installer/electron-builder.json --publish never
+      - name: Pack the setup file
+        shell: bash
+        run: makensis -DVERSION=$VERSION installer/rook.nsi
+      - name: Checksum
+        shell: bash
+        run: |
+          cd dist
+          sha256sum "Rook-Setup-$VERSION.exe" > "Rook-Setup-$VERSION.exe.sha256"
+          cat "Rook-Setup-$VERSION.exe.sha256"
+      - name: Release notes from the README
+        shell: bash
+        run: node scripts/release-notes.js "$VERSION" > notes.md
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "dist/Rook-Setup-$VERSION.exe" "dist/Rook-Setup-$VERSION.exe.sha256" --title "Rook $VERSION" --notes-file notes.md

@@ -98,6 +98,9 @@ const DEFAULT_SETTINGS = {
   // (0.35.0) When Rook is on screen. 'call': only when called with the summon key
   // (and for a moment when he has something to say); 'always': perched at the edge, as before.
   presence: 'call',
+  updates: true, // look for a newer Rook once when he starts (one request to his releases on GitHub); false: only when asked
+  skipVersion: null, // a release the player said not to be told about again
+  startWithWindows: false, // start Rook when Windows starts (the installed app only)
   contrast: 'normal', // normal | high (brighter secondary text and edges, for TVs and bright rooms)
   setupMarks: [], // its steps the player ticked by hand (the ones Rook cannot see for himself)
 };
@@ -451,6 +454,12 @@ class Session {
       weightsFromGuide: Boolean(this.weightsFromGuide),
       plan: this.plan,
     });
+  }
+
+  /** What the app knows of a newer Rook (src/main/updater.js). Kept here only so the page is shown it. */
+  setUpdate(update) {
+    this.update = update || null;
+    this._changed();
   }
 
   _changed() {
@@ -1420,6 +1429,7 @@ class Session {
       // The one next thing, for Rook's card: what to do now, why, and where.
       whatNow: this._whatNow(),
       dataStale: this._dataStale(),
+      update: this.update || null,
       stageOffer: this._pendingOffer(),
       // What keeps killing the player: the kinds to pick from, and what Rook says about the one picked.
       killer: this._killerView(),
@@ -1618,6 +1628,8 @@ class Session {
     if ('frame' in p && !FRAMES.includes(p.frame)) next.frame = this.settings.frame;
     if ('surface' in p && !SURFACES.includes(p.surface)) next.surface = this.settings.surface;
     if ('skin' in p && !SKINS.includes(p.skin)) next.skin = this.settings.skin;
+    for (const key of ['updates', 'startWithWindows']) if (key in p && typeof p[key] !== 'boolean') next[key] = this.settings[key];
+    if ('skipVersion' in p && !(p.skipVersion === null || /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(String(p.skipVersion)))) next.skipVersion = this.settings.skipVersion;
     if ('opacity' in p) next.opacity = cleanOpacity(p.opacity) || this.settings.opacity;
     if ('tint' in p) next.tint = cleanTint(p.tint);
     if ('windowBox' in p) next.windowBox = cleanBox(p.windowBox);
