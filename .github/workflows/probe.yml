@@ -1,0 +1,19 @@
+# A one-off test, run only when a branch named probe-… is pushed.
+name: Probe
+on:
+  push:
+    branches: ['probe-*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/make-prices.js out.json
+      - run: |
+          wc -c out.json
+          node -e "const f=require('./out.json');for(const [l,v] of Object.entries(f.leagues)){const p=v.prices;console.log('SUM',l,Object.keys(p).length,'thin',v.thin.length,JSON.stringify(['Chaos Orb','Regal Orb','Orb of Transmutation','Orb of Augmentation','Divine Orb','Orb of Alchemy','Vaal Orb','Greater Essence of Haste','Uncut Skill Gem (Level 12)'].map(n=>[n,p[n]])))}"
