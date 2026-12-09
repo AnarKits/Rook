@@ -29,7 +29,7 @@ const whole = (n) => Math.round(n).toLocaleString('en-GB');
  * @param {object|null} o.stats Path of Building's totals for the player's build
  * @param {'attack'|'spell'|'minion'|null} o.style how the build deals its damage
  * @param {number|null} o.level the character's level
- * @param {string|null} o.stageId the part of the campaign (act1 ... interludes, endgame)
+ * @param {string|null} o.stageId the part of the campaign (act1 ... act6, endgame)
  * @param {object} [o.data] data/checklist.json `checkup`
  * @param {(slot: string) => object|null} o.worn the item worn in a slot
  * @param {Array<{key: string, label: string}>} o.slots the gear slots

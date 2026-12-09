@@ -18,11 +18,14 @@
 const ELEMENTS = ['FireResist', 'ColdResist', 'LightningResist'];
 const CAP = 75;
 
+/** The parts of the campaign where the penalty is read from the character's level. */
+const byLevelStages = (data) => (data && Array.isArray(data.penaltyByLevel) ? data.penaltyByLevel : []);
+
 /**
  * The penalty a character has met so far.
  * @param {object} data contents of data/checklist.json (`penalty`, `penaltySteps`)
- * @param {string|null} stageId act1 ... interludes, endgame
- * @param {number|null} level the character's level, for the steps inside the interludes
+ * @param {string|null} stageId act1 ... act6, endgame
+ * @param {number|null} level the character's level, for the parts of the campaign where the steps go by level (`penaltyByLevel`)
  * @returns {number|null} 0, -10 ... -60; null when it cannot be told
  */
 function penaltyFor(data, stageId, level) {
@@ -30,9 +33,9 @@ function penaltyFor(data, stageId, level) {
   if (!table || !stageId || !(stageId in table)) return null;
   let penalty = Number(table[stageId]);
   if (!Number.isFinite(penalty)) return null;
-  // Past the acts the penalty grows with the level of the areas entered; the character's level stands in for that.
+  // In the last acts the penalty grows with the level of the areas entered; the character's level stands in for that.
   const steps = Array.isArray(data.penaltySteps) ? data.penaltySteps : [];
-  if (stageId === 'interludes' && Number.isFinite(level)) {
+  if (byLevelStages(data).includes(stageId) && Number.isFinite(level)) {
     for (const step of steps) if (step && Number.isFinite(step.level) && Number.isFinite(step.penalty) && level >= step.level && step.penalty < penalty) penalty = step.penalty;
   }
   return penalty;
@@ -48,17 +51,18 @@ function nextStep(data, stageId, level, stages) {
     const step = steps.find((s) => s.penalty < now && (!Number.isFinite(level) || s.level > level));
     return step ? { loss: now - step.penalty, where: `Around level ${step.level}, the campaign`, level: step.level } : null;
   };
-  if (stageId === 'interludes' || stageId === 'endgame') return byLevel();
+  if (byLevelStages(data).includes(stageId) || stageId === 'endgame') return byLevel();
   const order = (stages || []).map((s) => s.id);
   const after = order[order.indexOf(stageId) + 1];
   const then = after ? penaltyFor(data, after, null) : null;
   if (then === null) return null;
   // The last act hands over to the steps that come by level.
   if (then >= now) {
-    if (after !== 'interludes') return null;
-    // Already past the level of the first step while still in the last act: it falls on leaving the act.
+    if (!byLevelStages(data).includes(after)) return null;
+    // Already past the level of the first step while still in the act before: it falls on leaving the act.
     const first = steps.find((s) => s.penalty < now);
-    if (first && Number.isFinite(level) && level >= first.level) return { loss: now - first.penalty, where: 'The end of Act 4' };
+    const here = (stages || []).find((s) => s.id === stageId);
+    if (first && Number.isFinite(level) && level >= first.level) return { loss: now - first.penalty, where: `The end of ${here && here.short ? here.short : stageId.replace(/^act(\d)$/, 'Act $1')}` };
     return byLevel();
   }
   const stage = (stages || []).find((s) => s.id === after);

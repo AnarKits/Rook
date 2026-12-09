@@ -1,6 +1,6 @@
 {
-  "about": "The floor checklist: what a character should have at each part of the campaign, whatever the build. 'resist' is the least Fire, Cold and Lightning Resistance (percent); 'life' the least Life (Life plus Energy Shield for a build with more Energy Shield than Life); 'weaponLag' how many levels the weapon's level requirement may sit below the character's level; 'moveSpeed' the least Movement Speed on boots (percent, 0 for none asked). A fifth line, 'slots', fails while a slot the character could use is empty. 'order' is the order the lines are checked in: the first that fails is the next step. These numbers are estimates written for patch 0.5.5, to be tuned by play. Acts 5 and 6 arrive with 1.0 and have no row yet: a part of the campaign with no row is judged by the character's level against data/leveling.json's stages. Movement speed targets follow when each amount can first be found on boots (10% from the start, 15% from item level 16, 20% from 33, 25% from 46, by 2026 levelling guides, not official figures). 'penalty' is the Fire, Cold and Lightning Resistance the game has taken away by each part of the campaign, as Path of Building's own setting lists it; 'penaltySteps' are the further steps after the acts, by level (from player accounts, not official figures). 'pobDefaultPenalty' is what Path of Building subtracts when its setting is left alone. 'damage' is how many Modifiers that add damage a build should have on its weapon (attack), or on its weapon and off hand together (spell, minion), by each part: estimates, to be tuned by play.",
-  "asOf": "0.5.5 (early access), estimates",
+  "about": "The floor checklist: what a character should have at each part of the campaign, whatever the build. 'resist' is the least Fire, Cold and Lightning Resistance (percent); 'life' the least Life (Life plus Energy Shield for a build with more Energy Shield than Life); 'weaponLag' how many levels the weapon's level requirement may sit below the character's level; 'moveSpeed' the least Movement Speed on boots (percent, 0 for none asked). A fifth line, 'slots', fails while a slot the character could use is empty. 'order' is the order the lines are checked in: the first that fails is the next step. These numbers are estimates written for patch 0.5.5, to be tuned by play. Acts 5 and 6 arrive with 1.0 and have no row yet: a part of the campaign with no row is judged by the character's level against data/leveling.json's stages. Movement speed targets follow when each amount can first be found on boots (10% from the start, 15% from item level 16, 20% from 33, 25% from 46, by 2026 levelling guides, not official figures). 'penalty' is the Fire, Cold and Lightning Resistance the game has taken away by each part of the campaign, as Path of Building's own setting lists it; 'penaltySteps' are the further steps after the acts, by level (from player accounts, not official figures). 'pobDefaultPenalty' is what Path of Building subtracts when its setting is left alone. 'damage' is how many Modifiers that add damage a build should have on its weapon (attack), or on its weapon and off hand together (spell, minion), by each part: estimates, to be tuned by play. 'penaltyByLevel' names the parts of the campaign where the penalty is read from the character's level ('penaltySteps') because where it falls there is not known for certain.",
+  "asOf": "1.0.0 (11 December 2026): Acts 1 to 4 as in 0.5.5; Acts 5 and 6 and where the Resistance penalty steps fall are estimates by level, not yet checked in game",
   "order": [
     "slots",
     "resists",
@@ -34,7 +34,13 @@
       "weaponLag": 10,
       "moveSpeed": 25
     },
-    "interludes": {
+    "act5": {
+      "resist": 75,
+      "life": 2000,
+      "weaponLag": 10,
+      "moveSpeed": 25
+    },
+    "act6": {
       "resist": 75,
       "life": 2000,
       "weaponLag": 10,
@@ -52,7 +58,8 @@
     "act2": -10,
     "act3": -20,
     "act4": -30,
-    "interludes": -30,
+    "act5": -30,
+    "act6": -30,
     "endgame": -60
   },
   "penaltySteps": [
@@ -76,7 +83,8 @@
       "act2": 1,
       "act3": 2,
       "act4": 2,
-      "interludes": 3,
+      "act5": 3,
+      "act6": 3,
       "endgame": 3
     },
     "spell": {
@@ -84,7 +92,8 @@
       "act2": 1,
       "act3": 1,
       "act4": 2,
-      "interludes": 2,
+      "act5": 2,
+      "act6": 2,
       "endgame": 3
     },
     "minion": {
@@ -92,7 +101,8 @@
       "act2": 1,
       "act3": 1,
       "act4": 2,
-      "interludes": 2,
+      "act5": 2,
+      "act6": 2,
       "endgame": 3
     }
   },
@@ -104,8 +114,13 @@
       "act2": null,
       "act3": null,
       "act4": null,
-      "interludes": 0,
+      "act5": 0,
+      "act6": 0,
       "endgame": 0
     }
-  }
+  },
+  "penaltyByLevel": [
+    "act5",
+    "act6"
+  ]
 }

@@ -22,6 +22,16 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.37.0
+
+The first part of the 1.0 refresh, from GGG's patch notes (posted 7 December 2026).
+
+- **Six acts, no Interludes.** Rook's campaign now runs Act 1 to Act 6 and then maps. The Interludes, their areas and their rewards are gone from his lists, so he no longer tells you about a reward that does not exist.
+- **Acts 5 and 6 are estimates for now.** The patch notes do not say what a character should have there or where the Resistance penalty steps fall, so Rook goes by your level, as he did in the Interludes, and words it as a reading ("Around level 60"). These will be checked in game.
+- **He says when his data is older than the game.** From the release on 11 December, a line under the Build line reads "Rook's game data is from before 1.0: some passives, gems and modifiers may be missing or changed." It goes away once his lists are refreshed from a Path of Building made for 1.0.
+- **The Death Recap.** Where Rook asks what keeps killing you, he now points at the game's new Death Recap.
+- Still to come when Path of Building has its 1.0 release: the new passive tree, gems, base items and craftable modifiers; and, once seen in game, the new areas' rewards.
+
 ## What changed in 0.36.0
 
 - **Rook reads the build you follow in game.** Since patch 0.5 the game has its own Build Planner, and guide sites (and Path of Building) can hand you a build file for it. Press **Use the build I follow in game** (Getting started, step 2; or Gear checker, Build), pick the file, and Rook knows the build you are following: its skills, its planned passives, and what its author wrote about each gear slot. No Path of Building needed.
@@ -945,7 +955,7 @@ The research notes list what a new release can break. For Rook:
 4. **Lower your budgets** to match.
 5. **Tell me what the trade site does.** The form of its links and the weighted search are as Path of Building's code had them in November 2026. Rook uses the same weighted search Path of Building does (the notes had assumed a newer kind; I checked and kept the one Path of Building sends).
 6. **The vendor search terms need a look** (`data/vendor-search.json`): 1.0 adds base types and two weapon classes, and may change item wording.
-7. **The campaign data needs a pass from me**: `data/leveling.json` covers Acts 1 to 4 and the interludes. poe2db already lists quests for the later acts, which is where the update will come from.
+7. **The campaign data needs a pass from me**: `data/leveling.json` covers Acts 1 to 4 (since 0.37.0 the Interludes are removed; Acts 5 and 6 have no rewards listed yet). poe2db already lists quests for the later acts, which is where the update will come from.
 
 ## Limits and what comes next
 

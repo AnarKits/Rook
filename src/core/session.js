@@ -1395,6 +1395,7 @@ class Session {
       start: this._start(),
       // The one next thing, for Rook's card: what to do now, why, and where.
       whatNow: this._whatNow(),
+      dataStale: this._dataStale(),
       stageOffer: this._pendingOffer(),
       // What keeps killing the player: the kinds to pick from, and what Rook says about the one picked.
       killer: this._killerView(),
@@ -2088,6 +2089,17 @@ class Session {
     else if (!this._contact()) this._crow(this.brain.handle({ type: 'guideClosed', site: known.site, why: 'contact' }));
     else this._crow(this.brain.handle({ type: 'guideLink', link: String(link).trim() }));
     return true;
+  }
+
+  /**
+   * Rook's own lists (passives, gems) made before a release that rebuilt the game: he says so, in one line, until
+   * they are made again from a Path of Building of that release. (The lists carry the day they were made.)
+   */
+  _dataStale() {
+    const made = [this.data.book && this.data.book.madeAt, this.data.gems && this.data.gems.made].map((d) => Date.parse(d)).filter(Number.isFinite);
+    if (!made.length) return null;
+    const reset = outdatedBy(this.data.gameVersion, Math.min(...made), this.now());
+    return reset ? { name: reset.name, text: `Rook’s game data is from before ${reset.name}: some passives, gems and modifiers may be missing or changed.` } : null;
   }
 
   /** How to reach Rook's author, as the sites he fetches from ask to be told. Empty until it is set in data/support.json. */

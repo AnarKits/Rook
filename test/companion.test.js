@@ -132,7 +132,7 @@ test('facts the rules can test', () => {
 test('leveling data is consistent', () => {
   const guide = new LevelingGuide(leveling);
   const rewards = guide.allRewards();
-  assert.equal(rewards.length, 27, 'Ngakanu appears under two area ids but is one reward');
+  assert.equal(rewards.length, 20, 'Ngakanu appears under two area ids but is one reward (1.0: the Interludes and their rewards are gone)');
   assert.equal(new Set(rewards.map((r) => r.id)).size, rewards.length);
   for (const [code, zone] of Object.entries(leveling.zones)) {
     assert.ok(zone.name, `${code} has a name`);
@@ -1741,10 +1741,12 @@ test('session: travel needs a sign-in and a listing still in the results', async
   test('checklist: the part of the campaign comes from the log, or from the level when it does not say', () => {
     const t = checklistData.targets;
     assert.equal(stageFor('act2', 5, t, stages), 'act2');
-    assert.equal(stageFor('interlude2', 60, t, stages), 'interludes');
+    assert.equal(stageFor('interlude2', 58, t, stages), 'act5', '(1.0) the Interludes are gone: an old area of theirs is judged by level');
+    assert.equal(stageFor('act5', 40, t, stages), 'act5');
+    assert.equal(stageFor('act6', 40, t, stages), 'act6');
     assert.equal(stageFor('maps', 70, t, stages), 'endgame');
     assert.equal(stageFor(null, 39, t, stages), 'act3');
-    assert.equal(stageFor('act6', 60, t, stages), 'interludes', 'an act with no row yet is judged by level');
+    assert.equal(stageFor('act7', 64, t, stages), 'act6', 'an act with no row yet is judged by level');
     assert.equal(stageFor(null, null, t, stages), null);
   });
 
@@ -2256,7 +2258,7 @@ test('guide: a copied poe.ninja link gets a plain answer, not an offer to fetch 
 
 test('checklist: boots targets follow the level at which each speed can be found', () => {
   const t = checklistData.targets;
-  assert.deepEqual(['act1', 'act2', 'act3', 'act4', 'interludes', 'endgame'].map((k) => t[k].moveSpeed), [10, 15, 20, 25, 25, 25]);
+  assert.deepEqual(['act1', 'act2', 'act3', 'act4', 'act5', 'act6', 'endgame'].map((k) => t[k].moveSpeed), [10, 15, 20, 25, 25, 25, 25]);
 });
 
 test('settings: one key shows Rook an item; watching the clipboard is gone, and an install that watched moves to the one key', () => {
@@ -2310,8 +2312,10 @@ test('crow: the greeting names the keys that fit how the clipboard is read', () 
   test('resists: the penalty for where the character is, and totals put back to what the game shows', () => {
     const data = checklistData;
     assert.deepEqual(['act1', 'act2', 'act3', 'act4', 'endgame'].map((id) => penaltyFor(data, id, 40)), [0, -10, -20, -30, -60]);
-    // In the interludes it goes by level: three more steps.
-    assert.deepEqual([52, 54, 59, 60, 64, 65].map((level) => penaltyFor(data, 'interludes', level)), [-30, -40, -40, -50, -50, -60]);
+    // (1.0) In Acts 5 and 6 it goes by level, until where the steps fall there is known: three more steps.
+    assert.deepEqual([52, 54, 59, 60, 64, 65].map((level) => penaltyFor(data, 'act5', level)), [-30, -40, -40, -50, -50, -60]);
+    assert.deepEqual([59, 60, 65].map((level) => penaltyFor(data, 'act6', level)), [-40, -50, -60]);
+    assert.equal(penaltyFor(data, 'interludes', 60), null, 'a part of the campaign that no longer exists');
     assert.equal(penaltyFor(data, null, 10), null);
 
     // Path of Building took 60 off; the character has lost 20: 40 goes back on, up to the maximum.
@@ -2947,14 +2951,14 @@ test('crow: the greeting names the keys that fit how the clipboard is read', () 
   });
 
   test('review: listings are scored again when what the character is short of changes, penalty or no', () => {
-    // Act 4 to the first interlude: the same 30% lost, but more Life is asked for.
+    // Act 4 to Act 5: the same 30% lost, but more Life is asked for.
     const { session } = started();
     session.importBuild(atLevel(DEFAULT_FILE, 50));
     session.onLogLines(areaLines('G4_town', 'Kingsmarch', 50));
     const lifeNeed = () => session.getState().needs.find((n) => n.label === 'Life');
     const was = lifeNeed() ? lifeNeed().target : null;
     session.tradeState.results.gloves = { at: 1, listings: [], deals: [], tags: {}, rev: 0 };
-    session.onLogLines(areaLines('P1_town', 'The Khari Crossing', 52));
+    session.onLogLines(areaLines('G5_town', 'A Town in Act 5', 52));
     const now = lifeNeed() ? lifeNeed().target : null;
     assert.notEqual(now, was, 'the target moved');
     assert.ok(session.tradeState.results.gloves.rev > 0, 'so what was found is scored afresh');
@@ -2987,7 +2991,7 @@ test('crow: the greeting names the keys that fit how the clipboard is read', () 
     const step = nextStep(checklistData, 'act4', 52, leveling.stages);
     assert.equal(step.loss, 10);
     assert.equal(step.where, 'Around level 54, the campaign');
-    assert.equal(nextStep(checklistData, 'interludes', 55, leveling.stages).where, 'Around level 60, the campaign');
+    assert.equal(nextStep(checklistData, 'act5', 55, leveling.stages).where, 'Around level 60, the campaign');
     assert.equal(nextStep(checklistData, 'endgame', 80, leveling.stages), null);
     assert.equal(penaltyFor(checklistData, 'act4', 52), -30);
     const run = (penalty) => runChecklist({ level: 10, act: 'act1', data: checklistData, stages: leveling.stages, worn: () => null, penalty,
@@ -3493,7 +3497,7 @@ test('crow: the greeting names the keys that fit how the clipboard is read', () 
     const { session } = started({ saved: { stageReached: { _: 'act4' } } });
     session.importBuild(atLevel(sampleBuild, 58));
     session.onLogLines(areaLines('G5_1', 'A New Shore', 56));
-    assert.equal(session._stageId(), 'interludes');
+    assert.equal(session._stageId(), 'act5');
     assert.equal(session._penalty().game, -40);
     // Still in Act 4 at level 55: the next loss is the one on leaving it, not the one after.
     assert.deepEqual(nextStep(checklistData, 'act4', 55, leveling.stages), { loss: 10, where: 'The end of Act 4' });
@@ -4491,4 +4495,21 @@ test('0.35.2: a two-handed weapon is weighed against the main hand, never an emp
   assert.equal(session._equipped('weapon1').itemClass, 'Bows');
   session.onClipboardText(fx.BOW_ADVANCED);
   assert.equal(session.lastSlot, 'weapon1');
+});
+
+test('0.37.0: after a release that rebuilt the game, Rook says his own lists are older than it, until they are refreshed', () => {
+  const before = makeSession({ gameVersion: require('../data/game-version.json') });
+  before.clock.t = Date.parse('2026-12-10T12:00:00Z');
+  before.session.start();
+  assert.equal(before.session.getState().dataStale, null, 'not before the release');
+  const after = makeSession({ gameVersion: require('../data/game-version.json') });
+  after.clock.t = Date.parse('2026-12-12T12:00:00Z');
+  after.session.start();
+  const stale = after.session.getState().dataStale;
+  assert.equal(stale.name, '1.0');
+  assert.match(stale.text, /before 1\.0/);
+  assert.ok(stale.text.length < 120, 'one short line');
+  // Lists made after the release: nothing to say.
+  after.session.data = { ...after.session.data, book: { ...after.session.data.book, madeAt: '2026-12-20' }, gems: { ...after.session.data.gems, made: '2026-12-20' } };
+  assert.equal(after.session.getState().dataStale, null);
 });
