@@ -4606,3 +4606,22 @@ test('0.37.0: after a release that rebuilt the game, Rook says his own lists are
   after.session.data = { ...after.session.data, book: { ...after.session.data.book, madeAt: '2026-12-20' }, gems: { ...after.session.data.gems, made: '2026-12-20' } };
   assert.equal(after.session.getState().dataStale, null);
 });
+
+test('prices: the session lays the published figures over the shipped ones for the player\'s league, and takes them off in another', () => {
+  const feed = require('../src/core/price-feed');
+  const { session } = makeSession();
+  const market = (other, orbs, exalted) => ({ league: 'Standard', market_pair: [other, feed.EXALTED], volume_traded: { [other]: orbs, [feed.EXALTED]: exalted } });
+  const published = feed.makeFile([{ markets: [market('Metadata/Items/Currency/CurrencyUpgradeMagicToRare', 100, 20)] }], session.now());
+  session.setSettings({ league: 'Standard' });
+  session.setPublishedPrices(published);
+  let list = session._priceList();
+  assert.equal(list.source, 'exchange');
+  assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, 0.2);
+  assert.equal(list.list.find((o) => o.name === 'Orb of Transmutation').each, P('Orb of Transmutation'), 'not in the file: as shipped');
+  session.setSettings({ league: 'Hardcore' });
+  list = session._priceList();
+  assert.equal(list.source, 'shipped');
+  assert.equal(list.list.find((o) => o.name === 'Regal Orb').each, P('Regal Orb'));
+  session.setPublishedPrices('rubbish');
+  assert.equal(session._priceList().source, 'shipped');
+});

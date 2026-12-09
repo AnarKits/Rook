@@ -31,6 +31,7 @@ const { wantedFor } = require('./craft-wanted');
 const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
 const { findSignals, applySignals } = require('./signals');
+const { overlay: overlayPrices } = require('./price-feed');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -346,6 +347,8 @@ class Session {
     registerLabels(this.data.seed && this.data.seed.labels);
     this.recipeProblems = validateRecipes(this.data.recipes.recipes);
     // The orb prices file is one a player is invited to edit, so a mistake in it is reported, not fatal.
+    this.shippedPrices = this.data.orbPrices; // as shipped (or hand-edited); the Currency Exchange's figures are laid over a copy
+    this.publishedPrices = null;
     this.priceProblems = this.data.orbPricesError ? [String(this.data.orbPricesError)] : validateOrbPrices(this.data.orbPrices);
     this.levelGuide = new LevelingGuide(this.data.leveling);
     this.tracker = new LogTracker();
@@ -457,6 +460,21 @@ class Session {
   }
 
   /** What the app knows of a newer Rook (src/main/updater.js). Kept here only so the page is shown it. */
+  /**
+   * Rook's published price file (the Currency Exchange's figures), read once at start by the main process.
+   * Laid over the shipped prices for the player's league; the player's own figures still win.
+   */
+  setPublishedPrices(published) {
+    this.publishedPrices = published && typeof published === 'object' ? published : null;
+    this._applyPrices();
+    this._changed();
+  }
+
+  _applyPrices() {
+    this.data.orbPrices = overlayPrices(this.publishedPrices, this.settings.league, this.shippedPrices) || this.shippedPrices;
+    this._craftMemo = null;
+  }
+
   setUpdate(update) {
     this.update = update || null;
     this._changed();
@@ -1647,7 +1665,9 @@ class Session {
     // Only a true or a false moves the switch for what the character is short of.
     if ('needsFirst' in p && typeof p.needsFirst !== 'boolean') next.needsFirst = this.settings.needsFirst !== false;
     const capChanged = ('capResists' in p && Boolean(p.capResists) !== (this.settings.capResists !== false)) || next.needsFirst !== (this.settings.needsFirst !== false);
+    const leagueChanged = next.league !== this.settings.league;
     this.settings = next;
+    if (leagueChanged) this._applyPrices();
     this.brain.setSettings(this.settings);
     if (capChanged) {
       // The suggestions lean on this too; weights set by hand are left alone.
@@ -3146,6 +3166,7 @@ class Session {
       prices: {
         asOf: book.asOf,
         league: book.league,
+        source: book.source,
         old: book.old,
         otherLeague: book.otherLeague,
         stale: book.stale,
@@ -3213,7 +3234,7 @@ class Session {
     if (!Object.keys(pricesOf(this.data.orbPrices)).length) return null;
     const book = priceBook(this.data.orbPrices, this.settings, this.now());
     const list = Object.keys(book.shipped).map((name) => ({ name, each: book.each[name], shipped: book.shipped[name], yours: book.yours.includes(name), ...(RATE_FOR[name] ? { rate: RATE_FOR[name] } : {}) }));
-    return { asOf: book.asOf, league: book.league, old: book.old, otherLeague: book.otherLeague, stale: book.stale, yours: list.filter((orb) => orb.yours).length, allYours: book.allYours, list };
+    return { asOf: book.asOf, league: book.league, source: book.source, old: book.old, otherLeague: book.otherLeague, stale: book.stale, yours: list.filter((orb) => orb.yours).length, allYours: book.allYours, list };
   }
 
   _craftPlan() {

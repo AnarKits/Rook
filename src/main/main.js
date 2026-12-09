@@ -29,6 +29,7 @@ const { LogWatcher, findLog } = require('./log-watcher');
 const { ClipboardWatcher } = require('./clipboard-watcher');
 const { CopyKey } = require('./copy-key');
 const { Updater } = require('./updater');
+const priceFeed = require('../core/price-feed');
 const { BuildWatcher, candidateBuildDirs, listBuilds, readBuildFile, buildName } = require('./build-watcher');
 const { plannerDirs, listPlans, readPlanFile, planName } = require('./plan-files');
 const { clipboardKind } = require('../core/clipboard-kind');
@@ -515,6 +516,16 @@ function readClipboardNow() {
 
 
 let updater = null;
+
+async function readPublishedPrices() {
+  const response = await net.fetch(priceFeed.PRICES_URL, { credentials: 'omit', headers: { Accept: 'application/json', 'User-Agent': `rook-overlay/${app.getVersion()}` }, signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  const text = await response.text();
+  if (text.length > priceFeed.MAX_FILE) throw new Error('the file is larger than a price file should be');
+  const published = JSON.parse(text);
+  session.setPublishedPrices(published);
+  logLine(`Prices: read the file made ${published && published.made}.`);
+}
 
 /** "Start Rook when Windows starts": the installed app only (the source folder has no program of its own to start). */
 function applyStartWithWindows() {
@@ -1569,6 +1580,9 @@ function boot() {
       }
     },
   });
+  // Orb prices: Rook's own published file (made on his page from the game's Currency Exchange feed), read
+  // once when he starts. Nothing about the player is sent, and nothing repeats.
+  setTimeout(() => { readPublishedPrices().catch((err) => logLine(`Prices: not read (${err && err.message}).`)); }, 6000);
   session.setUpdate(updater.view());
   updater.tidy();
   if (session.settings.updates !== false) setTimeout(() => { updater.check(false).catch((err) => logLine(`Update check failed: ${err && err.message}`)); }, 8000);

@@ -4,7 +4,8 @@
  * What a craft costs.
  *
  * Three questions, each answered from what the player has copied and a file of
- * orb prices that ships with the app (data/orb-prices.json):
+ * orb prices that ships with the app (data/orb-prices.json), with the Currency
+ * Exchange's own figures laid over it once Rook has read them (price-feed.js):
  *
  *   - what has been spent on this item so far (the orbs that must have been
  *     used between one copy of the item and the next);
@@ -15,7 +16,7 @@
  * tries a good result takes. "To finish" is one orb for each empty Modifier,
  * and nothing more is claimed for it.
  *
- * Nothing here is fetched, and nothing is clicked: the count comes from reading
+ * Nothing here is fetched by this file, and nothing is clicked: the count comes from reading
  * the item each time the player copies it.
  */
 
@@ -94,6 +95,8 @@ function priceBook(file, settings, now) {
   return {
     asOf: file && typeof file === 'object' && typeof file.asOf === 'string' ? file.asOf : null,
     league,
+    // 'exchange': laid over the shipped file from the Currency Exchange's own figures (src/core/price-feed.js)
+    source: file && typeof file === 'object' && file.source === 'exchange' ? 'exchange' : 'shipped',
     days,
     old,
     otherLeague,
