@@ -13,6 +13,7 @@ Copyright (C) 2026 AnarKits and the Rook contributors. Rook comes with no warran
 What the licence does not cover:
 
 - **Path of Exile 2 and everything from it** (names, Modifier and item data, the look of the game) belongs to Grinding Gear Games. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+- **Prices** in Rook's published price file are poe.ninja's, used as its API page allows.
 - **Path of Building's data** (`data/crafting.json`, `data/gems.json`, `data/book.json`) is under the MIT licence of the Path of Building community.
 - **The Alegreya typefaces** (`src/renderer/fonts/`) are under the SIL Open Font License 1.1 (`src/renderer/fonts/OFL.txt`).
 
@@ -25,6 +26,14 @@ An installed Rook looks at that page once each time he starts. If there is a new
 **The source folder (as before).** Double-click `update.bat` in Rook's folder (close Rook first). It downloads the newest source from Rook's page on GitHub (github.com/AnarKits/rook), copies it over what is there, and starts Rook. Your settings live in `%APPDATA%\Rook` and are not touched; a file in `data\` that you changed by hand is replaced. It runs only when you double-click it: Rook never looks for updates by himself. New on 28 November 2026 and not yet run on a real PC.
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
+
+## What changed in 0.43.0
+
+- **Prices now come from poe.ninja, by way of Rook's own page, league by league.** poe.ninja lets tools use its price data if they go through their own middleman rather than calling from players' PCs, say who they are, and keep the volume down. So a job on Rook's GitHub page reads poe.ninja once an hour and republishes one file; your copy of Rook reads only that file, once when he starts. Each league has its own list, and Rook uses only the list for the league you have chosen: a price from Standard is never shown for another league. Thanks to poe.ninja (poe.ninja/poe2/economy).
+- **0.42.0's prices were unsound and are gone.** They were worked out from the game's raw Currency Exchange feed, and a check against poe.ninja showed some far off (a Regal Orb 17 times too cheap) where few people trade a pair directly.
+- **Copy anything that stacks and Rook says what it is worth.** An orb, an essence, a rune, an omen, an uncut gem, a catalyst (about 590 things): "Worth about 12 Exalted Orbs each, about 36 Exalted Orbs for these 3. (poe.ninja, Standard, 2026-12-09.)" For cheap things: "About 100 of these make 1 Exalted Orb". When few are traded he says the figure is rough; when his file has no price for it in your league he says nothing about worth.
+- **"Read what I'm wearing".** One button on the Gear checker, then hover each piece you wear in game and press the copy key on it, in any order: Rook puts each in its slot himself, with no clicks in between. (The game offers no way to read all gear in one go within its rules, so this is the quick version of it.)
+- `docs/research/site-rules-2026-12-09.md`: what each Path of Exile 2 site and tool allows, with the pages that could not be read.
 
 ## What changed in 0.42.0
 

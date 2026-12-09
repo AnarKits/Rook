@@ -11,7 +11,7 @@ Before Rook reads from, copies from or links to a site, look it up here. Every f
 | GGG developer docs and terms | Run as a separate program; read log, clipboard, screen once per manual key press; one game action per press | Timers or file-change triggers that send input; touch the game or its files; reverse-engineer undocumented addresses; earn money from GGG's property | Show the "isn't affiliated" notice; identifiable User-Agent on API calls | High | Yes (trade2 page: no) |
 | GGG Currency Exchange feed | Inferred: read hourly currency history for PoE2; it is labelled "Public API" with no scope | Expect live prices (history only, never the current hour) | Rate-limit headers; User-Agent format assumes a registered app | Medium | Yes |
 | GGG character and filter APIs | Nothing today: registration is closed | Use them without a registered app | OAuth | High | Yes |
-| poe.ninja | Only what the owner's pasted API text allows | Anything further | As in CLAUDE.md | Low (not first-hand) | No (403) |
+| poe.ninja | Read its economy endpoints (currency, stackables, unique prices; PoE2 included) from Rook's own middleman | Call it from players' PCs; touch builds or profiles; replicate the site | About hourly; a User-Agent naming Rook and a contact; keep volume low | High for the API page (owner's paste), privacy page unread | Pasted by owner; API seen answering |
 | poe2db.tw | Link; restate facts read by hand | Ship its text, tables or weights (CC BY-NC-SA 3.0) | None stated; no API | Medium | Partly |
 | PoE2 wiki | Link; read by hand in a browser | Automated reading (blocked) | Unknown | Low | No |
 | Craft of Exile | Link | Use its data | No terms page; contact by email on About | Medium | Partly |
@@ -47,7 +47,7 @@ Inferred: Rook's copy key and "nothing on a timer" match this text. The trade se
 - Accept realm `poe2`: item filters, leagues (ladder "top 1000 entries for PoE2"), account leagues, account characters (equipment, skills, jewels, passives), Currency Exchange.
 - **Currency Exchange**: `GET https://web.poecdn.com/api/currency-exchange[/<realm>][/<id>]`, labelled "Public API", no scope listed. Returns "aggregate Currency Exchange trade history across all leagues grouped into hourly digests". "the responses from this endpoint are purely historical and that there isn't any way to get data from the current hour." "we may, at a later date, remove old history entries."
 
-Inferred: this is a documented, GGG-owned source of PoE2 currency ratios that seems to need no registered app. It could feed Rook's daily price file instead of, or beside, poe.ninja. Unsettled: the authorization page lists a `service:cxapi` scope, which sits oddly with "Public API"; and the User-Agent format presumes a client id Rook cannot get. Ask GGG before building.
+Tried (9 Dec 2026): Rook 0.42.0 made prices from this feed by dividing what traded against Exalted Orbs. It answered without sign-in, but the method went badly wrong where few trade a pair directly (a Regal Orb came out 17 times cheaper than poe.ninja's figure), so 0.43.0 uses poe.ninja instead. The feed remains a fallback source if a sounder method is written. Inferred: this is a documented, GGG-owned source of PoE2 currency ratios that seems to need no registered app. It could feed Rook's daily price file instead of, or beside, poe.ninja. Unsettled: the authorization page lists a `service:cxapi` scope, which sits oddly with "Public API"; and the User-Agent format presumes a client id Rook cannot get. Ask GGG before building.
 
 **File formats** (https://www.pathofexile.com/developer/docs/game). Says the Build Planner is PoE2 only, reads `*.build` files "written in JSON format" from `Documents/My Games/Path of Exile 2/BuildPlanner`, and is "Designed for players to import builds from third-party sources." "Editing or creating builds within Path Of Exile 2 is currently not supported." Inferred: GGG expects other tools to make these files. Rook only reads the one the player picks; writing stays barred by Ryan's rule, not by GGG.
 
@@ -63,7 +63,19 @@ Inferred: read strictly, items 3 and 6 cover the trade search every overlay uses
 
 ## 2. poe.ninja
 
-Could not read: https://poe.ninja/docs/api and https://poe.ninja/privacy both returned 403. Nothing new; the owner's pasted text, summarised in CLAUDE.md, remains the only source. Craft of Exile credits "POE.ninja for providing an API to get market prices", which shows such use exists, not its terms.
+The site refuses automated readers from here (https://poe.ninja/docs/api and /privacy: 403), so this section rests on **the full text of its API page, pasted by the owner on 9 Dec 2026**, and on what its API answered to a test job run from Rook's GitHub page the same day.
+
+Says (pasted text of https://poe.ninja/docs/api):
+- "The economy overview endpoints documented on this page are the supported public surface of the poe.ninja API. They cover economy pricing for Path of Exile 1 and Path of Exile 2."
+- Not allowed: "The builds / profiles API, and every other non-economy endpoint (character, Path of Building, authentication), are internal ... not available for third-party use".
+- "Desktop apps and other clients should proxy these requests through their own backend rather than calling the endpoints directly from end-user machines."
+- "Responses are HTTP-cached (roughly 5 minutes, ETag-based)"; "PoE 2 roughly hourly"; "Send a descriptive User-Agent that identifies your app and a contact."; "Be reasonable with concurrency and volume"; "Don't use the API to directly replicate the site. Use it to build something new and exciting."
+- "Clients that misbehave against these endpoints, or make excessive use of the economy endpoints, will be blocked." No stability promise: "breaking changes can happen ... without notice".
+- Endpoints for PoE2: `/poe2/api/economy/leagues`; `/poe2/api/economy/exchange/current/overview?league=&type=` (Currency, Fragments, Abyss, UncutGems, LineageSupportGems, Essences, SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium); `/poe2/api/economy/stash/current/item/overview?league=&type=` (UniqueWeapons, UniqueArmours, UniqueAccessories, UniqueFlasks, UniqueCharms, UniqueJewels, UniqueSanctumRelics, UniqueTablets, PrecursorTablets).
+
+Seen (test job on GitHub, 9 Dec 2026): all three endpoints answered 200 to a User-Agent naming Rook and his issues page. The exchange overview is `{core: {primary: "divine", rates: {exalted, chaos}, items}, lines: [{id, primaryValue, volumePrimaryValue, …}], items: [{id, name, category}]}`; about 590 named items across the fourteen categories. The unique-item overview for Standard was empty that day.
+
+What Rook does with it (0.43.0): one job on Rook's GitHub page reads the exchange overviews hourly and republishes one file, league by league; players' copies read only that file. Not yet used: unique-item prices. The privacy page was not read.
 
 ## 3. poe2db.tw
 
@@ -148,7 +160,7 @@ Inferred: one small price file a day, published as part of Rook's own project an
 ## Open questions worth asking the site owners
 
 1. **GGG**: may an unregistered desktop tool read the "Public API" Currency Exchange feed, and with what User-Agent? Does `service:cxapi` apply to it? When will registration reopen?
-2. **poe.ninja**: confirm in writing that a once-a-day fetch for a published price file is what its API page asks of tools.
+2. **poe.ninja**: nothing needed for prices (its page is explicit). Worth a courtesy note once Rook has a contact address.
 3. **poe2scout**: rate limit and credit wording, if Ryan ever wants a second price source.
 4. **Krakenbul**: may the weight sheets be reused, and under what credit? (Only if Rook's "never odds" rule changes.)
 5. **poe2db (chuanhsing)**: does CC BY-NC-SA cover the data tables, and would a free GPL tool count as non-commercial use he accepts?
