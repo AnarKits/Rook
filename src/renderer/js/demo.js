@@ -608,6 +608,18 @@
     'listing.copyItem': () => { throw new Error('In the app, this copies the item for Path of Building. The preview leaves your clipboard alone.'); },
     'equip.fromLast': cannot,
     'equip.clear': cannot,
+    // "Read what I'm wearing": in the preview, each pretend copy of an item reads the next piece worn.
+    'sweep.start': () => {
+      const wanted = state.slots.filter((s) => !s.unused);
+      state.sweep = { on: true, slots: state.slots.map((s) => ({ key: s.key, label: s.label, read: false, name: null, unused: Boolean(s.unused) })), count: 0, total: wanted.length, last: null };
+      pushState();
+      return null;
+    },
+    'sweep.stop': () => {
+      if (state.sweep) Object.assign(state.sweep, { on: false, count: 0, last: null, slots: state.sweep.slots.map((s) => ({ ...s, read: false, name: null })) });
+      pushState();
+      return null;
+    },
     'slot.category': cannot,
     'log.pick': cannot,
     'log.auto': cannot,
@@ -776,6 +788,23 @@
     if (point) lastPoint = point;
     const cursor = point || lastPoint || { x: window.innerWidth * 0.4, y: window.innerHeight * 0.5 };
     if (name === 'craft') return commands['clipboard.recheck']();
+    if ((name === 'upgrade' || name === 'junk') && state.sweep && state.sweep.on) {
+      const sw = state.sweep;
+      const worn = (s) => state.slots.find((x) => x.key === s.key && x.item);
+      const next = sw.slots.find((s) => !s.read && !s.unused && worn(s));
+      if (next) {
+        const item = worn(next).item;
+        Object.assign(next, { read: true, name: item.name || item.baseType || 'Item' });
+        sw.count += 1;
+        const all = sw.count >= sw.total;
+        const text = all ? `${next.label} read. That is all ${sw.total}: Rook knows what you wear.` : `${next.label} read. ${sw.count} of ${sw.total}.`;
+        sw.last = { text, tone: 'info' };
+        if (all) commands['sweep.stop']();
+        else pushState();
+        emit({ type: 'item', ack: { title: next.name, sub: '', text, tone: 'info' }, spoken: false, cursor });
+      }
+      return true;
+    }
     if (name === 'upgrade' || name === 'junk') {
       if (state.coach.active) return commands['clipboard.recheck']();
       const scene = name === 'upgrade' ? fx.scenes.build : fx.scenes.junk;
