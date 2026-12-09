@@ -57,7 +57,6 @@
       : null);
     return h('div', { class: 'rates cost-prices' },
       prices.list.map(row),
-      h('p', { class: 'muted small' }, 'Rook never fetches prices: put in what the Currency Exchange in game shows. Everything is counted in Exalted Orbs.'),
     );
   }
 
@@ -100,11 +99,9 @@
     }
     return h('div', { class: `plan plan-${plan.kind}` },
       h('p', { class: 'plan-item' }, h('span', { class: UI.rarityClass(item.rarity) }, item.name || item.baseType)),
-      h('p', { class: 'plan-headline' }, plan.headline),
+      h('p', { class: 'plan-headline' }, plan.headline, plan.steps.length ? UI.help('To use an orb: right-click it in your Inventory, then left-click the item.', 'this plan') : null),
       plan.why ? h('p', { class: 'plan-why' }, plan.why) : null,
       plan.steps.length ? planSteps(plan, showCosts) : null,
-      // The thing a first-day player does not know, said where it is needed.
-      plan.steps.length ? h('p', { class: 'plan-how' }, h('strong', null, 'To use an orb: '), 'right-click it in your Inventory, then left-click the item.') : null,
       planTotal(plan, showCosts),
       plan.stop ? h('p', { class: 'muted small' }, plan.stop) : null,
       state.coach.spent && showCosts ? h('p', { class: 'plan-spent' }, state.coach.spent.say, ' ',
@@ -191,7 +188,7 @@
       all.length > 10
         ? h('button', { class: 'link', type: 'button', onclick: () => { l.allRolls = !l.allRolls; UI.refreshPanel('coach'); } }, l.allRolls ? 'Show fewer' : `Show all ${all.length}`)
         : null,
-      h('p', { class: 'muted small' }, 'Path of Exile 2 does not publish how likely each Modifier is, so Rook shows what can roll, not the odds. Craft of Exile collects the odds from players’ crafts.'),
+      // (Why there are no odds is behind the "?" beside "Open Craft of Exile".)
     );
   }
 
@@ -270,6 +267,7 @@
             ? h('button', { class: 'link', type: 'button', onclick: () => UI.run('settings.set', { show: { craftDetail: !detailOn } }) }, detailOn ? 'Hide the detail' : 'Show the detail: tiers and what can roll')
             : null,
           h('button', { class: 'link', type: 'button', onclick: () => UI.run('open.craftOfExile') }, 'Open Craft of Exile'),
+          UI.help('Path of Exile 2 does not publish how likely each Modifier is, so Rook shows what can roll, not the odds. Craft of Exile, a site of its own, collects the odds from players’ crafts.', 'Craft of Exile'),
         ),
         help(panel),
       ]);

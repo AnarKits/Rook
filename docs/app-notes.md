@@ -25,6 +25,17 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.38.0 (9 Dec 2026): the "?" marks, and a lost brace found
+
+Ryan asked for a small question mark beside the major features that shows on hover how to use that part, instead of the sentences under everything, and a pass to make it cleaner.
+
+- `UI.help(text, about)` in `controls.js`: a `span.howto` (role button, focusable) and one shared `.howto-bubble` on the body (fixed, never takes the pointer). Hover or focus shows it; a click pins it; a press elsewhere, a scroll, Escape or the mark being redrawn away hides it. The mark stops its own click, so it can sit inside a switch or a heading. (The class is `howto` because `.help` is the coach's help box.)
+- `UI.heading(text, help, cls)` is a section title with a mark; it sets `data-title`, which Settings' grouping into folds reads instead of the heading's text.
+- `UI.fieldRow` and `UI.toggle` now put their hint behind the mark, so every Settings row and switch changed at once. `terms.js` skips `.howto`.
+- Moved behind marks: the gear search ("Your gear", Find upgrades, Keep this item), the vendor search, Price it, a listing's buy buttons and Copy for Path of Building, the killer question, exchange rates, uniques, Best buys' table, the stat weights' buttons, the Guide tab's headings, the coach's plan ("To use an orb") and Craft of Exile, Settings' section sentences. Left in view: verdicts, reasons, results, warnings, empty states, and the Getting started guide (it is a guide).
+- **Found on the way:** the 0.35.0 merge lost the closing brace of the `.hud-mode` hiding rule in `overlay.css`, so every rule after it (the 0.32.0 to 0.36.0 additions: `.signals-said`, `.card-now`, `.panel-now`, `.followed-*`) was read as nested inside it and never applied. Hiding still worked, which is why it went unseen. `test/style.test.js` now fails on an unclosed rule or a rule opened inside another.
+- Checked in the preview with Playwright only (the bubble's place, a mark inside a switch not flipping it, the folds still gathering). Not yet run on Ryan's PC: worth asking whether the bubble shows over the live game.
+
 ## 0.37.0 (9 Dec 2026): the 1.0 refresh, part one (from the patch notes)
 
 - Patch notes: pathofexile.com/forum/view-thread/4023062 points to pathofexile2.com/community/post/683 (a page drawn by script; read with Playwright). They say: Acts 5 and 6 (24 areas), Interludes removed, "Added the new Death Recap UI", 120+ new base types. They do NOT say: the Resistance penalty schedule over six acts, the new areas' codes or rewards.

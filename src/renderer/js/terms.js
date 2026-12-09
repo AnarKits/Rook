@@ -49,7 +49,7 @@
 
   /** Where a word is never marked: inside something pressed or typed in, or something that already explains itself on hover. */
   // (Nothing inside a drawing either: an SVG does not draw HTML put into its text.)
-  const SKIP = 'svg, button, a, input, textarea, select, option, [title], .term, .item, .listing-name, .panel-head, h2, h3, th, summary, label, .field-row-label';
+  const SKIP = 'svg, button, a, input, textarea, select, option, [title], .term, .howto, .item, .listing-name, .panel-head, h2, h3, th, summary, label, .field-row-label';
 
   function attach(UI, document) {
     let compiled = [];

@@ -26,7 +26,7 @@ Double-click `update.bat` in Rook's folder (close Rook first). It downloads the 
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.37.0-pob.4)
+## THIS IS AN EXPERIMENT (0.38.0-pob.5)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -40,6 +40,14 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+
+## What changed in 0.38.0
+
+A tidier look: the how-to sentences are behind a small "?".
+
+- **A "?" beside each feature.** The sentences that used to sit under buttons and settings ("Then at the vendor: Ctrl+F, Ctrl+V", what "Price it" opens, what each switch does) are now behind a small round "?" beside the thing they explain. Rest the pointer on it to read how that part of Rook is used; click it to keep it open, click anywhere else to put it away. It is on the gear search, the vendor search, "Price it", the buy buttons on a listing, the "What kills you" question, the Crafting coach's plan, the exchange rates, and every row and switch in Settings.
+- **What stays in view:** Rook's verdicts, the one line of reason with each, results, and warnings. Only "how to use this" moved.
+- **A fault put right.** Since 0.35.0 a lost bracket in the style sheet left the newer parts unstyled (the "Next:" card, the lines about how your build scales, the build you follow). They are drawn as intended again, and a test now counts the brackets.
 
 ## What changed in 0.37.0
 
