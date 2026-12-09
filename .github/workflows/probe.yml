@@ -1,0 +1,21 @@
+# A one-off test, run only when a branch named probe-… is pushed: do the price sources answer from GitHub?
+name: Probe
+on:
+  push:
+    branches: ['probe-*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The Currency Exchange feed, three hours
+        run: |
+          node scripts/make-prices.js out.json 3 || true
+          cat out.json || true
+      - name: poe.ninja economy endpoints (three requests)
+        run: node scripts/probe-ninja.js
