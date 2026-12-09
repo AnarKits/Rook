@@ -482,8 +482,11 @@
     const t = state.trade;
     // Empty slots are searched too; a slot that is not in use is left alone.
     const searchable = state.slots.filter((s) => s.category && !s.unused).length;
+    // "Read what I'm wearing": while it is on, a tile whose piece has been read this time says so.
+    const sweep = state.sweep && state.sweep.on ? state.sweep : null;
+    const readNow = (key) => (sweep ? sweep.slots.find((x) => x.key === key && x.read) || null : null);
     const tiles = state.slots.map((s) => {
-      const st = slotStatus(state, s);
+      const st = readNow(s.key) ? { badge: 'read', cls: 'is-read', say: 'read just now' } : slotStatus(state, s);
       const name = s.item ? itemName(s.item) : s.unused ? 'not in use' : 'empty';
       return h('button', {
         class: `tile tile-${s.key} ${s.item ? UI.rarityClass(s.item.rarity) : 'is-empty'}${s.unused ? ' is-unused' : ''}${s.key === current ? ' is-on' : ''}`,
@@ -500,14 +503,29 @@
         s.kept ? h('span', { class: `tile-key${s.kept.held ? '' : ' is-wanted'}`, title: s.kept.held ? `Kept: ${s.kept.name}` : `The guide wears ${s.kept.name} here` }, s.kept.held ? 'kept' : 'key') : null,
       );
     });
+    const sweepHelp = 'Open your character’s inventory in game. Hover one piece you wear and press the copy keys: Rook puts it in its slot by himself. Do the same for each piece, in any order, with no clicks here in between. The first ring you copy is Ring 1, the next Ring 2. Rook does nothing in the game: he only reads what you copy. A piece he says is “not placed” (a weapon from your second set, say) can still be set by hand: press Done, copy it, and choose “I’m wearing this” on the Compare tab. It is over when you press Done, when every slot is read, or ten minutes after you began.';
+    const sweepBox = sweep
+      ? h('div', { class: 'box box-note sweep-box' },
+        h('p', null, `Hover each piece you wear in game and press ${UI.copyKeys(state)} on it, in any order.`, UI.help(sweepHelp, 'reading what you wear')),
+        h('p', { class: 'sweep-count', role: 'status' }, h('strong', null, `${sweep.count} of ${sweep.total} read`), sweep.last ? h('span', { class: 'sweep-last' }, sweep.last.text) : null),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => UI.run('sweep.stop') }, 'Done'))
+      : null;
+    const sweepStart = sweep || !state.sweep
+      ? null
+      : h('div', { class: 'row sweep-start' },
+        h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => UI.run('sweep.start') }, 'Read what I’m wearing'),
+        UI.help(sweepHelp, 'reading what you wear'));
     return h('div', { class: 'gear-side' },
       h('h3', { class: 'section-title doll-title' }, 'Your gear', UI.help('Pick a slot to see what you wear there and look for something better: Rook searches the trade site once, when you press the button, and lists what beats yours for the price. “Check every slot” runs one small search for each slot, empty ones included.', 'the gear search')),
       h('div', { class: 'doll', role: 'radiogroup', 'aria-label': 'Your gear' }, tiles),
       state.checklist ? null : startHint(state, panel),
-      t.busy
+      sweepBox,
+      sweepStart,
+      // (One thing at a time: while he reads what is worn, the searches wait.)
+      t.busy || sweep
         ? null
         : h('button', { class: 'btn btn-quiet btn-small doll-all', type: 'button', disabled: !t.available || !searchable, onclick: () => UI.run('trade.scoutAll') }, 'Check every slot'),
-      t.matrix && shows(state, 'bestBuys')
+      t.matrix && shows(state, 'bestBuys') && !sweep
         ? h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: () => { l.view = l.view === 'matrix' ? 'slot' : 'matrix'; refresh(); } }, l.view === 'matrix' ? 'Back to one slot' : 'Best buys for a budget')
         : null,
       state.checklist ? null : health(state),

@@ -5235,3 +5235,36 @@ details.more[open] > summary {
   font-size: var(--step--1);
   color: var(--lichen);
 }
+
+/* ---- "Read what I'm wearing": the box while it is on, and the mark on a tile whose piece has been read */
+
+.sweep-box {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.sweep-box p {
+  margin: 0;
+}
+
+.sweep-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.sweep-last {
+  font-size: var(--step--1);
+  color: var(--lichen);
+}
+
+.sweep-start {
+  align-items: center;
+}
+
+.tile-badge.is-read {
+  color: var(--ink);
+  background: var(--bone);
+}

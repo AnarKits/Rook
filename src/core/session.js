@@ -108,6 +108,8 @@ const DEFAULT_SETTINGS = {
 const LEVELLING_UNTIL = 65;
 // How many vendor search strings of the player's own are kept.
 const MAX_VENDOR_SAVED = 5;
+// "Read what I'm wearing" ends by itself this long after it began (seen when asked; no timer runs).
+const SWEEP_MS = 10 * 60 * 1000;
 const SIGNALS = ['greenred', 'blueorange'];
 // How the clipboard is read: on a press of Rook's own key ('key'), which is what the game's makers
 // ask of tools (one read for each manual key press), or by looking at it several times a second ('watch').
@@ -413,6 +415,8 @@ class Session {
 
     this.log = { path: this.settings.logPath || '', found: false };
     this.lastItem = null;
+    // "Read what I'm wearing": null, or { startedAt, read: { slot key: item name }, last: { text, tone } | null }. Never saved.
+    this.sweep = null;
     this.lastComparison = null;
     this.lastUnseen = false;
     this.lastSlot = null;
@@ -1501,6 +1505,8 @@ class Session {
       weightsCustom: this.weightsCustom,
       canUndoWeights: this.weightHistory.length > 0,
       lastPrice: this.lastPrice,
+      // "Read what I'm wearing": whether it is on, and which slots it has filled so far.
+      sweep: this._sweepView(),
       lastItem: summariseItem(this.lastItem, this.weights, this.style),
       lastComparison: this.lastComparison,
       // What to do with the item last copied: wear it, keep it, price it first, or get rid of it (src/core/keep-sell.js).
@@ -2216,6 +2222,10 @@ class Session {
     this.clip = { ...this.clip, count: this.clip.count + 1, at: this.now(), name: describeItem(item), problem: null };
     this.copies += 1;
 
+    // --- "Read what I'm wearing" (sweep): begin. While it is on, a piece of gear is what is worn, not a candidate.
+    if (this._sweepOn() && candidateSlots(item.itemClass).length) return this._sweepTake(item, cursor);
+    // --- sweep: end
+
     const slots = candidateSlots(item.itemClass, this.build ? this._equippedMap() : null);
     let comparison = null;
     let slot = null;
@@ -2708,18 +2718,107 @@ class Session {
     if (!info || !slot.families.includes(info.family)) {
       throw userError(`${describeItem(this.lastItem)} does not go in the ${slot.label} slot.`);
     }
-    this.overrides[slotKey] = this.lastItem;
+    this._wear(slotKey, this.lastItem);
+    this._save();
+    this._changed();
+  }
+
+  /** An item copied in game is what is worn in a slot (the caller saves and tells the page). */
+  _wear(slotKey, item) {
+    this.overrides[slotKey] = item;
     delete this.categoryOverrides[slotKey];
     delete this.tradeState.results[slotKey];
     if (!this.build) this._resetWeights(this.style);
     this.lastComparison = null;
     this.lastUnseen = false;
-    this._save();
+  }
+
+  // ----------------------------------------------- "Read what I'm wearing"
+  // One press in Rook, then the player hovers each piece worn and presses the copy key on it, in any order.
+  // Rook does nothing in the game for it: he only puts what is copied in its slot.
+
+  sweepStart() {
+    this.sweep = { startedAt: this.now(), read: {}, last: null };
     this._changed();
+  }
+
+  /** Done: what was read stays. */
+  sweepStop() {
+    this.sweep = null;
+    this._changed();
+  }
+
+  /** Whether it is on. Ten minutes after it began it is over: found out here, when asked, never by a timer. */
+  _sweepOn() {
+    if (this.sweep && this.now() - this.sweep.startedAt >= SWEEP_MS) this.sweep = null;
+    return Boolean(this.sweep);
+  }
+
+  /** The slots it waits for: all but one the character cannot use (both hands on the weapon) or the player said is not used. */
+  _sweepSlots() {
+    return GEAR_SLOTS.filter((s) => !this._slotUse(s.key).unused);
+  }
+
+  _sweepView() {
+    const on = this._sweepOn();
+    const read = on ? this.sweep.read : {};
+    const wanted = this._sweepSlots();
+    return {
+      on,
+      slots: GEAR_SLOTS.map((s) => ({ key: s.key, label: s.label, read: s.key in read, name: s.key in read ? read[s.key] : null, unused: !wanted.includes(s) })),
+      count: wanted.filter((s) => s.key in read).length,
+      total: wanted.length,
+      last: on ? this.sweep.last : null,
+    };
+  }
+
+  /** A piece of gear copied while it is on: into the first slot it fits that this sweep has not filled. No verdict is made. */
+  _sweepTake(item, cursor) {
+    const sweep = this.sweep;
+    const same = (a, b) => {
+      const sig = (it) => JSON.stringify([it.itemClass, it.rarity, it.name, it.baseType, (it.mods || []).flatMap((m) => (m.lines || []).map((l) => [l.key, l.values]))]);
+      return Boolean(a && b) && sig(a) === sig(b);
+    };
+    const labels = (keys) => keys.map((key) => SLOT_BY_KEY[key].label).join(' and ');
+    // (Where the game allows it: a two-handed weapon is not put beside another unless one is already held in the off hand.)
+    const fits = candidateSlots(item.itemClass, this._equippedMap());
+    const twice = Object.keys(sweep.read).find((key) => same(this.overrides[key], item));
+    const slot = fits.find((key) => !(key in sweep.read));
+    let text;
+    let tone = 'info';
+    this.lastComparison = null;
+    this.lastUnseen = false;
+    this.lastSlot = null;
+    this.lastPrice = null;
+    if (item.flags.unidentified) {
+      text = 'Unidentified: identify it, then copy it again.';
+      tone = 'warn';
+    } else if (twice) {
+      text = `Already read: ${SLOT_BY_KEY[twice].label}.`;
+    } else if (!slot) {
+      const full = fits.length ? fits : candidateSlots(item.itemClass);
+      text = `Not placed: ${labels(full)} ${full.length > 1 ? 'are' : 'is'} already read.`;
+      tone = 'warn';
+    } else {
+      this._wear(slot, item);
+      this.lastSlot = slot;
+      sweep.read[slot] = item.name || item.baseType || 'Item';
+      const wanted = this._sweepSlots();
+      const count = wanted.filter((s) => s.key in sweep.read).length;
+      const all = count >= wanted.length;
+      text = all ? `${SLOT_BY_KEY[slot].label} read. That is all ${wanted.length}: Rook knows what you wear.` : `${SLOT_BY_KEY[slot].label} read. ${count} of ${wanted.length}.`;
+      if (all) this.sweep = null;
+      this._save();
+    }
+    sweep.last = { text, tone };
+    this._changed();
+    this.emit({ type: 'item', spoken: false, ack: { title: item.name || item.baseType || 'Item', sub: [item.rarity, item.itemClass].filter(Boolean).join(' '), text, tone }, cursor: cursor || null });
+    return true;
   }
 
   clearEquipped(slotKey) {
     delete this.overrides[slotKey];
+    if (this.sweep) delete this.sweep.read[slotKey];
     // What was said about the last copied item was said against the piece just taken off.
     this.lastComparison = null;
     this.lastUnseen = false;
