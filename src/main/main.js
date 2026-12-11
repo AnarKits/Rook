@@ -1509,6 +1509,7 @@ function boot() {
       support: readData('support.json'),
       looks: readData('looks.json'),
       glossary: readData('glossary.json'),
+      orbs: readData('orbs.json'),
       killers: readData('killers.json'),
       keepSell: readData('keep-sell.json'),
       book: readData('book.json'),
