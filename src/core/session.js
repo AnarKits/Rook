@@ -34,6 +34,7 @@ const { whatToDo } = require('./keep-sell');
 const { survivalLines, pointWorth } = require('./survival');
 const { findSignals, applySignals } = require('./signals');
 const { overlay: overlayPrices, worthOf } = require('./price-feed');
+const { orbHelp } = require('./orb-help');
 const { priceBook, toFinish, stepsBetween, costOf, sayAmount, sayOrbs, sameCopy, copyShowsMore, stateOf, validateOrbPrices, pricesOf, UNIT: ORB_UNIT, RATE_FOR, MAX_PRICE } = require('./craft-cost');
 const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
@@ -2367,10 +2368,14 @@ class Session {
     // player's own league, when Rook's published prices have it. Said as a rough figure, with its source.
     if (!slots.length && !this.coach.active && !item.flags.unidentified) {
       const worth = this._worth(item, text);
-      if (worth) { note = worth.say; tone = 'info'; }
+      // And, for an orb he knows, what it does and whether to use it or keep it (data/orbs.json), said first.
+      const help = orbHelp(this.data.orbs, item.name) || (item.baseType && item.baseType !== item.name ? orbHelp(this.data.orbs, item.baseType) : null);
+      if (help || worth) { note = [help && help.say, worth && worth.say].filter(Boolean).join(' '); tone = 'info'; }
       this.lastWorth = worth;
+      this.lastOrb = help;
     } else {
       this.lastWorth = null;
+      this.lastOrb = null;
     }
 
     this._changed();

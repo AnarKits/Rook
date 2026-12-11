@@ -27,6 +27,7 @@ const data = {
   presets: require('../data/weight-presets.json'),
   looks: require('../data/looks.json'),
   glossary: require('../data/glossary.json'),
+  orbs: require('../data/orbs.json'),
   killers: require('../data/killers.json'),
   keepSell: require('../data/keep-sell.json'),
   book: require('../data/book.json'),

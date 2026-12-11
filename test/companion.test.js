@@ -446,7 +446,7 @@ function makeSession(extra = {}) {
   let saved = extra.saved || {};
   const clock = { t: 1_700_000_000_000 };
   const session = new Session({
-    data: { recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), keepSell: require('../data/keep-sell.json'), book: require('../data/book.json'), signals: require('../data/signals.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
+    data: { orbs: extra.orbs, recipes: extra.recipes || recipesFile, leveling, lines, presets, seed, rates: ratesSnapshot, sampleBuild, support: extra.support, looks, overlayPresets, checklist: checklistData, vendorSearch: vendorData, orbPrices: 'orbPrices' in extra ? extra.orbPrices : orbPricesFile, orbPricesError: extra.orbPricesError, gameVersion: extra.gameVersion || null, fit: require('../data/fit.json'), needs: require('../data/needs.json'), gems: require('../data/gems.json'), killers: require('../data/killers.json'), keepSell: require('../data/keep-sell.json'), book: require('../data/book.json'), signals: require('../data/signals.json'), crafting: 'crafting' in extra ? extra.crafting : craftingData },
     store: { load: () => saved, save: (s) => { saved = JSON.parse(JSON.stringify(s)); } },
     emit: (e) => events.push(e),
     now: () => clock.t,
@@ -4648,6 +4648,27 @@ test('prices: the session uses the published prices of the player\'s own league,
   session.setPublishedPrices('rubbish');
   session.onClipboardText(essence);
   assert.equal(said(), 'Rook only judges equipment.');
+});
+
+test('orbs: copying an orb says what it does and whether to use it, before what it is worth', () => {
+  const feed = require('../src/core/price-feed');
+  const orbs = { orbs: [{ name: 'Regal Orb', does: 'Turns a Magic item into a Rare one.', advice: 'Use it on gear you wear.' }] };
+  const { session, events } = makeSession({ orbs });
+  const said = () => events.filter((e) => e.type === 'item').pop().ack;
+  const regal = 'Item Class: Stackable Currency\nRarity: Currency\nRegal Orb\n--------\nStack Size: 4/20\n';
+  // With no price for it, the help alone.
+  session.onClipboardText(regal);
+  assert.equal(said().text, 'Turns a Magic item into a Rare one. Use it on gear you wear.');
+  assert.equal(said().tone, 'info');
+  // With a price, the help first and the worth after.
+  const overview = { core: { primary: 'divine', rates: { exalted: 1000 } }, lines: [{ id: 'regal', primaryValue: 0.002, volumePrimaryValue: 50 }], items: [{ id: 'regal', name: 'Regal Orb' }] };
+  session.setSettings({ league: 'Standard' });
+  session.setPublishedPrices(feed.makeFile([{ id: 'Standard', name: 'Standard', overviews: [overview] }], session.now()));
+  session.onClipboardText(regal);
+  assert.match(said().text, /^Turns a Magic item into a Rare one\. Use it on gear you wear\. Worth about 2 Exalted Orbs each, about 8 Exalted Orbs for these 4\. \(poe\.ninja, Standard, /);
+  // Something he has no entry for is left as it was; and gear is never answered this way.
+  session.onClipboardText('Item Class: Stackable Currency\nRarity: Currency\nMystery Shard\n--------\nStack Size: 1/20\n');
+  assert.equal(said().text, 'Rook only judges equipment.');
 });
 
 test('declutter: settings and state that no page uses are gone, and an old state file is put right', () => {
