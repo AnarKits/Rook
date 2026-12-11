@@ -23,6 +23,15 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.45.0 (11 Dec 2026): what a copied orb does, and whether to use it
+
+Ryan asked what beginners need (GGG is running a contest for beginner-guide videos); the first gap was "what is this orb, and should I use it or keep it?".
+
+- `data/orbs.json`: about 30 entries, each `does` (one sentence) and `advice` (one sentence); `better` is added for Greater/Perfect kinds; `has` marks a family (essences, runes, soul cores, omens). Rook's own words; effects checked on 11 Dec 2026 against the item wording listed on poe2db (read by hand, nothing shipped from it), the 1.0 patch notes and current guides. Not confirmed word for word: the Uncut Spirit and Support Gems; ten shards to an orb (guides only). Note for later: Orb of Alchemy works on a Normal **or Magic** item now; the 1.0 notes changed none of the basic orbs.
+- `src/core/orb-help.js` (`orbHelp(data, name)`), used in `session.onClipboardText` for an item with no gear slot: the help is said first, the worth after. With no price the help stands alone; with no entry the note is as before.
+- The corrupted essences work on Rare items, so the essence family says "Most turn a Magic item…".
+- Recheck with the rest of the 1.0 data when Ryan has seen the orbs in game.
+
 ## 0.44.0 (9 Dec 2026): the slimmer Gear checker in Simple
 
 - Ryan said yes to the mock-up. `src/renderer/js/gear-slim.js` (pure decisions: which slot is open, which button is the main one), `panel-gear.js`, `test/gear-slim.test.js`. Simple's first view: 1240 px before, 712 px (no scroll) after at 1920x1080; one `.btn-primary` in every state checked. Standard and Full byte-identical.

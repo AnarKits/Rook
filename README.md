@@ -27,6 +27,13 @@ An installed Rook looks at that page once each time he starts. If there is a new
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
+## What changed in 0.45.0
+
+- **Copy an orb and Rook says what it does and whether to use it or keep it.** One sentence each, before what it is worth: "Turns a Magic item into a Rare one, keeping its Modifiers and adding one. Use it on a Magic item whose two Modifiers you already like." It covers the crafting orbs, the quality items, essences, runes, soul cores, omens, shards and uncut gems.
+  - The advice is a judgement for a first run through the campaign, not a rule. Every sentence is in `data/orbs.json` and can be changed there.
+  - Checked against Path of Exile 2 at 1.0 on 11 December 2026 (the file says against what). Orbs that exist only in the first game have no entry.
+  - No new switch or screen: it is the same small note that already showed the worth.
+
 ## What changed in 0.44.0
 
 - **A slimmer Gear checker in Simple.** The Upgrades tab now opens with one thing to do: Rook's "Next" with its one gold button, the "Coming up" warning, and your gear. It fits the window without scrolling (it was more than half as tall again).
