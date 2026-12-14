@@ -462,15 +462,16 @@
     const explicit = item.mods.filter((g) => g.kind === 'explicit');
     const rule = () => h('div', { class: 'item-rule', 'aria-hidden': 'true' });
     // Where to read about it: the base, and everything its item class can roll.
-    const lookups = o.lookup === false ? [] : item.lookups || [];
+    // Bare: the Modifiers alone, for a listing whose row already names the item.
+    const lookups = o.lookup === false || o.bare ? [] : item.lookups || [];
 
-    return h('div', { class: `item ${UI.rarityClass(item.rarity)}${o.compact ? ' is-compact' : ''}` },
-      h('div', { class: 'item-head' },
+    return h('div', { class: `item ${UI.rarityClass(item.rarity)}${o.compact ? ' is-compact' : ''}${o.bare ? ' is-bare' : ''}` },
+      o.bare ? null : h('div', { class: 'item-head' },
         h('p', { class: 'item-name' }, named ? item.name : item.baseType || item.name || 'Item'),
         named ? h('p', { class: 'item-base' }, item.baseType) : null,
       ),
       facts.length ? h('p', { class: 'item-facts' }, facts.map((f) => h('span', null, f))) : null,
-      before.length ? [rule(), h('ul', { class: 'mods' }, before.map(row))] : null,
+      before.length ? [o.bare ? null : rule(), h('ul', { class: 'mods' }, before.map(row))] : null,
       explicit.length ? [rule(), h('ul', { class: 'mods' }, explicit.map(row))] : null,
       !before.length && !explicit.length ? [rule(), h('p', { class: 'item-none' }, 'No Modifiers.')] : null,
       state.length ? [rule(), h('p', { class: 'item-state' }, state.join(', '))] : null,

@@ -4,12 +4,12 @@ Rook is a Windows overlay for Path of Exile 2: a pixel-art crow at the edge of t
 
 The owner is Ryan. He has a strong sense of product and economics but little coding experience: explain choices in plain words, lead with the answer, keep replies short, and do the work rather than handing him steps.
 
-Version 0.45.0 (11 Dec 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
+Version 0.46.0 (14 Dec 2026). Built in claude.ai over many sessions, in Claude Code since 25 Nov 2026; `docs/` holds the history.
 
 ## How to run, test and build
 
 - Run: `npm install` once, then `npm start` (or double-click `start.bat`). Needs Node.js LTS.
-- Tests: `npm test` (Node's built-in runner; about 375 tests, all must pass). Write the failing test first, then the fix.
+- Tests: `npm test` (Node's built-in runner; about 376 tests, all must pass). Write the failing test first, then the fix.
 - Preview in a browser: `npm run preview` writes `preview.html` (the app with sample data, no Electron). `node scripts/make-demo-fixtures.js` first if session state changed shape.
 - Setup file: `npm run installer` on Windows (electron-builder makes `dist/win-unpacked`, then NSIS's `makensis` packs `dist/Rook-Setup-<version>.exe`; needs NSIS installed). Unsigned, so Windows SmartScreen warns (signing costs money: Ryan's say).
 - Releases: GitHub builds the setup file and publishes it as a release of the version in `package.json` (`.github/workflows/release.yml`) when **Ryan presses "Run workflow"** (github.com/AnarKits/Rook, Actions, Release) or a tag `vX.Y.Z` is pushed. Claude Code's cloud sessions cannot push tags (refused, 9 Dec 2026), so after pushing a version to `main`, ask Ryan to press it. Installed copies of Rook are offered the latest release, so **tag only what is ready for Ryan and players to run**, after `main` is pushed.
