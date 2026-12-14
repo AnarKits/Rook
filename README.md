@@ -32,7 +32,7 @@ An installed Rook looks at that page once each time he starts. If there is a new
 
 The first time, download the source from that page (Code, Download ZIP), unzip it, and run `start.bat`.
 
-## THIS IS AN EXPERIMENT (0.45.0-pob.12)
+## THIS IS AN EXPERIMENT (0.46.0-pob.13)
 
 This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for an item you copy.** It is not the usual Rook; it lives in its own folder (`rook-pob`) and shares your settings.
 
@@ -46,6 +46,12 @@ This copy of Rook is 0.35.0 plus one trial: **Path of Building's own numbers for
   3. Does Windows or your antivirus complain about `luajit.exe`?
   4. In Task Manager, how much memory does "luajit" use while you are copying items? (Expected: about 250 MB, and gone two minutes after the last copy.)
   5. Do the numbers look right against what Path of Building itself shows when you paste the same item there?
+## What changed in 0.46.0
+
+- **A cleaner listing.** Open a listing in the Gear checker and it now reads like one on the trade site: the item's own lines, any warning, one reason, then the way to buy. The game-style card with the name a second time is gone, and the stat-by-stat table and further reasons are behind one line at the bottom.
+- **"Best value", "Biggest upgrade" and "Cheapest" now reorder the list when listings are priced in Divine or Chaos Orbs.** With no exchange rate set, Rook could not turn those prices into Exalted Orbs, so every order came out the same. He now uses his published prices (poe.ninja's figures) for your league when you have set no rate of your own, and says so under Exchange rates; a rate you put in is used instead.
+- "Cheapest" puts a listing Rook cannot price last, and the bigger upgrade first between two at the same price.
+
 ## What changed in 0.45.0
 
 - **Copy an orb and Rook says what it does and whether to use it or keep it.** One sentence each, before what it is worth: "Turns a Magic item into a Rare one, keeping its Modifiers and adding one. Use it on a Magic item whose two Modifiers you already like." It covers the crafting orbs, the quality items, essences, runes, soul cores, omens, shards and uncut gems.

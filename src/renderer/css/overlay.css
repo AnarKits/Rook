@@ -5300,3 +5300,54 @@ details.more[open] > summary {
 .slot-none {
   margin: 0;
 }
+
+/* ---- An open listing, laid out as the trade site lays one out: the item's own lines, what Rook says, the way to buy */
+
+.listing-detail .item.is-bare {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.item.is-bare .item-facts {
+  justify-content: flex-start;
+  margin: 0 0 6px;
+  padding: 0;
+  text-align: left;
+}
+
+.item.is-bare .mods {
+  margin: 0;
+  padding: 0;
+}
+
+.item.is-bare .item-rule {
+  margin: 6px 0;
+}
+
+.listing-detail .actions .row {
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.listing-foot {
+  margin: 0;
+}
+
+.listing-more > summary {
+  font-size: 0.9em;
+}
+
+.listing-why {
+  margin: 0;
+  color: var(--lichen);
+}
+
+.listing-reasons {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  color: var(--lichen);
+}

@@ -193,7 +193,7 @@
     // (By price is by price: the cheapest is the cheapest.)
     const held = (a, b) => Number(Boolean(a.after)) - Number(Boolean(b.after));
     if (sort === 'gain') list.sort((a, b) => held(a, b) || b.gain - a.gain);
-    else if (sort === 'price') list.sort((a, b) => (a.cost === null ? Infinity : a.cost) - (b.cost === null ? Infinity : b.cost));
+    else if (sort === 'price') list.sort((a, b) => (Number(a.cost === null) - Number(b.cost === null)) || (a.cost === null ? 0 : a.cost - b.cost) || b.gain - a.gain);
     else list.sort((a, b) => held(a, b) || last(b.value) - last(a.value) || b.gain - a.gain);
     return list;
   }
@@ -824,7 +824,7 @@
     // the budget, when it falls inside the picture
     const budget = state.trade.budget;
     if (budget) {
-      const rate = budget.currency === 'exalted' ? 1 : Number(state.settings.rates[budget.currency]);
+      const rate = budget.currency === 'exalted' ? 1 : Number(ratesUsed(state)[budget.currency]);
       const inBase = Number.isFinite(rate) && rate > 0 ? budget.amount * rate : null;
       if (inBase !== null && inBase >= xLo && inBase <= xHi && (!useLog || inBase > 0)) {
         root.appendChild(svg('line', { x1: x(inBase), x2: x(inBase), y1: m.top, y2: m.top + ph, stroke: C.axis, 'stroke-width': 1 }));
@@ -966,9 +966,8 @@
       h('div', { class: 'row' },
         buy,
         UI.help(`${hint} The trade is yours to make.`, 'this button'),
-        p.instantBuyout || p.whisper ? h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => act('listing.show', opened) }, 'Show on the trade site') : null,
-        h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => act('listing.copyItem', 'Copied. In Path of Building, open Items and press Ctrl+V to try it on your build.') }, 'Copy for Path of Building'),
-        UI.help('Copies the item as text Path of Building reads. There, open Items and press Ctrl+V to try it on your build before you buy.', 'Copy for Path of Building'),
+        p.instantBuyout || p.whisper ? h('button', { class: 'link', type: 'button', title: 'Opens this one listing on the trade site.', onclick: () => act('listing.show', opened) }, 'Show on the trade site') : null,
+        h('button', { class: 'link', type: 'button', title: 'Copies the item as text Path of Building reads. There, open Items and press Ctrl+V to try it on your build before you buy.', onclick: () => act('listing.copyItem', 'Copied. In Path of Building, open Items and press Ctrl+V to try it on your build.') }, 'Copy for Path of Building'),
       ),
       said ? h('p', { class: `actions-said${said.done ? ' is-done' : ''}`, role: 'status' }, said.text) : null,
       p.instantBuyout && !signedIn
@@ -997,23 +996,31 @@
         h('td', { class: `num ${d.diff > 0 ? 'gain' : 'loss'}` }, `${d.diff > 0 ? '+' : ''}${num(d.diff)}${d.unit}`),
       ),
     );
+    // Laid out as the trade site lays a listing out: the item's own lines first, then what is said of it,
+    // then the way to buy. The row above already gives its name, its price and what it changes, so none
+    // of those is repeated; the stat-by-stat table is one press away.
+    const reasons = [...(p.fits || []).map((f) => f.text), ...(p.notes || [])];
     return h('div', { class: 'listing-detail' },
-      listingActions(state, panel, slot, p),
-      p.unique ? h('p', { class: 'box box-note' }, 'A unique: Rook scores only its ordinary stats, not the Modifiers only it has. Read those below before you decide.') : null,
+      UI.itemCard(p.item, { compact: true, bare: true }),
+      p.unique ? h('p', { class: 'box box-note' }, 'A unique: Rook scores only its ordinary stats, not the Modifiers only it has. Read those before you decide.') : null,
       // Every gate is said (each is also among the warnings, which is then left out: said once).
       (p.gates || []).map((g, i) => h('p', { class: 'box box-warn' }, i === 0 ? h('strong', null, 'Not an upgrade yet: ') : null, g.text)),
       (p.warnings || []).filter((w) => !(p.gates || []).some((g) => g.same === w)).map((w) => h('p', { class: 'box box-warn' }, w)),
       (p.survival || []).length ? h('ul', { class: 'survival' }, p.survival.map((line) => h('li', { class: line.tone === 'gain' ? 'gain' : 'loss' }, line.text))) : null,
-      (p.fits || []).map((f) => h('p', { class: 'box box-note' }, f.text)),
-      (p.notes || []).map((n) => h('p', { class: 'box box-note' }, n)),
-      diffs.length
-        ? h('table', { class: 'diffs' },
-            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Stat'), h('th', { scope: 'col', class: 'num' }, 'Yours'), h('th', { scope: 'col', class: 'num' }, 'This'), h('th', { scope: 'col', class: 'num' }, 'Change'))),
-            h('tbody', null, diffs),
+      // Say why, once: the first reason in view, the others with the table.
+      reasons.length ? h('p', { class: 'listing-why' }, reasons[0]) : null,
+      listingActions(state, panel, slot, p),
+      h('p', { class: 'muted small listing-foot' }, [p.seller ? `Seller: ${p.seller}.` : null, flags(p).join('. ') + '.', p.indexed ? `Listed ${UI.ago(p.indexed)}.` : null].filter(Boolean).join(' ')),
+      diffs.length || reasons.length > 1
+        ? h('details', { class: 'more listing-more' },
+            h('summary', null, reasons.length > 1 ? `${UI.plural(reasons.length - 1, 'more reason')}${diffs.length ? ', and yours against this stat by stat' : ''}` : 'Yours against this, stat by stat'),
+            reasons.length > 1 ? h('ul', { class: 'listing-reasons' }, reasons.slice(1).map((r) => h('li', null, r))) : null,
+            !diffs.length ? null : h('table', { class: 'diffs' },
+              h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Stat'), h('th', { scope: 'col', class: 'num' }, 'Yours'), h('th', { scope: 'col', class: 'num' }, 'This'), h('th', { scope: 'col', class: 'num' }, 'Change'))),
+              h('tbody', null, diffs),
+            ),
           )
         : null,
-      UI.itemCard(p.item, { compact: true }),
-      h('p', { class: 'muted small' }, [p.seller ? `Seller: ${p.seller}.` : null, flags(p).join('. ') + '.', p.indexed ? `Listed ${UI.ago(p.indexed)}.` : null, 'Rook never buys anything.'].filter(Boolean).join(' ')),
     );
   }
 
@@ -1079,6 +1086,11 @@
     );
   }
 
+  /** The rates in force: the player's own, and Rook's published prices where they set none. */
+  function ratesUsed(state) {
+    return (state.trade.rates && state.trade.rates.used) || state.settings.rates || {};
+  }
+
   function ratesBox(state, why) {
     const rate = (currency, name) => UI.fieldRow(`1 ${name} is worth`, UI.stepper({
       label: `Exalted Orbs per ${name}`,
@@ -1090,10 +1102,17 @@
       onChange: (v) => UI.run('settings.set', { rates: { [currency]: v > 0 ? v : null } }),
     }));
     const snap = state.trade.snapshot;
-    const unset = !(Number(state.settings.rates.divine) > 0) || !(Number(state.settings.rates.chaos) > 0);
+    const live = state.trade.rates || { used: {}, from: {} };
+    const unset = !(Number(live.used.divine) > 0) || !(Number(live.used.chaos) > 0);
+    // Rook's own published prices fill in for a rate the player has not set, and he says so.
+    const filled = [['divine', 'Divine Orb'], ['chaos', 'Chaos Orb']].filter(([id]) => live.from[id] === 'published');
+    const using = filled.length
+      ? h('p', { class: 'small' }, `Rook is using poe.ninja’s prices for ${live.league}${live.made ? ` (${live.made})` : ''}: ${filled.map(([id, name]) => `1 ${name} for ${num(live.used[id])} Exalted Orbs`).join(', ')}. A figure you put in here is used instead.`)
+      : null;
     const when = snap ? new Date(`${snap.asOf}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     return h('div', { class: 'rates' },
-      UI.heading('Exchange rates', `${why ? `${why} ` : ''}Rook never sets these by himself. Check the Currency Exchange in game and put in what you see; leave one at 0 if you do not want it converted.`),
+      UI.heading('Exchange rates', `${why ? `${why} ` : ''}Left at 0, Rook uses his published prices for your league when he has them. To use your own, check the Currency Exchange in game and put in what you see.`),
+      using,
       rate('divine', 'Divine Orb'),
       rate('chaos', 'Chaos Orb'),
       snap && unset

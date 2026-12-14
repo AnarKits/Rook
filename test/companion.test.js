@@ -4650,6 +4650,32 @@ test('prices: the session uses the published prices of the player\'s own league,
   assert.equal(said(), 'Rook only judges equipment.');
 });
 
+test('rates: with none set by the player, Rook uses his published prices for the league; the player\'s own figure wins', () => {
+  const feed = require('../src/core/price-feed');
+  const { session } = makeSession();
+  const overview = { core: { primary: 'divine', rates: { exalted: 100 } }, lines: [{ id: 'divine', primaryValue: 1, volumePrimaryValue: 50 }, { id: 'chaos', primaryValue: 0.05, volumePrimaryValue: 50 }, { id: 'annul', primaryValue: 0.3, volumePrimaryValue: 50 }], items: [{ id: 'divine', name: 'Divine Orb' }, { id: 'chaos', name: 'Chaos Orb' }, { id: 'annul', name: 'Orb of Annulment' }] };
+  session.setSettings({ league: 'Standard' });
+  assert.deepEqual(session.getState().trade.rates.used, {}, 'nothing known: nothing used');
+  session.setPublishedPrices(feed.makeFile([{ id: 'Standard', name: 'Standard', overviews: [overview] }], session.now()));
+  let rates = session.getState().trade.rates;
+  assert.equal(rates.used.divine, 100);
+  assert.equal(rates.used.chaos, 5);
+  assert.equal(rates.used.annul, 30, 'any currency the trade site prices in');
+  assert.equal(rates.from.divine, 'published');
+  assert.ok(rates.made, 'and says how old the figures are');
+  assert.equal(session.getState().settings.rates.divine, null, 'the setting itself is left alone');
+  session.setSettings({ rates: { divine: 120 } });
+  rates = session.getState().trade.rates;
+  assert.equal(rates.used.divine, 120);
+  assert.equal(rates.from.divine, 'yours');
+  assert.equal(rates.used.chaos, 5);
+  // Another league has its own list, or none: never this one's.
+  session.setSettings({ league: 'Hardcore' });
+  rates = session.getState().trade.rates;
+  assert.equal(rates.used.chaos, undefined);
+  assert.equal(rates.used.divine, 120);
+});
+
 test('orbs: copying an orb says what it does and whether to use it, before what it is worth', () => {
   const feed = require('../src/core/price-feed');
   const orbs = { orbs: [{ name: 'Regal Orb', does: 'Turns a Magic item into a Rare one.', advice: 'Use it on gear you wear.' }] };

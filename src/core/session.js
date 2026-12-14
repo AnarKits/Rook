@@ -40,7 +40,7 @@ const { styleOf } = require('./text');
 const { compareTotals, guideLink, makeGuide, guideProgress, newlyWearable, modTexts, sameUnique, isUnique, carryOver, PAIRED } = require('./guide');
 const { TradeClient, CLASS_BY_CATEGORY, exactQuery } = require('./trade-client');
 const { RateLimiter } = require('./rate-limiter');
-const { rankListings, highlightDeals, defaultTiers, buildMatrix, planJoint, parsePriceNote, formatPrice, priceInBase, currencyName } = require('./price-matrix');
+const { rankListings, highlightDeals, defaultTiers, buildMatrix, planJoint, parsePriceNote, formatPrice, priceInBase, currencyName, CURRENCY_NAMES } = require('./price-matrix');
 const { needsFor, needsConfig, MOVE_KEY } = require('./needs');
 const { mainSkillOf } = require('./main-skill');
 const { parseBuildPlan, cleanPlan, planMain, planNote, planTitle, planStale } = require('./build-plan');
@@ -511,6 +511,8 @@ class Session {
   _applyPrices() {
     this.data.orbPrices = overlayPrices(this.publishedPrices, this.settings.league, this.shippedPrices) || this.shippedPrices;
     this._craftMemo = null;
+    // Listings already read are priced again with the rates now in force.
+    if (this.tradeState && Object.keys(this.tradeState.results || {}).length) this._rerankDeals();
   }
 
   setUpdate(update) {
@@ -837,7 +839,7 @@ class Session {
       });
       const asked = listings.filter((l) => l && l.price && Number.isFinite(Number(l.price.amount)));
       const priced = asked
-        .map((l) => ({ listing: l, cost: priceInBase(l.price, this.settings.rates) }))
+        .map((l) => ({ listing: l, cost: priceInBase(l.price, this._rates().used) }))
         .filter((x) => Number.isFinite(x.cost))
         .sort((a, b) => a.cost - b.cost);
       const cheapest = priced[0] || null;
@@ -1338,6 +1340,29 @@ class Session {
     };
   }
 
+  /**
+   * The exchange rates in force: the player's own where they set one, and otherwise Rook's published prices
+   * (poe.ninja's figures) for the chosen league, for every currency the trade site prices in. Never another league's.
+   */
+  _rates() {
+    const key = `${this.settings.league}|${this.publishedPrices && this.publishedPrices.made}|${JSON.stringify(this.settings.rates || {})}`;
+    if (this._ratesMemo && this._ratesMemo.key === key) return this._ratesMemo;
+    const used = {};
+    const from = {};
+    let made = null;
+    for (const [id, names] of Object.entries(CURRENCY_NAMES)) {
+      if (id === 'exalted') continue;
+      const found = worthOf(this.publishedPrices, this.settings.league, names[0], NaN);
+      if (found && found.each > 0) { used[id] = found.each; from[id] = 'published'; made = found.made; }
+    }
+    for (const [id, value] of Object.entries(this.settings.rates || {})) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n > 0) { used[id] = n; from[id] = 'yours'; }
+    }
+    this._ratesMemo = { key, used, from, made, league: this.settings.league };
+    return this._ratesMemo;
+  }
+
   /** Take the shipped snapshot as the exchange rates. The player asked for it; they can change the numbers after. */
   useRateSnapshot() {
     const snap = this._snapshot();
@@ -1359,7 +1384,7 @@ class Session {
     // Worked out once for each state of the listings, not on every redraw.
     const key = JSON.stringify([
       budget,
-      this.settings.rates,
+      this._rates().used,
       this.settings.capResists !== false,
       this._needs(),
       Object.entries(this.tradeState.results).map(([slot, r]) => [slot, r.at, r.rev || 0, (r.deals || []).length]),
@@ -1371,7 +1396,7 @@ class Session {
   }
 
   _planFor(budget, dealsBySlot) {
-    const inBase = priceInBase(budget, this.settings.rates);
+    const inBase = priceInBase(budget, this._rates().used);
     if (inBase === null) return { budget, needsRate: budget.currency, picks: [], spent: 0, gain: 0, notes: [] };
     // The pieces are valued together: a Resistance has one maximum and a gap closes once, however many
     // pieces bring it. Each stat with a maximum or a target is counted against the character's own total.
@@ -1434,7 +1459,7 @@ class Session {
     const done = new Set(this._done());
     const zone = area ? this.levelGuide.zone(area.code, area.name) : null;
     const level = this._level();
-    const tiers = defaultTiers(this.settings.rates);
+    const tiers = defaultTiers(this._rates().used);
     const results = this._publicResults();
     const dealsBySlot = {};
     for (const [slot, r] of Object.entries(this.tradeState.results)) if (r.deals) dealsBySlot[slot] = r.deals;
@@ -1590,6 +1615,7 @@ class Session {
         planBudget: this._planBudget(),
         plan: this._plan(dealsBySlot),
         snapshot: this._snapshot(),
+        rates: (({ used, from, made, league }) => ({ used, from, made, league }))(this._rates()),
         tiers,
         matrix: Object.keys(dealsBySlot).length ? buildMatrix(dealsBySlot, tiers) : null,
       },
@@ -2303,7 +2329,7 @@ class Session {
     const slotLabel = slot ? SLOT_BY_KEY[slot].label : '';
     // An item priced in a Merchant's Tab or a stash carries its price in a note.
     const price = parsePriceNote(item.note);
-    this.lastPrice = price ? { amount: price.amount, currency: price.currency, text: formatPrice(price), cost: priceInBase(price, this.settings.rates) } : null;
+    this.lastPrice = price ? { amount: price.amount, currency: price.currency, text: formatPrice(price), cost: priceInBase(price, this._rates().used) } : null;
     const forPrice = this.lastPrice ? `, for ${this.lastPrice.text}` : '';
 
     let actions = [];
@@ -3780,7 +3806,7 @@ class Session {
     for (const [slot, r] of Object.entries(this.tradeState.results)) {
       if (!r.listings) continue;
       const equipped = this._equipped(slot);
-      r.deals = rankListings(r.listings, equipped, this.weights, this.settings.rates, this._buildContext());
+      r.deals = rankListings(r.listings, equipped, this.weights, this._rates().used, this._buildContext());
       r.tags = highlightDeals(r.deals);
       r.current = this._wornScore(equipped);
       r.rev = (r.rev || 0) + 1;
@@ -3822,7 +3848,7 @@ class Session {
         room -= 1;
       }
     }
-    const deals = rankListings(all, equipped, this.weights, this.settings.rates, this._buildContext());
+    const deals = rankListings(all, equipped, this.weights, this._rates().used, this._buildContext());
     this.tradeState.results[slotKey] = {
       at: this.now(),
       mode: work.mode,

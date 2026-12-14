@@ -452,6 +452,7 @@ module.exports = {
   formatPrice,
   formatAmount,
   currencyName,
+  CURRENCY_NAMES,
   rankListings,
   rankDeals,
   markFrontier,

@@ -25,6 +25,14 @@ Ryan's own PC has confirmed things up to 0.10.0, and he has run 0.11.0 on a new 
 - 22 Nov: size and style adjustments for ultra-wide monitors and TVs (0.20.0).
 - 25 Nov: moved to Claude Code.
 
+## 0.46.0 (14 Dec 2026): a cleaner listing, and the order buttons
+
+Ryan, playing 1.0 with the overlay: an open listing was cluttered (name and price, the changes, then a game-style card repeating the name), and the three order buttons made no difference.
+
+- Open listing (`listingDetail` in `panel-gear.js`): `UI.itemCard(item, { bare: true })` gives the Modifiers with no plaque, frame or poe2db links; then gates and warnings, the survival lines, **one** reason (`.listing-why`), the buy button with two links, the seller line, and a fold holding the other reasons and the stat table.
+- The order buttons: the sort code was sound in the preview, so the likely cause on his PC was listings priced in Divine or Chaos Orbs with no rate set (their cost was null, so all three orders fell back to the same one; he mentioned the Exchange rates box, which only shows above listings in that case). **Not confirmed on his PC.** `session._rates()` now gives the rates in force: the player's own, else the published price of that currency for the chosen league (every currency in `CURRENCY_NAMES`), never another league's. `getState().trade.rates = { used, from, made, league }`. Listings are re-ranked when the price file arrives or the league changes.
+- The shipped rate snapshot ("Start from these") still shows only when a rate is neither set nor published.
+
 ## 0.45.0 (11 Dec 2026): what a copied orb does, and whether to use it
 
 Ryan asked what beginners need (GGG is running a contest for beginner-guide videos); the first gap was "what is this orb, and should I use it or keep it?".
